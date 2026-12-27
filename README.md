@@ -42,7 +42,7 @@ New ports and improvements are very welcome: open a pull request. See [CONTRIBUT
 
 | Игра | Состояние |
 |---|---|
-| Gran Turismo 4 | Порт начат |
+| [Gran Turismo 4](ports/gt4/README.md) | Быстрая гонка играется в эмуляторе: 95 трасс, 722 машины, до 5 соперников; на консоли ещё не запускалась |
 | Burnout 3: Takedown | Порт начат |
 
 ## Что где лежит

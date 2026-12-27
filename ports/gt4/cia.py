@@ -1,0 +1,17 @@
+"""python ports/gt4/cia.py [--full] [КАРТИНКА] – build/gt4.cia: только программа, данные игры – в sdmc:/3ds/gt4.
+--full – build/gt4-full.cia, данные своего диска внутри (1,5 ГБ): только для себя и закрытого репозитория.
+Обычный режим памяти, 124 МБ. Упаковка – та же, что у других портов (common/win32/cia.py)."""
+import shutil, sys
+from pathlib import Path
+sys.stdout.reconfigure(encoding='utf-8'); here = Path(__file__).resolve().parent; root = here.parents[1]; sys.path.insert(0, str(root / 'common/win32'))
+import cia
+assert 0xFB3A4 not in cia.UID.values(); cia.GAME = 'gt4'; cia.UID['gt4'] = 0xFB3A4; cia.CODE['gt4'] = 'CTR-P-GTFR'; title = 'Gran Turismo 4'
+elf = here / 'build/3ds-hw/gt4.elf'; d = here / 'build/cia'; full = '--full' in sys.argv; rom = here / 'build/full/gt4' if full else None; dst = here / f'build/gt4{"-full" if full else ""}.cia'; shutil.rmtree(d, ignore_errors=True); d.mkdir(parents=True)
+args = [a for a in sys.argv[1:] if a != '--full']; own = Path(args[0]) if args else here / 'build/art.png' # 400x200, середина идёт на значок
+if not own.exists():
+    from PIL import Image, ImageDraw, ImageFont
+    im = Image.new('RGB', (400, 200), (12, 20, 32)); g = ImageDraw.Draw(im); g.rectangle((0, 150, 400, 156), fill=(192, 112, 40)); g.text((200, 85), 'GT4', fill='white', anchor='mm', font=ImageFont.load_default(90)); im.save(own)
+cia.art(d, d, title, own); (d / 'app.rsf').write_text(cia.rsf(rom), encoding='utf-8', newline='\n')
+for kind, to in (('cxi', dst.with_suffix('.cxi')), ('cia', dst)): # cxi – для проверки в эмуляторе
+    cia.run(cia.get('makerom'), '-f', kind, '-o', to, '-rsf', d / 'app.rsf', '-elf', elf, '-icon', d / 'icon.icn', '-banner', d / 'banner.bnr', '-target', 't', '-exefslogo')
+print(f'готово: {dst}, {dst.stat().st_size / 2**20:.1f} МБ')

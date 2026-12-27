@@ -1,0 +1,65 @@
+; Трасса и машины: окружающий и рассеянный свет, блик, туман по расстоянию (видимость идёт в прозрачность цвета).
+.fvec projection[4], modelView[4], lightDir, lightAmb, lightDif, lightHalf, lightSpec, fogp, sel
+.constf k(0.0, 1.0, 0.00392156862, 0.05)
+.constf k2(0.015625, 0.0, 0.0, 0.0)
+.alias inpos v0
+.alias inuv v1
+.alias incol v2
+.alias innrm v3
+.out outpos position
+.out outclr color
+.out outtc0 texcoord0
+.proc main
+	mov r0.xyz, inpos
+	mov r0.w, k.yyyy
+	dp4 r1.x, modelView[0], r0
+	dp4 r1.y, modelView[1], r0
+	dp4 r1.z, modelView[2], r0
+	mov r1.w, k.yyyy
+	dp4 outpos.x, projection[0], r1
+	dp4 outpos.y, projection[1], r1
+	dp4 outpos.z, projection[2], r1
+	dp4 outpos.w, projection[3], r1
+	; нормаль в пространстве камеры
+	dp3 r2.x, modelView[0], innrm
+	dp3 r2.y, modelView[1], innrm
+	dp3 r2.z, modelView[2], innrm
+	dp3 r3.x, r2, r2
+	max r3.x, k.w, r3.x
+	rsq r3.x, r3.x
+	mul r2.xyz, r3.x, r2.xyz
+	mul r5, k.z, incol
+	; рассеянный: доля у точки своя (n.w / 64)
+	dp3 r3.x, lightDir, r2
+	max r3.x, k.x, r3.x
+	mul r3.x, k2.x, r3.x
+	mul r3.x, innrm.w, r3.x
+	mul r4.xyz, lightDif.xyz, r3.x
+	add r4.xyz, lightAmb.xyz, r4.xyz
+	mul r4.xyz, r4.xyz, r5.xyz
+	; блик: (N.H)^16, сила – в прозрачности цвета у непрозрачных
+	dp3 r3.y, lightHalf, r2
+	max r3.y, k.x, r3.y
+	mul r3.y, r3.y, r3.y
+	mul r3.y, r3.y, r3.y
+	mul r3.y, r3.y, r3.y
+	mul r3.y, r3.y, r3.y
+	mul r3.y, r5.w, r3.y
+	mul r3.y, sel.y, r3.y
+	mul r7.xyz, lightSpec.xyz, r3.y
+	add r4.xyz, r7.xyz, r4.xyz
+	; видимость = b + (1 - b) min(1, a / z)
+	mov r6.x, -r1.z
+	max r6.x, k.w, r6.x
+	rcp r6.x, r6.x
+	mul r6.x, fogp.x, r6.x
+	min r6.x, k.y, r6.x
+	mul r6.x, fogp.y, r6.x
+	add r6.x, fogp.z, r6.x
+	mul r7.x, sel.x, r5.w
+	mul r7.y, sel.y, r6.x
+	add r4.w, r7.x, r7.y
+	mov outclr, r4
+	mov outtc0, inuv
+	end
+.end

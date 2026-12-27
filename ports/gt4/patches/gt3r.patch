@@ -1,0 +1,89 @@
+diff --git a/src/base/bytes.h b/src/base/bytes.h
+index ff4eb67..5ce4fc7 100644
+--- a/src/base/bytes.h
++++ b/src/base/bytes.h
+@@ -15,11 +15,11 @@ namespace gt3r {
+ 
+ using u8 = std::uint8_t;
+ using u16 = std::uint16_t;
+-using u32 = std::uint32_t;
++using u32 = unsigned int; // (newlib on ARM has int32_t as long, which is not int to std::min and std::clamp)
+ using u64 = std::uint64_t;
+ using s8 = std::int8_t;
+ using s16 = std::int16_t;
+-using s32 = std::int32_t;
++using s32 = int;
+ using s64 = std::int64_t;
+ 
+ using Bytes = std::vector<u8>;
+diff --git a/src/base/ee_float.h b/src/base/ee_float.h
+index ce66784..13ccbbe 100644
+--- a/src/base/ee_float.h
++++ b/src/base/ee_float.h
+@@ -193,10 +193,45 @@ GT3R_EE_INLINE s32 key(u32 x) {
+ }
+ } // namespace fast
+ 
++#if defined(GT4_HWFLOAT) && GT4_HWFLOAT
++// New 3DS port: the host's own single-precision unit in place of the EE's arithmetic, one instruction an operation.
++// hw::Scope puts the unit into the EE's rounding (toward zero) without denormals for as long as it stands, which leaves
++// two differences of one unit in the last place: the EE's adder drops bits below one guard bit, and its multiplier now
++// and then gives one below the chopped product. Results of a division by zero and overflows are held at the largest value.
++namespace hw {
++GT3R_EE_INLINE F make(float v) { return F::raw(fast::bits(v)); }
++GT3R_EE_INLINE float get(F x) { return fast::host(x.bits); }
++#if defined(__arm__)
++GT3R_EE_INLINE u32 mode() { u32 v; __asm__ volatile("vmrs %0, fpscr" : "=r"(v)); return v; }
++GT3R_EE_INLINE void set_mode(u32 v) { __asm__ volatile("vmsr fpscr, %0" : : "r"(v)); }
++constexpr u32 kEeMode = 0x03C00000u, kModeMask = 0x07F79F00u; // DN, FZ, toward zero; no traps, no vectors
++GT3R_EE_INLINE u32 ee_mode(u32 was) { return (was & ~kModeMask) | kEeMode; }
++#else
++GT3R_EE_INLINE u32 mode() { u32 v; __asm__ volatile("stmxcsr %0" : "=m"(v)); return v; }
++GT3R_EE_INLINE void set_mode(u32 v) { __asm__ volatile("ldmxcsr %0" : : "m"(v)); }
++GT3R_EE_INLINE u32 ee_mode(u32 was) { return (was & ~0x6000u) | 0x6000u | 0x8040u; } // toward zero, FTZ, DAZ
++#endif
++struct Scope {
++    u32 was = mode();
++    Scope() { set_mode(ee_mode(was)); }
++    ~Scope() { set_mode(was); }
++    Scope(const Scope&) = delete;
++    Scope& operator=(const Scope&) = delete;
++};
++} // namespace hw
++GT3R_EE_INLINE F operator+(F a, F b) { return hw::make(hw::get(a) + hw::get(b)); }
++GT3R_EE_INLINE F operator-(F a, F b) { return hw::make(hw::get(a) - hw::get(b)); }
++GT3R_EE_INLINE F operator*(F a, F b) { return hw::make(hw::get(a) * hw::get(b)); }
++GT3R_EE_INLINE F operator/(F a, F b) {
++    if (__builtin_expect(!((b.bits >> 23) & 0xFF), 0)) return F::raw(((a.bits ^ b.bits) & 0x80000000u) | 0x7F7FFFFFu);
++    return hw::make(hw::get(a) / hw::get(b));
++}
++#else
+ GT3R_EE_INLINE F operator+(F a, F b) { return F::raw(fast::add(a.bits, b.bits)); }
+ GT3R_EE_INLINE F operator-(F a, F b) { return F::raw(fast::add(a.bits, neg(b.bits))); }
+ GT3R_EE_INLINE F operator*(F a, F b) { return F::raw(fast::mul(a.bits, b.bits)); }
+ GT3R_EE_INLINE F operator/(F a, F b) { return F::raw(fast::div(a.bits, b.bits)); }
++#endif
+ inline F operator-(F a) { return F::raw(neg(a.bits)); }
+ inline F& operator+=(F& a, F b) { return a = a + b; }
+ inline F& operator-=(F& a, F b) { return a = a - b; }
+@@ -208,6 +243,12 @@ GT3R_EE_INLINE bool operator<=(F a, F b) { return fast::key(a.bits) <= fast::key
+ GT3R_EE_INLINE bool operator>(F a, F b) { return fast::key(a.bits) > fast::key(b.bits); }
+ GT3R_EE_INLINE bool operator>=(F a, F b) { return fast::key(a.bits) >= fast::key(b.bits); }
+ inline F abs(F a) { return F::raw(abs(a.bits)); }
++#if defined(GT4_HWFLOAT) && GT4_HWFLOAT
++GT3R_EE_INLINE F sqrt(F a) { return hw::make(__builtin_sqrtf(hw::get(abs(a)))); }
++GT3R_EE_INLINE F rsqrt(F a, F b) { return a / sqrt(b); }
++GT3R_EE_INLINE F madd(F acc, F b, F c) { return acc + b * c; }
++GT3R_EE_INLINE F msub(F acc, F b, F c) { return acc - b * c; }
++#else
+ GT3R_EE_INLINE F sqrt(F a) { return F::raw(fast::sqrt(a.bits)); } // sqrt(|a|)
+ inline F rsqrt(F a, F b) { return F::raw(rsqrt(a.bits, b.bits)); } // a / sqrt(|b|)
+ // The PS2's multiply-add: the product rounded first (an overflowed one, +-max, is the result).
+@@ -219,6 +260,7 @@ GT3R_EE_INLINE F msub(F acc, F b, F c) {
+     const F p = b * c;
+     return (p.bits & 0x7FFFFFFFu) == 0x7FFFFFFFu ? F::raw(ee::msub(acc.bits, b.bits, c.bits)) : acc - p;
+ }
++#endif
+ inline F max(F a, F b) { return a >= b ? a : b; }
+ inline F min(F a, F b) { return a <= b ? a : b; }
+ GT3R_EE_INLINE s32 to_int(F a) { return fast::to_int(a.bits); }        // truncates, saturates
