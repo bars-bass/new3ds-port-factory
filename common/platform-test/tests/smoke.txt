@@ -1,0 +1,26 @@
+# меню без уровня
+shot
+level 0
+press 0 20 0 0
+state
+#! ay = 0
+#! romans = 16
+#! ground = 1
+shot
+# идём вперёд: шлем подобран, стену не прошли
+press 0 60 0 1
+state
+#! az < 1
+#! az > 0
+#! helmets = 1
+shot
+# прыжок и приземление
+press 2 8 0 0
+state
+#! ay > 1
+press 0 30 0 0
+state
+#! ay = 0
+# вкладка модов
+menu 16
+shot

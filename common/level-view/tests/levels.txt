@@ -1,0 +1,66 @@
+level 1
+cam 119.7 9.8 4.1 1.63 -0.06
+shot
+state
+#! ok = 1
+#! draws > 0
+cam 42.3 -3.4 89.3 6.28 -0.06
+shot
+state
+#! ok = 1
+#! draws > 0
+level 2
+cam -857.1 448.5 -561.3 3.84 -0.06
+shot
+state
+#! ok = 1
+#! draws > 0
+cam 1676.2 -744.4 -1135.5 1.20 -0.06
+shot
+state
+#! ok = 1
+#! draws > 0
+level 3
+cam -193.5 -2.7 -82.7 2.39 -0.06
+shot
+state
+#! ok = 1
+#! draws > 0
+cam 352.3 24.4 -209.3 4.92 -0.06
+shot
+state
+#! ok = 1
+#! draws > 0
+level 4
+cam -786.1 9.5 -230.6 0.16 -0.06
+shot
+state
+#! ok = 1
+#! draws > 0
+cam -1146.0 74.5 -897.1 0.38 -0.06
+shot
+state
+#! ok = 1
+#! draws > 0
+level 5
+cam -409.8 23.6 -62.4 2.19 -0.06
+shot
+state
+#! ok = 1
+#! draws > 0
+cam 22.7 18.0 85.4 1.60 -0.06
+shot
+state
+#! ok = 1
+#! draws > 0
+level 6
+cam 390.2 66.9 -329.0 1.64 -0.06
+shot
+state
+#! ok = 1
+#! draws > 0
+cam 768.0 70.3 -434.7 3.68 -0.06
+shot
+state
+#! ok = 1
+#! draws > 0

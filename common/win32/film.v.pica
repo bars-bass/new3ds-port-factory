@@ -1,0 +1,17 @@
+; Ролики дополнения: точка * матрица, цвет вершины, одна текстура.
+.fvec mvp[4]
+.constf k(0.0, 1.0, 0.00392156862, 0.5)
+.out outpos position
+.out outclr color
+.out outtc0 texcoord0
+.proc main
+	mov r0.xyz, v0
+	mov r0.w, k.yyyy
+	dp4 outpos.x, mvp[0], r0
+	dp4 outpos.y, mvp[1], r0
+	dp4 outpos.z, mvp[2], r0
+	dp4 outpos.w, mvp[3], r0
+	mul outclr, k.zzzz, v1
+	mov outtc0, v2
+	end
+.end

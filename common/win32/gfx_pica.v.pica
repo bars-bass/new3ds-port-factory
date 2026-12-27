@@ -1,0 +1,150 @@
+; Фиксированный конвейер Direct3D 9 на PICA200: преобразование, свет по вершинам, координаты текстур.
+.fvec wvp[4], world[3], uvm0[2], uvm1[2], vpScale, vpOff
+.fvec wv[3], gsel0, gsel1
+.fvec matDiff, matAmb, matEmi, ambCol, srcSel, lpos[8], lcol[8], latt[8]
+.ivec nLights
+.bool isRhw, isLit, anyLight, normN, isFlat, gen0, gen1, anyGen
+.constf k(0.0, 1.0, -1.0, 0.00392156862)
+.alias pos v0
+.alias nrm v1
+.alias col v2
+.alias tc0 v3
+.alias tc1 v4
+.out outpos position
+.out outclr color
+.out outtc0 texcoord0
+.out outtc1 texcoord1
+.proc main
+	mov r9, k.xxxy
+	; цвет D3DCOLOR лежит в памяти как B G R A
+	mul r8, k.wwww, col.zyxw
+	ifu isRhw
+		mov r1, vpOff
+		mad r0.xy, pos.xy, vpScale.xy, r1.xy
+		; сдвиг глаза по глубине для линий и точек (обычно ноль)
+		mad r0.x, r1.zzzz, pos.wwww, r0.xxxx
+		mov r0.z, pos.z
+		mov r0.w, k.y
+		rcp r1.x, pos.w
+		mul r0, r0, r1.xxxx
+	.else
+		mov r2.xyz, pos.xyz
+		mov r2.w, k.y
+		dp4 r0.x, wvp[0], r2
+		dp4 r0.y, wvp[1], r2
+		dp4 r0.z, wvp[2], r2
+		dp4 r0.w, wvp[3], r2
+		ifu isLit
+			dp4 r3.x, world[0], r2
+			dp4 r3.y, world[1], r2
+			dp4 r3.z, world[2], r2
+			dp3 r4.x, world[0], nrm
+			dp3 r4.y, world[1], nrm
+			dp3 r4.z, world[2], nrm
+			ifu normN
+				dp3 r5.x, r4, r4
+				rsq r5.x, r5.x
+				mul r4.xyz, r4.xyz, r5.xxx
+			.end
+			; источники цвета материала: материал или вершина (srcSel: diffuse, ambient, emissive)
+			mov r6, matDiff
+			add r7, -r6, r8
+			mad r6, r7, srcSel.xxxx, r6
+			mov r10, matAmb
+			ifu anyLight
+				for nLights
+					mov r11, lpos[aL]
+					; w = 1: точечный источник, w = 0: направленный
+					mul r12.xyz, r3.xyz, r11.www
+					add r11.xyz, r11.xyz, -r12.xyz
+					dp3 r12.x, r11, r11
+					rsq r12.y, r12.x
+					mul r11.xyz, r11.xyz, r12.yyy
+					mul r12.z, r12.x, r12.y
+					mov r13, latt[aL]
+					mad r13.x, r12.z, r13.y, r13.x
+					mad r13.x, r12.x, r13.z, r13.x
+					rcp r13.x, r13.x
+					dp3 r12.w, r11, r4
+					max r12.w, k.x, r12.w
+					mul r12.w, r12.w, r13.x
+					mov r13, lcol[aL]
+					mul r13.xyz, r13.xyz, r12.www
+					mad r9.xyz, r13.xyz, r6.xyz, r9.xyz
+				.end
+			.end
+			; общий свет: matAmb.xyz – из материала, ambCol.xyz – цветной общий свет для цвета вершин
+			add r9.xyz, r9.xyz, r10.xyz
+			mad r9.xyz, r8.xyz, ambCol.xyz, r9.xyz
+			add r9.xyz, matEmi.xyz, r9.xyz
+			mad r9.xyz, r8.xyz, srcSel.zzz, r9.xyz
+			mov r9.w, r6.w
+			mov r8, r9
+		.end
+	.end
+	; экран 3DS повёрнут, текстура-цель нет; глубина Direct3D 0..1 -> -1..0
+	; каждый выход пишем один раз и целиком, все четыре числа: первый же прямоугольник вешал видеочип консоли, а эмулятор недописанное прощает
+	ifu isFlat
+		mov r3.xy, r0.xy
+	.else
+		mov r3.x, r0.y
+		mov r3.y, -r0.x
+	.end
+	add r3.z, r0.z, -r0.w
+	mov r3.w, r0.w
+	mov outpos, r3
+	max r8, k.xxxx, r8
+	min outclr, k.yyyy, r8
+	ifu anyGen
+		; координаты текстуры из нормали, позиции или отражения в пространстве камеры
+		mov r2.xyz, pos.xyz
+		mov r2.w, k.y
+		dp4 r5.x, wv[0], r2
+		dp4 r5.y, wv[1], r2
+		dp4 r5.z, wv[2], r2
+		dp3 r6.x, wv[0], nrm
+		dp3 r6.y, wv[1], nrm
+		dp3 r6.z, wv[2], nrm
+		ifu normN
+			dp3 r7.x, r6, r6
+			rsq r7.x, r7.x
+			mul r6.xyz, r6.xyz, r7.xxx
+		.end
+		dp3 r7.x, r5, r5
+		rsq r7.x, r7.x
+		mul r10.xyz, -r5.xyz, r7.xxx
+		dp3 r7.x, r10, r6
+		add r7.x, r7.x, r7.x
+		mul r11.xyz, r6.xyz, r7.xxx
+		add r11.xyz, r11.xyz, -r10.xyz
+		mul r12.xyz, gsel0.xxx, r6.xyz
+		mad r12.xyz, r5.xyz, gsel0.yyy, r12.xyz
+		mad r12.xyz, r11.xyz, gsel0.zzz, r12.xyz
+		mul r13.xyz, gsel1.xxx, r6.xyz
+		mad r13.xyz, r5.xyz, gsel1.yyy, r13.xyz
+		mad r13.xyz, r11.xyz, gsel1.zzz, r13.xyz
+	.end
+	mov r2.xy, tc0.xy
+	mov r2.zw, k.yx
+	ifu gen0
+		mov r2.xyz, r12.xyz
+		mov r2.w, k.y
+	.end
+	mov r3, k.xxxx
+	dp4 r3.x, uvm0[0], r2
+	dp4 r3.y, uvm0[1], r2
+	add r3.y, k.y, -r3.y
+	mov outtc0, r3
+	mov r2.xy, tc1.xy
+	mov r2.zw, k.yx
+	ifu gen1
+		mov r2.xyz, r13.xyz
+		mov r2.w, k.y
+	.end
+	mov r3, k.xxxx
+	dp4 r3.x, uvm1[0], r2
+	dp4 r3.y, uvm1[1], r2
+	add r3.y, k.y, -r3.y
+	mov outtc1, r3
+	end
+.end

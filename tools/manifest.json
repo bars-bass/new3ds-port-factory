@@ -1,0 +1,11 @@
+{
+  "_": "Исходники инструментов. python tools/fetch.py [имя|тег] скачивает нужное в tools/_src на точную версию.",
+  "3ds-d2":        {"repo": "https://github.com/exsilium/3ds-d2.git", "commit": "5a451d5f7ee049e0f364064bc13af68bc8df63b2", "license": "BSD-2-Clause", "tags": ["asterix-xxl", "x86"], "what": "Запуск x86-игры на New 3DS: переводчик EXE в C при сборке, замена функций Windows, бюджет памяти 124 МБ"},
+  "WinVita":       {"repo": "https://github.com/Franckrst/WinVita.git", "commit": "8065b469da1b65b1f968024b881ef187e7f7fef7", "license": "MIT", "tags": ["asterix-xxl", "x86"], "what": "Среда Windows для ARM, основа 3ds-d2"},
+  "aoxxl-coop":    {"repo": "https://github.com/Qupci/aoxxl_coop.git", "commit": "9fb4587ed7ab1e6fec1dbc6f2a6f97e1289b66bc", "license": "MIT", "tags": ["asterix-xxl"], "what": "Мод на кооператив и подробный разбор кода XXL: герои, камера, враги, адреса функций"},
+  "xxl-editor":    {"repo": "https://github.com/AdrienTD/XXL-Editor.git", "commit": "d606cfccf8faa31287aa1326fa9d10c292c06157", "license": "MIT", "tags": ["asterix-xxl"], "what": "Чтение и запись файлов KWN, тексты, речь, уровни"},
+  "xxl-inspector": {"repo": "https://github.com/AdrienTD/xxl-inspector.git", "commit": "93bb78351d2c9ba3799f75563819216568ff0e29", "license": "см. LICENSE", "tags": ["asterix-xxl"], "what": "Просмотр памяти работающей игры"},
+  "librw":         {"repo": "https://github.com/aap/librw.git", "commit": "18532c2e13efbc1aa43f0b00b4459831f9414de0", "license": "MIT", "tags": ["asterix-xxl", "renderware"], "what": "Открытая замена RenderWare"},
+  "regta-3ds":     {"repo": "https://github.com/Epic0522/REGTA-3DSPort-Complete.git", "commit": "06fc914994f6632e5d0c33c2d65d5b379aa17e53", "license": "librw: MIT; код GTA не брать", "tags": ["asterix-xxl", "renderware"], "sparse": ["common/librw"], "what": "RenderWare для PICA200: нужен только common/librw/src/3ds"},
+  "deckwalk":      {"repo": "https://github.com/Lyaguf/kotor-2-3ds.git", "commit": "d80b534af99dc87111110a69ad82948c99330064", "license": "MIT", "tags": ["witcher"], "what": "KOTOR II на 3DS, база для первого «Ведьмака»"}
+}

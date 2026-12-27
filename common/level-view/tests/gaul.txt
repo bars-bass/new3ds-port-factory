@@ -1,0 +1,14 @@
+cam 0 40 -60 0 -0.5
+shot
+state
+#! ok = 1
+#! draws > 20
+cam 0 15 0 0 -0.2
+shot
+cam 0 15 0 1.57 -0.2
+shot
+cam 0 15 0 3.14 -0.2
+shot
+cam 0 9 -48 0 -0.12
+shot
+state

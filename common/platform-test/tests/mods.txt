@@ -1,0 +1,74 @@
+# Каждый встроенный мод: 0 смена героя, 1 зелье, 4 вдвое больше римлян, 5 отдельное здоровье, 6 второй шанс
+level 0
+press 0 10 0 0
+# без модов X ничего не меняет
+press 1024 2 0 0
+state
+#! leader = 0
+mod 0 1
+press 1024 2 0 0
+state
+#! leader = 1
+#! potion = 0
+#! levels = 1
+mod 0 0
+press 1024 2 0 0
+state
+#! leader = 1
+mod 0 1
+press 1024 2 0 0
+mod 1 1
+press 0 5 0 0
+state
+#! leader = 0
+#! potion = 10
+# бой: зелье валит с одного удара
+tp 0 1 -10.5
+press 0 25 0 0
+press 2048 12 0 0
+press 2048 12 0 0
+press 2048 12 0 0
+shot
+state
+#! kills > 0
+mod 1 0
+# вдвое больше римлян
+mod 4 1
+level 0
+press 0 5 0 0
+state
+#! romans = 32
+mod 4 0
+# общее здоровье: упал один – конец
+level 0
+press 0 30 0 0
+hurt 1
+press 0 3 0 0
+state
+#! over = 1
+shot
+# второй шанс: напарник поднимает
+mod 6 1
+level 0
+press 0 30 0 0
+hurt 1
+press 0 20 0 0
+state
+#! over = 0
+#! adown = 1
+press 0 150 0 0
+state
+#! adown = 0
+#! ahp > 1
+mod 6 0
+# дополнение с SD: вкладка «Дополнения», включить, появился уровень
+menu 16
+menu 16
+menu 1
+state
+#! levels = 2
+shot
+level 1
+press 0 10 0 0
+state
+#! romans = 16

@@ -1,0 +1,225 @@
+level 11
+cam 0.000 1.700 0.000 0.149 -0.005
+shot
+state
+#! ok = 1
+#! draws > 5
+#! tris < 45001
+cam 3.000 5.200 98.000 -0.905 -0.034
+shot
+state
+#! ok = 1
+#! draws > 5
+#! tris < 45001
+cam -3.000 10.361 194.000 0.983 0.121
+shot
+state
+#! ok = 1
+#! draws > 5
+#! tris < 45001
+cam 1.000 3.629 44.000 -0.559 0.177
+shot
+state
+#! ok = 1
+#! draws > 5
+#! tris < 45001
+level 12
+cam 13.000 5.000 -3.000 0.785 -0.017
+shot
+state
+#! ok = 1
+#! draws > 5
+#! tris < 45001
+cam 0.000 4.747 47.000 0.096 0.008
+shot
+state
+#! ok = 1
+#! draws > 5
+#! tris < 45001
+cam 0.000 14.600 175.400 0.000 0.000
+shot
+state
+#! ok = 1
+#! draws > 5
+#! tris < 45001
+cam 3.000 13.942 160.000 -0.165 0.321
+shot
+state
+#! ok = 1
+#! draws > 5
+#! tris < 45001
+level 13
+cam 1.000 10.500 -78.000 -0.079 -0.013
+shot
+state
+#! ok = 1
+#! draws > 5
+#! tris < 45001
+cam -1.500 10.200 24.000 0.113 0.054
+shot
+state
+#! ok = 1
+#! draws > 5
+#! tris < 45001
+cam 0.000 10.400 112.000 0.000 0.057
+shot
+state
+#! ok = 1
+#! draws > 5
+#! tris < 45001
+cam 46.000 5.000 70.000 -0.974 0.050
+shot
+state
+#! ok = 1
+#! draws > 5
+#! tris < 45001
+level 14
+cam -1.500 2.800 -23.000 0.134 0.077
+shot
+state
+#! ok = 1
+#! draws > 5
+#! tris < 45001
+cam -13.400 7.400 39.600 0.728 0.041
+shot
+state
+#! ok = 1
+#! draws > 5
+#! tris < 45001
+cam 11.800 7.600 58.500 -0.226 0.047
+shot
+state
+#! ok = 1
+#! draws > 5
+#! tris < 45001
+cam 37.000 6.200 19.000 -2.850 -0.143
+shot
+state
+#! ok = 1
+#! draws > 5
+#! tris < 45001
+level 15
+cam 0.239 2.000 -4.000 0.009 0.107
+shot
+state
+#! ok = 1
+#! draws > 5
+#! tris < 45001
+cam -24.600 1.010 108.200 -0.872 -0.068
+shot
+state
+#! ok = 1
+#! draws > 5
+#! tris < 45001
+cam -3.600 5.518 199.000 -2.959 -0.009
+shot
+state
+#! ok = 1
+#! draws > 5
+#! tris < 45001
+cam 13.400 8.200 276.000 0.423 -0.136
+shot
+state
+#! ok = 1
+#! draws > 5
+#! tris < 45001
+level 16
+cam -2.000 1.985 -9.000 0.269 0.100
+shot
+state
+#! ok = 1
+#! draws > 5
+#! tris < 45001
+cam -6.000 2.614 84.000 0.686 0.049
+shot
+state
+#! ok = 1
+#! draws > 5
+#! tris < 45001
+cam 0.000 4.800 143.500 0.113 0.097
+shot
+state
+#! ok = 1
+#! draws > 5
+#! tris < 45001
+cam -14.000 3.000 70.000 -0.727 0.093
+shot
+state
+#! ok = 1
+#! draws > 5
+#! tris < 45001
+level 17
+cam -1.600 4.000 -19.000 0.217 0.025
+shot
+state
+#! ok = 1
+#! draws > 5
+#! tris < 45001
+cam 14.000 7.364 62.800 0.151 -0.272
+shot
+state
+#! ok = 1
+#! draws > 5
+#! tris < 45001
+cam 1.500 11.600 125.400 0.241 -0.017
+shot
+state
+#! ok = 1
+#! draws > 5
+#! tris < 45001
+cam 78.000 74.000 60.000 -0.983 -0.641
+shot
+state
+#! ok = 1
+#! draws > 5
+#! tris < 45001
+level 18
+cam -1.000 3.400 -21.000 0.037 0.169
+shot
+state
+#! ok = 1
+#! draws > 5
+#! tris < 45001
+cam -1.600 3.200 69.000 1.058 0.110
+shot
+state
+#! ok = 1
+#! draws > 5
+#! tris < 45001
+cam -1.600 4.000 126.600 0.256 0.045
+shot
+state
+#! ok = 1
+#! draws > 5
+#! tris < 45001
+cam 52.000 40.000 60.000 -0.824 -0.455
+shot
+state
+#! ok = 1
+#! draws > 5
+#! tris < 45001
+level 19
+cam -1.000 2.600 -29.000 0.137 0.014
+shot
+state
+#! ok = 1
+#! draws > 5
+#! tris < 45001
+cam 2.400 0.800 79.000 -2.021 -0.087
+shot
+state
+#! ok = 1
+#! draws > 5
+#! tris < 45001
+cam 6.000 3.000 136.000 -1.805 -0.028
+shot
+state
+#! ok = 1
+#! draws > 5
+#! tris < 45001
+cam 44.000 42.000 74.000 -0.629 -0.456
+shot
+state
+#! ok = 1
+#! draws > 5
+#! tris < 45001

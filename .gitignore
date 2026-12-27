@@ -1,0 +1,32 @@
+tools/_src/
+tools/_venv*/
+/build/
+ports/*/build/
+common/*/build/
+*.o
+*.d
+*.elf
+*.3dsx
+*.cia
+*.smdh
+*.lst
+*.map
+__pycache__/
+# игровые данные никогда не попадают в репозиторий
+gamedata/
+*.kwn
+*.KWN
+*.rws
+*.RWS
+*.elb
+*.iso
+*.rvz
+*.cci
+*.3ds
+*.gba
+*.nds
+*.z64
+.env
+.env.*
+# создаётся при сборке
+*.xlv
