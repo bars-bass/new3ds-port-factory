@@ -207,3 +207,8 @@ tools/_venv/Scripts/python -m pip install --no-deps -r tools/requirements.txt
 - A: [P3P3DS](https://github.com/endercodezz/P3P3DS), [mw3ds](https://github.com/3ds-conspiracy/mw3ds), [OOT-64](https://github.com/LopezTutoriales/OOT-64-3DS-Port-ESP), [rt64-3ds](https://github.com/oneup03/rt64-3ds), [3D-Skills](https://github.com/oneup03/3D-Skills): правила вошли в скил `port-3ds`, полный список – в его `sources.md`
 - A: [порт GTA San Andreas](https://github.com/CheatoOfficial/gta-san-andreas-3ds-port): `AGENTS.md`, правило «буферы чипа живут до конца его работы»
 - B: [Persona 2, `3DS_OPTIMIZATIONS.md`](https://github.com/chenetulipe/Persona2-Recomp-3ds-port): список ускорений, на французском
+
+### Ролики XXL 2 (27.12.2026)
+
+- A: [pl_mpeg](https://github.com/phoboslab/pl_mpeg) (MIT), один файл, лежит в `common/third/pl_mpeg.h`, SHA-256 `3a8cb30c83c2a1147719c30fe0c8b93da2987aa43140077c575b39aaa75fc2c9`
+- A: [imageio-ffmpeg 0.8.2](https://pypi.org/project/imageio-ffmpeg/), внутри ffmpeg 9.0.2: читает Bink, пишет MPEG-1. Только на ноутбуке, в порт не входит

@@ -32,11 +32,11 @@ New ports and improvements are very welcome: open a pull request. See [CONTRIBUT
 
 **Уже портированы**
 
-| Порт | Состояние на 27.12.2026 |
+| Порт | Состояние на 28.12.2026 |
 |---|---|
 | [Asterix & Obelix XXL](ports/asterix-xxl/README.md) | Запускается на New 3DS; робот прошёл все шесть уровней в эмуляторе |
-| [Asterix & Obelix XXL 2](ports/asterix-xxl2/README.md) | Демоверсия работает в эмуляторе, полная игра дорабатывается |
-| [Asterix at the Olympic Games](ports/asterix-olympic/README.md) | Демоверсия работает в эмуляторе, полная игра дорабатывается |
+| [Asterix & Obelix XXL 2](ports/asterix-xxl2/README.md) | Полная игра (программа ПК-демо и данные своего диска PS2) работает в эмуляторе; целиком не пройдена, на консоли не проверена |
+| [Asterix at the Olympic Games](ports/asterix-olympic/README.md) | Полная игра (программа ПК-демо и уровни своего диска) работает в эмуляторе; целиком не пройдена, на консоли не проверена |
 
 **Сейчас в работе**
 

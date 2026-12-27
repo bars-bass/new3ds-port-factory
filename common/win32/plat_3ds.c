@@ -11,6 +11,11 @@
 #include <malloc.h>
 #include <math.h>
 #ifndef GUEST_MB
+#ifdef KAL_XXL2
+#define GUEST_MB 66                                        // на самом тяжёлом уровне оставалось 12 МБ памяти видеочипа, 6 из них отданы игре
+#endif
+#endif
+#ifndef GUEST_MB
 #define GUEST_MB 60
 #endif
 #define DIR GAME_DIR                                      // своя папка у каждой игры, задаёт n3ds.py
@@ -23,7 +28,7 @@ void __system_allocateHeaps(void) {                       // вместо дел
 static LightLock gil_, lg_, sl_; static CondVar cv_; static u64 t0_; static FILE* log_; static u32 limit_; extern Ctx* rt_ctx;
 volatile int plat_at; static u32 snap_; static u64 snapt_;                      // проверка: снимать верхний экран каждые snap_ секунд
 static int con_, play_; static char ring_[10][200]; static int rn_; static volatile int stop_, once_; static u64 stopt_;      // con_ – журнал на нижнем экране, иначе там меню; stop_ – игра стоит, пока открыто меню
-extern int ui_auto; extern u32 ui_keys; extern int ui_cst; int ui_touch(int held, int x, int y); void ui_wake(void); void ui_shot(const char* n); void ui_idle(void); void ui_info(void); int ui_load(void); void ui_loads(void); extern int gfx_hold; void ui_menu(void); void ui_pick(void); void ui_test(void); int plat_film(const char* path); extern int film_auto; void film_snap(const char* n); void ui_lines(const char* title, char (*l)[200], int n, int first, const char* foot); void mods_test(void);
+extern int ui_auto; extern u32 ui_keys; extern int ui_cst, ui_cam; int ui_touch(int held, int x, int y); void ui_wake(void); void ui_shot(const char* n); void ui_idle(void); void ui_info(void); int ui_load(void); void ui_loads(void); extern int gfx_hold; void ui_menu(void); void ui_pick(void); void ui_test(void); int plat_film(const char* path); extern int film_auto; void film_snap(const char* n); void ui_lines(const char* title, char (*l)[200], int n, int first, const char* foot); void mods_test(void);
 u64 plat_us(void) { if (stop_) return stopt_; return (svcGetSystemTick() - t0_) * 1000 / (SYSCLOCK_ARM11 / 1000); }
 // Сон и меню HOME: часы игры стоят, иначе после возврата она получит один шаг во весь простой. Начало сообщает aptHook, конец – возврат из aptMainLoop. Везде вместо aptMainLoop звать plat_alive
 void plat_log(const char* f, ...); u64 plat_nap; static u64 nap0_; static int nap_, napt_;    // plat_nap – сколько тиков простояли всего, napt_ – проверка: столько мс «сна» на следующем вызове
@@ -72,6 +77,13 @@ static void pump(void) {
 #define FILM_TEST 4
 #endif
 static int film_in(int n) { char nm[32], p[400]; snprintf(nm, sizeof nm, "film/%02d.film", n); if (!mods_path(p, sizeof p, mods_camp, nm)) snprintf(p, sizeof p, "%s/%s/%s", rt_mods, mods_camp, nm); u64 a = svcGetSystemTick(); stopt_ = plat_us(); stop_ = 1; if (limit_) film_auto = FILM_TEST; int r = plat_film(p); if (!con_) ui_idle(); t0_ += svcGetSystemTick() - a; stop_ = 0; return r; }
+#ifdef NOT_XXL1
+#ifndef VID_SEC
+#define VID_SEC 3                                         // в проверках каждый ролик идёт столько секунд, 0 – до конца
+#endif
+int plat_video(const char* path, int track); extern int vid_auto; extern int (*vid_show)(const char*, int);
+static int video_in(const char* p, int track) { u64 a = svcGetSystemTick(); stopt_ = plat_us(); stop_ = 1; if (limit_) vid_auto = VID_SEC; int r = plat_video(p, track); if (!con_) ui_idle(); t0_ += svcGetSystemTick() - a; stop_ = 0; return r; }
+#endif
 // Потоки игры (музыка читается ими) стоят в очереди раньше главного: он отдаёт замок раз в кадр, и ждущий должен успеть его взять. Долгое ожидание пишется в журнал
 static u32 gmax_ = 60;
 void gil_take(void) { if (!LightLock_TryLock(&gil_)) return; u64 t = svcGetSystemTick(); LightLock_Lock(&gil_); u32 ms = (u32)((svcGetSystemTick() - t) / (SYSCLOCK_ARM11 / 1000)); if (ms > gmax_ && threadGetCurrent() != 0) { gmax_ = ms * 3 / 2; plat_log("поток игры ждал очереди %lu мс", (unsigned long)ms); } }
@@ -120,7 +132,22 @@ enum { C0 = BIT(12), C1 = BIT(13), C2 = BIT(18), C3 = BIT(19) };
 s16 cst_test[3];                                          // проверка подставляет сюда второй джойстик
 static circlePosition cst(void) { circlePosition r = {0, 0}; if (cst_test[2]) { r.dx = cst_test[0]; r.dy = cst_test[1]; } else irrstCstickRead(&r); return r; }
 u32 held_test;                                             // проверка: будто нажаты эти кнопки
+#ifdef PAD_SEQ
+// проба: /3ds/ИГРА/seq.txt – с какой секунды и какие кнопки по порядку: A B X Y L R S(START) s(SELECT) u d l r, точка – подождать; между шагами 1,5 с, перед каждым следующим снимок step_NN
+static u32 seq(void) { static char q[400]; static int n = -1, k = -1; static u32 from; u32 ms = plat_us() / 1000; if (n < 0) { n = 0; FILE* f = fopen(DIR "/seq.txt", "r"); if (f) { char t[400]; if (fscanf(f, "%lu", &from) == 1) while (n < 399 && fscanf(f, "%1s", t) == 1) q[n++] = *t; fclose(f); } }
+  if (!n || ms < from * 1000) return 0; u32 i = (ms - from * 1000) / 1500, t = (ms - from * 1000) % 1500; if ((int)i != k && (int)i <= n) { k = i; char nm[24]; snprintf(nm, sizeof nm, "step_%02d", k); film_snap(nm); } { const char* w = i < (u32)n && t < 1200 ? strchr("><^v", q[i]) : 0; static const s16 W[4][2] = {{140, 0}, {-140, 0}, {0, 140}, {0, -140}}; cst_test[2] = !!w; if (w) { int j = *w == '>' ? 0 : *w == '<' ? 1 : *w == '^' ? 2 : 3; cst_test[0] = W[j][0]; cst_test[1] = W[j][1]; } }      // > < ^ v – второй джойстик
+  { static u32 dn; if (i < (u32)n && q[i] == 'D' && dn <= i) { dn = i + 1; char p[80]; snprintf(p, sizeof p, DIR "/dump_%02lu.bin", i); FILE* f = fopen(p, "wb"); if (f) { extern u32 mem_total; fwrite(M + 0x650000, 1, mem_total - 0x60000, f); fclose(f); } plat_log("память записана: шаг %lu", i); } }      // D – снимок памяти игры для сравнения
+  if (i >= n || t > 150) return 0;
+  static const char K[] = "ABXYLRSsudlrZz"; static const u32 V[] = {KEY_A, KEY_B, KEY_X, KEY_Y, KEY_L, KEY_R, KEY_START, KEY_SELECT, KEY_DUP, KEY_DDOWN, KEY_DLEFT, KEY_DRIGHT, KEY_ZR, KEY_ZL}; 
+#ifdef KAL_SAVE
+  { extern int save_ask; if (q[i] == 'M') save_ask = 1; }      // M – попросить сохранение, как карта на уровне XXL 2
+#endif
+  const char* c = strchr(K, q[i]); return c ? V[c - K] : 0; }
+#endif
 static u32 held(void) { static const u32 B[6] = {T1, T2, C0, C1, C2, C3}; u32 h = hidKeysHeld() & ~(T1 | T2 | C0 | C1 | C2 | C3) | held_test;
+#ifdef PAD_SEQ
+  h |= seq();
+#endif
 #ifdef AUTO_A
 #ifndef AUTO_STEP
 #define AUTO_STEP 0
@@ -128,8 +155,11 @@ static u32 held(void) { static const u32 B[6] = {T1, T2, C0, C1, C2, C3}; u32 h 
 #ifndef AUTO_DIR
 #define AUTO_DIR AUTO_GO
 #endif
+#ifndef AUTO_FROM
+#define AUTO_FROM (AUTO_STEP ? 9000 : 7000)      // с какой миллисекунды жать A
+#endif
 #define AUTO_PER (AUTO_STEP && ms < AUTO_DIR ? 4800 : 1600)      // AUTO_STEP: стрелка, потом A – по разу за 4,8 с, иначе меню языков листается без конца
-  { u32 ms = plat_us() / 1000; if (ms > (AUTO_STEP ? 9000 : 7000) && ms < AUTO_A && (AUTO_STEP ? ms % AUTO_PER / 250 == 3 : ms / 150 % 4 == 0)) h |= KEY_A; if (pad_play() && ms % 4000 < 300) h |= KEY_B; }      // проверка: сама жмёт A в выборе языка и B на уровне
+  { u32 ms = plat_us() / 1000; if (ms > (AUTO_FROM) && ms < AUTO_A && (AUTO_STEP ? ms % AUTO_PER / 250 == 3 : ms / 150 % 4 == 0)) h |= KEY_A; if (pad_play() && ms % 4000 < 300) h |= KEY_B; }      // проверка: сама жмёт A в выборе языка и B на уровне
 #endif
   for (int i = 0; i < 6; i++) if (ui_keys >> i & 1) h |= B[i];
   if (ui_cst) { circlePosition r = cst(); int x = abs(r.dx), y = abs(r.dy); if (x > 45 && x * 5 > y * 2) h |= r.dx < 0 ? C0 : C1; if (y > 45 && y * 5 > x * 2) h |= r.dy > 0 ? C2 : C3; } return h; }      // наискосок – две клавиши сразу
@@ -139,6 +169,7 @@ static int cswap_, dead_ = 20;                            // cswap: поменя
 static void keys_load(void) { FILE* f = fopen(DIR "/keys.txt", "r"); if (!f) return; char l[80], n[16], v[16]; while (fgets(l, sizeof l, f)) { if (sscanf(l, "%15s %15s", n, v) != 2 || *n == '#') continue; if (!strcmp(n, "CSWAP")) cswap_ = atoi(v); else if (!strcmp(n, "DEAD")) dead_ = atoi(v); for (u32 i = 0; i < NK; i++) if (!strcmp(n, K_[i].n)) K_[i].to = *v == 'k' ? 1000 + (atoi(v + 1) & 255) : atoi(v); } fclose(f); if (dead_ < 0 || dead_ > 100) dead_ = 20; }
 static void stick(s32 x, s32 y, s32 dead, s32 top, s32* ox, s32* oy) {      // мёртвая зона кругом, дальше ровный рост
   float l = sqrtf((float)(x * x + y * y)); *ox = *oy = 0; if (l <= dead) return; float q = (l - dead) / (top - dead); if (q > 1) q = 1; *ox = (s32)(x / l * q * 1000); *oy = (s32)(-y / l * q * 1000); }
+int cam_flip(void);                                       // kal2.c, cheats.c: какие оси камеры игра сейчас крутит наоборот, 1 – вбок, 2 – вверх и вниз
 int pad_mode = -1;                                        // проверка подставляет 0 (меню) или 1 (уровень)
 #ifdef KAL_OLYMPIC
 #define BACK_ 2                                            // в «Олимпийских» «назад» на кнопке 2, в обеих XXL на 3 (проверено нажатием)
@@ -151,13 +182,18 @@ static u32 fresh(u32 h, int play) {                       // раскладка 
 int plat_pad(Pad* p) {
   circlePosition c, r = {0, 0}; hidCircleRead(&c); if (!ui_cst) r = cst(); u32 h = held(); stick(c.dx, c.dy, dead_, 150, &p->x, &p->y); stick(r.dx, r.dy, 20, 140, &p->rx, &p->ry);
 #ifdef AUTO_GO
-  { u32 ms = plat_us() / 1000; if (ms > (AUTO_STEP ? 9000 : 7000) && ms < AUTO_DIR && ms % AUTO_PER < 250) p->y = 1000; if (ms > AUTO_GO) { static const s16 W[4][2] = {{0, -1000}, {700, -700}, {0, -1000}, {-700, -700}}; p->x = W[ms / 2000 & 3][0]; p->y = W[ms / 2000 & 3][1]; } }      // проверка: сама идёт вперёд
+  { u32 ms = plat_us() / 1000; if (ms > (AUTO_FROM) && ms < AUTO_DIR && ms % AUTO_PER < 250) p->y = 1000; if (ms > AUTO_GO) { static const s16 W[4][2] = {{0, -1000}, {700, -700}, {0, -1000}, {-700, -700}}; p->x = W[ms / 2000 & 3][0]; p->y = W[ms / 2000 & 3][1]; } }      // проверка: сама идёт вперёд
 #endif
   if (!p->rx && (ui_keys & 12)) p->rx = (ui_keys & 8 ? 1000 : 0) - (ui_keys & 4 ? 1000 : 0);
   if (!p->ry && (ui_keys & 48)) p->ry = (ui_keys & 32 ? 1000 : 0) - (ui_keys & 16 ? 1000 : 0);
   if (cswap_) { s32 t = p->rx; p->rx = p->ry; p->ry = t; }
+  { int f = ui_cam == 2 ? 0 : cam_flip() ^ (ui_cam == 1) * 2; if (f & 1) p->rx = -p->rx; if (f & 2) p->ry = -p->ry; }      // чтобы стик вправо – смотрим вправо, вверх – вверх; 2 – как в самой игре
   int up = !!(h & KEY_DUP), dn = !!(h & KEY_DDOWN), lf = !!(h & KEY_DLEFT), rt = !!(h & KEY_DRIGHT); static const s16 P[3][3] = {{31500, 0, 4500}, {27000, -1, 9000}, {22500, 18000, 13500}}; p->pov = P[1 + dn - up][1 + rt - lf];
-  int play = pad_mode < 0 ? pad_play() : pad_mode; h = fresh(h, play); for (u32 i = 0; i < NK; i++) { int to = play ? K_[i].to : menu_(K_[i].k, K_[i].to); if (h & K_[i].k && to >= 0 && to < 12) p->b |= 1u << to; } return 1; }
+  int play = pad_mode < 0 ? pad_play() : pad_mode; h = fresh(h, play); for (u32 i = 0; i < NK; i++) { int to = play ? K_[i].to : menu_(K_[i].k, K_[i].to); if (h & K_[i].k && to >= 0 && to < 12) p->b |= 1u << to; }
+#ifdef PAD_PROBE
+  { u32 ms = plat_us() / 1000; if (ms > PAD_PROBE) { u32 k = (ms - PAD_PROBE) / 3000, t = (ms - PAD_PROBE) % 3000; static u32 sn; if (k < 12) { p->b = t < 200 ? 1u << k : 0; if (t > 500 && sn == k * 2 || t > 1100 && sn == k * 2 + 1) { char n[20]; snprintf(n, sizeof n, "pad_%02d_%d", (int)k, (int)(sn & 1)); sn++; film_snap(n); } } } }      // проба: по очереди каждая кнопка игры
+#endif
+  return 1; }
 void plat_keys(u8* d) { u32 h = held(); for (u32 i = 0; i < NK; i++) if (h & K_[i].k && K_[i].to >= 1000) d[K_[i].to - 1000] = 0x80; }
 void plat_snd_lock(void) { LightLock_Lock(&sl_); }
 void plat_snd_unlock(void) { LightLock_Unlock(&sl_); }
@@ -211,6 +247,9 @@ int main(void) {
   plat_log("программа от " __DATE__ " " __TIME__); int pack = base(); if (!envIsHomebrew()) update(); snprintf(rt_root, 256, pack ? "romfs:/game" : DIR "/game"); if (pack) k_pack("romfs:/alias.txt");      // CIA со всей игрой внутри или файлы на SD
   snprintf(rt_save, 256, DIR "/save"); mkdir(rt_save, 0777); Result ir = irrstInit(); if (R_FAILED(ir)) plat_log("второй джойстик не найден: %08lx", ir); keys_load(); snprintf(rt_mods, 256, DIR "/mods"); mkdir(rt_mods, 0777); if (pack) snprintf(rt_mods_rom, 256, "romfs:/mods"); mods_load();
   if (!strcmp(test, "film")) { char p[96]; snprintf(p, sizeof p, DIR "/film/%s.film", camp); film_auto = 3; plat_film(p); u32 l = linearSpaceFree(); film_auto = -1; plat_film(p); plat_log("%s после второго показа linear та же: %lu КБ", l == linearSpaceFree() ? "верно" : "ОШИБКА", (unsigned long)(linearSpaceFree() >> 10)); plat_exit(0); }
+#ifdef NOT_XXL1
+  { extern void (*vid_hint)(const char*); void ui_hint(const char*); vid_hint = ui_hint; } vid_show = video_in;
+#endif
   dlc_film = film_in; if (limit_) dlc_shot = film_snap; if (*camp) mods_campaign(camp); else if (!limit_) ui_pick(); mods_save(); if (!con_) { gfx_hold = ui_load(); if (play_) film_snap("top_load"); ui_idle(); if (play_) ui_shot("ui_load"); ui_loads(); }      // выбор кампании: только если дополнение стоит и открыто; проверка называет её четвёртым словом
   threadOnException(crash, est_ + sizeof est_, WRITE_DATA_TO_HANDLER_STACK);
   plat_log("память приложения %lu КБ, куча %lu КБ, функций %u", (unsigned long)(osGetMemRegionSize(MEMREGION_APPLICATION) >> 10), (unsigned long)(envGetHeapSize() >> 10), (unsigned)aot_count);

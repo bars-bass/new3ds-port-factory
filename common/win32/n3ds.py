@@ -8,7 +8,7 @@ out = Path(sys.argv[1]).resolve(); J = int(sys.argv[2]) if len(sys.argv) > 2 els
 A = ['-march=armv6k', '-mtune=mpcore', '-mfloat-abi=hard', '-mtp=soft']; gfx = os.environ.get('GFX', 'gfx_pica'); GAME = os.environ.get('GAME', 'xxl'); X1 = GAME == 'xxl'      # GAME=другая игра – без кусков, привязанных к адресам первой части
 F = ['-g', '-O2', '-w', '-std=gnu2x', *A, '-D__3DS__', '-munaligned-access', '-fwrapv', '-fno-peephole2', '-fno-strict-aliasing', '-fno-math-errno', '-ffunction-sections', f'-I{aot}', f'-I{out}', f'-I{here}', f'-I{o3}', f'-DGAME_ID="{GAME}"', f'-DGAME_DIR="sdmc:/3ds/{GAME}"', f'-DGAME_NAME="{RU[GAME]}"', *([f'-DLEAN_MB={LEAN[GAME]}'] if GAME in LEAN else []), *([f'-DYP2=R32({KAL[GAME]:#x})', f'-DKAL_{GAME.upper()}'] if GAME in KAL else []), f'-DGAME_TID=0x{TID[GAME]:016x}ull', *([] if X1 else ['-DNOT_XXL1']), '-isystem', str(kit / 'libctru/include'), *os.environ.get('CC_EXTRA', '').split()]      # CC_EXTRA – ключи для проверочной сборки
 fix = out / 'fix.c'      # исправленный перевод отдельных функций, готовит split_fix.py
-src = [out / 'table.c', out / 'winapi.c', *([fix] if fix.exists() else [])] + [p for p in sorted(here.glob('*.c')) if (X1 or p.stem not in ('fast', 'test_walk', 'cheats', 'dlc')) and not p.stem.startswith(('plat_', 'gfx_')) or p.stem in ('plat_3ds', 'plat_3ds_ui', 'plat_3ds_film', gfx)] + ([] if X1 else [here.parents[1] / 'ports/asterix-xxl2/kal2.c'])
+src = [out / 'table.c', out / 'winapi.c', *([fix] if fix.exists() else [])] + [p for p in sorted(here.glob('*.c')) if (X1 or p.stem not in ('fast', 'test_walk', 'cheats', 'dlc')) and not p.stem.startswith(('plat_', 'gfx_')) or p.stem in ('plat_3ds', 'plat_3ds_ui', 'plat_3ds_film', gfx, *([] if X1 else ['plat_3ds_video']))] + ([] if X1 else [here.parents[1] / 'ports/asterix-xxl2/kal2.c'])
 def one(f):
     r = subprocess.run([B / f'arm-none-eabi-gcc{EXE}', '-c', *F, '-o', str(o3 / (f.stem + '.o')), str(f)], env=env, capture_output=True, text=True, errors='replace')
     if r.returncode: err.append((f.name, r.stderr[:2500]))
@@ -21,7 +21,7 @@ with ThreadPoolExecutor(J) as p: list(p.map(one, src))
 for n, e in err: print(n, e)
 if err: sys.exit(1)
 # функции игры, написанные заново (fast.c): в копии объектного файла прежняя становится слабой и получает второе имя x_...
-NAT = [] if not X1 else ['f_006212a0', 'f_00449520', 'f_004499f0', 'f_00471160', 'f_0041da70', 'f_004ca2f0', 'f_0058fe70', 'f_00444c00', 'f_00446360', 'f_00560bc0', 'f_00560cb0', 'f_00560d90', 'f_00560720'] + ([l[5:15] for l in fix.read_text(encoding='utf-8').splitlines() if l.startswith('void f_') and l[15:23] == '(Ctx*c){'] if fix.exists() else []); P = sorted(out.glob('p[0-9]*.o'))
+NAT = ['f_00555880', 'f_0065b690'] if GAME == 'olympic' else ['f_00576eb0'] if not X1 else ['f_006212a0', 'f_00449520', 'f_004499f0', 'f_00471160', 'f_0041da70', 'f_004ca2f0', 'f_0058fe70', 'f_00444c00', 'f_00446360', 'f_00560bc0', 'f_00560cb0', 'f_00560d90', 'f_00560720'] + ([l[5:15] for l in fix.read_text(encoding='utf-8').splitlines() if l.startswith('void f_') and l[15:23] == '(Ctx*c){'] if fix.exists() else []); P = sorted(out.glob('p[0-9]*.o'))
 for i, p in enumerate(P):
     d = p.read_bytes(); K = [n for n in NAT if b'.text.' + n.encode() + b'\0' in d]
     if not K: continue

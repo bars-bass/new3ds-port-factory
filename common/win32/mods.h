@@ -5,6 +5,7 @@
 enum { PB_B = 1, PB_A = 2, PB_Y = 4, PB_X = 8 };          // кнопки на уровне, как их видит игра (Pad.b); соответствие – K_ в plat_3ds.c
 void wide_hook(void); int wide_2d(void);                    // широкий экран (cheats.c)
 int game_info(int* v); int mods_voice(void);               // пять чисел для нижнего экрана; стоят ли русские голоса
+int kal_open(char* out, int n, const char* rel); extern int kal_lang; int kal_lines(char (*l)[96]); void kal_lang_set(int v);      // XXL 2 (kal2.c): язык текста 1 – русский, 0 – как на диске; строки сведений для нижнего экрана
 int pad_play(void);                                        // 1 – идёт уровень, 0 – меню, пауза, загрузка: у них разная раскладка
 typedef struct { char id[48], name[96], about[200], group[64]; int on, dlc, always, mem; } Mod;      // dlc – отдельная кампания, always – не закрыт замком
 extern Mod mod_[MODS]; extern int mod_n; extern char rt_mods[256], rt_mods_rom[256];

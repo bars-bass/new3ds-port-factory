@@ -43,12 +43,15 @@ static void langs(void) {
   if (!g_mem || !mods_voice()) return; u32 yp = YP, lm = OK_(yp) ? R32(yp + 0x94) : 0; if (!OK_(lm)) return;
   for (u32 f = 0; f < 0x40; f += 4) { u32 a = R32(lm + f); if (!OK_(a)) continue; a += 4 * AT; if (a + 20 >= 0x600000 + mem_total) continue; int n = 0; for (; n < 5; n++) { u32 q = R32(a + 4 * n); if (q < 0x400000 || q & 1 || q + 16 >= 0x600000 + mem_total || memcmp(M + q, P, 16)) break; } if (n < 5) continue;
     for (int i = 0; i < 5; i++) { if (!t_[i]) { int k = strlen(T[i]) + 1; t_[i] = galloc0(2 * k); if (!t_[i]) return; for (int j = 0; j < k; j++) R16(t_[i] + 2 * j) = T[i][j]; } R32(a + 4 * i) = t_[i]; } LOG("выбор языка подписан"); return; } }
+#ifndef GOTO_AT
+#define GOTO_AT 3                                         // -DGOTO_AT=45: сначала нажать кнопку на заставке, иначе на уровне джойстик не выбран и кнопки молчат
+#endif
 static int goto_ = -1;                                     // для проверок: mods/goto.txt с номером – сразу на уровень, минуя меню
 void cheats_tick(Ctx* c) {
   u32 yp = YP, gm = yp ? R32(yp + 0x8C) : 0; if (!gm) return; int lv = R32(gm + 4), fresh = lv != st_.level; if (fresh) { st_.level = lv; st_.mark = st_.potion = 0; }
   u32 loop = R32(yp + 0x30), tm = loop ? R32(loop + 8) : 0, cs = R32(yp + 0x80), cine = cs && R32(cs) == 0x624F90 && R8(cs + 0xC) & 1;
   Pad p; memset(&p, 0, sizeof p); int pad = 1; if (pad_fake) p = *pad_fake; else pad = plat_pad(&p); u32 b = pad ? p.b : 0, hit = b & ~st_.was; st_.was = b; int in = lv > 0;                                       // -1 – ничего не загружено, 0 – меню
-  if (goto_ && !lv && plat_us() > 3000000 && (int)R32(gm + 8) < 0) { LOG("проверка: уровень %d", goto_); R32(gm + 8) = goto_; goto_ = 0; }
+  if (goto_ && !lv && plat_us() > GOTO_AT * 1000000u && (int)R32(gm + 8) < 0) { LOG("проверка: уровень %d", goto_); R32(gm + 8) = goto_; goto_ = 0; }
 #ifdef WALK
   { void walk_tick(Ctx*, int, u32); walk_tick(c, lv, gm); return; }      // проверка прохождения, test_walk.c
 #endif
@@ -74,6 +77,7 @@ API(x_wide_0) { u32 k = A(0); float x = gf(k + 0x68), y = gf(k + 0x6C), r = y > 
 void wide_hook(void) {                                     // раз в кадр, между кадрами игры
   static int was; if (!g_mem || gfx_wide == was) return; u32 k = R32(CAM); if (!OK_(k)) return; if (R32(k + 0x10) == SYNC) { u32 h = rt_host("x_wide_0"); if (!h) return; R32(k + 0x10) = h; }
   was = gfx_wide; if (R32(k + 4)) rt_call(rt_ctx, 0x58DFF0, 1, R32(k + 4)); LOG("камера: %s", was ? "обзор на весь экран" : "обзор 4:3"); }      // 58DFF0 – пересчитать камеру, даже если она стоит
+int cam_flip(void) { return 1; }                           // первая XXL: сама крутит наоборот только вбок, проверено на уровнях 3 и 5
 int wide_2d(void) { if (!g_mem) return 0; u32 e = R32(ENG), k = R32(CAM2); return k && OK_(e) && R32(e) == k; }
 API(x_input_1) { u32 self = c->r[1], a = A(0), r = this_(c, self, UPDATE, 1, a, 0); cheats_tick(c); return r; }
 void cheats_hook(void) { langs();                                  // встаём в таблицу методов, только если в ней то, чего ждём, и только когда мод включён

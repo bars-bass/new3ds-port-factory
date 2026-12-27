@@ -87,6 +87,9 @@ static int find1(char* out, int n, const char* rel, int l, const char* zero) {  
   if (*mods_camp && (has(out, n, mods_camp, rel) || zero && has(out, n, mods_camp, zero))) return 1;
   for (int i = mod_n - 1; i >= 0; i--) { if (*mod_[i].id == '+') continue; int v = !strcmp(mod_[i].id, VOICE); if (v ? l == 1 && has(out, n, mod_[i].id, zero) : mods_active(i) && has(out, n, mod_[i].id, rel)) return 1; } return 0; }
 int mods_find(char* out, int n, const char* rel) {
+#ifdef KAL_XXL2
+  if (kal_open(out, n, rel)) return 1;                    // русский текст вместо английского (kal2.c)
+#endif
   if (mods_level && strlen(rel) == 16 && !strncasecmp(rel, "LVL", 3) && !strncasecmp(rel + 7, "LVL", 3)) mods_level();
   mods_watch(); cheats_hook(); int at[2], l = lang(rel, at); char t[300]; if (l < 0) return find1(out, n, rel, l, 0);
   strcpy(t, rel); for (int i = 0; i < 2; i++) if (at[i] >= 0) t[at[i]] = '0'; return find1(out, n, rel, l, t); }
