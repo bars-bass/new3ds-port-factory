@@ -3,6 +3,8 @@
 **An experiment: can AI agents port games to the New Nintendo 3DS on their own?**
 This is only an attempt at an "AI factory" for autonomous ports, not a finished product. Things break, and most results are checked in an emulator first.
 
+**Already ported:** Asterix & Obelix XXL, Asterix & Obelix XXL 2, Asterix at the Olympic Games. **In progress:** Gran Turismo 4 and Burnout 3: Takedown. Details for each port are in [the table](#порты).
+
 New ports and improvements are very welcome: open a pull request. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 > **No game files here.** No CIA, ROM, disc image, level, sound or code translated from a game. You need your own legal copy of every game, and copy protection is not bypassed.
@@ -11,6 +13,8 @@ New ports and improvements are very welcome: open a pull request. See [CONTRIBUT
 
 **Эксперимент: могут ли ИИ-агенты сами переносить игры на New Nintendo 3DS?**
 Это только попытка создать ИИ-фабрику по автономному портированию, а не готовый продукт. Что-то ломается, и большинство результатов проверено сначала в эмуляторе.
+
+**Уже портированы:** Asterix & Obelix XXL, Asterix & Obelix XXL 2, «Астерикс на Олимпийских играх». **Сейчас в работе:** Gran Turismo 4 и Burnout 3: Takedown. Состояние каждого порта – в [таблице](#порты).
 
 Буду рад новым портам и улучшениям проекта: присылайте pull request. Как это сделать, написано в [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -26,11 +30,20 @@ New ports and improvements are very welcome: open a pull request. See [CONTRIBUT
 
 ## Порты
 
+**Уже портированы**
+
 | Порт | Состояние на 27.12.2026 |
 |---|---|
 | [Asterix & Obelix XXL](ports/asterix-xxl/README.md) | Запускается на New 3DS; робот прошёл все шесть уровней в эмуляторе |
-| [Asterix & Obelix XXL 2](ports/asterix-xxl2/README.md) | Демоверсия работает в эмуляторе |
-| [Asterix at the Olympic Games](ports/asterix-olympic/README.md) | Демоверсия работает в эмуляторе, полная игра в работе |
+| [Asterix & Obelix XXL 2](ports/asterix-xxl2/README.md) | Демоверсия работает в эмуляторе, полная игра дорабатывается |
+| [Asterix at the Olympic Games](ports/asterix-olympic/README.md) | Демоверсия работает в эмуляторе, полная игра дорабатывается |
+
+**Сейчас в работе**
+
+| Игра | Состояние |
+|---|---|
+| Gran Turismo 4 | Порт начат |
+| Burnout 3: Takedown | Порт начат |
 
 ## Что где лежит
 
