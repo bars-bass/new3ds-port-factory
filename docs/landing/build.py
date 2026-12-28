@@ -1,7 +1,8 @@
-"""python docs/landing/build.py — builds docs/index.html from ports.json and template.html.
+"""python docs/landing/build.py — builds docs/index.html, a page per port in docs/games, sitemap.xml and llms.txt from ports.json and template.html.
 With --check it writes nothing and verifies: the page is fresh, images and linked files/headings exist,
 all three languages (en, uk, ru) are filled in, no 'Russian' inserts remain, and all .md files are in English."""
 import json, re, sys
+import pages
 from html import escape
 from pathlib import Path
 
@@ -116,6 +117,8 @@ for i, p in enumerate(D['ports']):
         if p['readme']
         else ''
     )
+    if p['id'] in pages.SLUG:
+        links += ''.join(f'<a class="{l}" lang="{l}" href="{pages.path(l, pages.SLUG[p["id"]])}">{w}</a>' for l, w in (('en', 'Port page'), ('uk', 'Сторінка порту'), ('ru', 'Страница порта')))
     cards.append(
         f'<article class="card" id="{p["id"]}">{pic}<div class="body"><h3>{escape(p["title"])}</h3>'
         f'<p class="meta">{p["year"]} · {escape(p["platform"])} · {escape(p["studio"])}</p>'
@@ -128,6 +131,7 @@ V = {
     'hero_low': ''.join(low),
     'cards': '\n'.join(cards),
     'updated': D['updated'],
+    'seo': pages.index_head(D),
     'repo': D['repo'],
     'blob': BLOB,
     'key': ''.join(f'<span class="st {k}">{t(*v)}</span>' for k, v in STATUS.items()),
@@ -164,11 +168,20 @@ for md in sorted(ROOT.rglob('*.md')):
     if cyr.search(md.read_text(encoding='utf-8')):
         err.append(f'markdown file contains Cyrillic: {rel.as_posix()}')
 
-out = DOCS / 'index.html'
-if '--check' in sys.argv and (not out.is_file() or out.read_text(encoding='utf-8') != s):
-    err.append('docs/index.html is stale: run python docs/landing/build.py')
+out = {'index.html': s, **pages.build(D, STATUS)}
+for n, x in out.items():
+    if re.search(r'\bRussian\b', x, re.I):
+        err.append(f'docs/{n} must not contain "Russian"')
+    for h in re.findall(r'(?:href|src)="(?!https?:|#|data:)([^"#]+)', x):
+        f = ((DOCS / n).parent / h).resolve()
+        if not f.is_file() and f.relative_to(DOCS.resolve()).as_posix() not in out:
+            err.append(f'docs/{n}: broken link {h}')
+    if '--check' in sys.argv and (not (DOCS / n).is_file() or (DOCS / n).read_text(encoding='utf-8') != x):
+        err.append(f'docs/{n} is stale: run python docs/landing/build.py')
 if err:
     sys.exit('ERROR:\n' + '\n'.join(err))
 if '--check' not in sys.argv:
-    out.write_text(s, encoding='utf-8', newline='\n')
-print(f"ok: {len(D['ports'])} cards, {len(s) >> 10} KB")
+    for n, x in out.items():
+        (DOCS / n).parent.mkdir(parents=True, exist_ok=True)
+        (DOCS / n).write_text(x, encoding='utf-8', newline='\n')
+print(f"ok: {len(D['ports'])} cards, {len(s) >> 10} KB, {len(out) - 3} port pages")

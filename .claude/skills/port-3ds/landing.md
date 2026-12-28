@@ -14,6 +14,8 @@ python docs/landing/build.py --check    # check: the page is fresh, pictures and
 1. In `docs/landing/ports.json` update the card and the date `updated`. Fields: `status` (`console`, `emulator`, `work`, `plan`), `about` – description, `whole` – whether the whole game is ported, `source` – where the program and data come from, `tested`, `missing`, `guide` – instructions. Texts are in English, Ukrainian, and Russian (`en`, `uk`, `ru`).
 2. Pictures are your own 400×240 screenshots of the top screen, from the emulator or the console: `docs/img/<game>-1.webp` and so on, up to three. Do not take other people's pictures or covers. Choose a frame with action, without debug text or personal data. For a planned game the picture is drawn in `build.py`.
 3. Build, check with `--check`, look at it at widths 1280 and 390, in the light and dark theme.
+   The same build makes a separate page for every port in three languages (`docs/games`, `docs/uk/games`, `docs/ru/games`), `sitemap.xml` and `llms.txt`: search engines and assistants such as ChatGPT find a game by its own page, not by a card. For a new port add its address to `SLUG` in `docs/landing/pages.py`, and names in Cyrillic to `LOCAL` if people use them.
+   After the page is live, tell the search engines: `python docs/landing/notify.py` (IndexNow: Bing, Yandex and others). It does not guarantee a place in the results.
 4. Be honest: "on the console" only if it ran on a console. Do not present emulator speed as console speed. If bosses, a career or a level are missing, write that on the card.
 
 ## Forks in third_party

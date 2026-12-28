@@ -1,6 +1,8 @@
 # New 3DS Port Factory
 
-**[Project page with port cards](https://bars-bass.github.io/new3ds-port-factory/)**
+Unofficial fan ports of **Asterix & Obelix XXL**, **Asterix & Obelix XXL 2**, **Asterix at the Olympic Games**, **Gran Turismo 4** and **Burnout 3: Takedown** for the New Nintendo 3DS.
+
+**[Project page with port cards](https://bars-bass.github.io/new3ds-port-factory/)** · [Asterix 3DS ports](https://bars-bass.github.io/new3ds-port-factory/games/asterix-3ds-ports.html) · [Gran Turismo 4 on 3DS](https://bars-bass.github.io/new3ds-port-factory/games/gran-turismo-4-3ds.html) · [Burnout 3 on 3DS](https://bars-bass.github.io/new3ds-port-factory/games/burnout-3-takedown-3ds.html)
 
 **An experiment: can AI agents port games to the New Nintendo 3DS on their own?**
 This is an attempt at an "AI factory" for autonomous ports, not a finished product. Things break, and most results are checked in an emulator first.
