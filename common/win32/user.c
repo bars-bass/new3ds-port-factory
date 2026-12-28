@@ -16,7 +16,11 @@ API(ShowWindow) { if (!shown_ && A(1)) { shown_ = 1; send(c, 0x18, 1, 0); u_post
 API(UpdateWindow) { return 1; }
 API(DestroyWindow) { send(c, 2, 0, 0); return 1; }
 API(DefWindowProcA) { return A(1) == 0x81; }
-API(PostQuitMessage) { u_post(0x12, A(0), 0); return 0; }
+API(PostQuitMessage) {
+#ifdef PAD_SEQ
+  rt_trace(c);                                           // проба: кто закрывает игру
+#endif
+  u_post(0x12, A(0), 0); return 0; }
 static int fetch(u32 p, int rm) { if (qa_ == qb_) return 0; memset(M + p, 0, 28); R32(p) = u_wnd; R32(p + 4) = q_[qa_ & 63].m; R32(p + 8) = q_[qa_ & 63].w; R32(p + 12) = q_[qa_ & 63].l; if (rm) qa_++; return 1; }
 API(PeekMessageA) { plat_pump(); keys(); gil_give(); plat_sleep(0); gil_take(); return fetch(A(0), A(4) & 1); }
 API(GetMessageA) { while (qa_ == qb_) { plat_pump(); keys(); if (qa_ != qb_) break; gil_give(); plat_sleep(5); gil_take(); } fetch(A(0), 1); return R32(A(0) + 4) != 0x12; }

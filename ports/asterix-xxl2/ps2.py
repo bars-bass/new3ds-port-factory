@@ -81,8 +81,9 @@ def do_rws(a):
     iso, l, s, dst = a; import ps2snd
     with open(iso, 'rb') as f: f.seek(l * 2048); d = f.read(s)
     x = ps2snd.stream(d, 32000); dst.parent.mkdir(parents=True, exist_ok=True); dst.write_bytes(x); return len(x)
-# Боссы (уровни 8–11): их логики нет в программе ПК-демо. Место боя заменяем местом «возврат от босса» того же мира – игра идёт так, будто бой выигран
-SKIP = {'3b29504c': '6357efc7', '21de6c23': '375656af', 'b35185aa': 'dc204485', '1d4fd562': '312d6e6e'}      # Венеция, Луксор, пираты, дворец Цезаря
+# Боссы (уровни 8–11): их логики нет в программе ПК-демо, она переведена из программы PS2 (boss/boss.c). Нет этого файла – место боя заменяем местом «возврат от босса»
+# того же мира: игра идёт так, будто бой выигран
+SKIP = {} if (Path(__file__).resolve().parent / 'boss/boss.c').exists() else {'3b29504c': '6357efc7', '21de6c23': '375656af', 'b35185aa': 'dc204485', '1d4fd562': '312d6e6e'}      # Венеция, Луксор, пираты, дворец Цезаря
 def pcfields(demo):
     """из ПК-уровня 1: первое число, таблица номеров на 299 и она же без 50 номеров ПК"""
     L = level((demo / 'LVL001/LVL01.KWN').read_bytes()); g, l = L.objs[MAN]; s, e = (g + l)[0]; x = L.d[s:e]; assert len(x) == 1496, len(x); t = x[-16 - 299 * 4:-16]; return x, t

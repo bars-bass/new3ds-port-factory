@@ -134,10 +134,11 @@ static circlePosition cst(void) { circlePosition r = {0, 0}; if (cst_test[2]) { 
 u32 held_test;                                             // проверка: будто нажаты эти кнопки
 #ifdef PAD_SEQ
 // проба: /3ds/ИГРА/seq.txt – с какой секунды и какие кнопки по порядку: A B X Y L R S(START) s(SELECT) u d l r, точка – подождать; между шагами 1,5 с, перед каждым следующим снимок step_NN
-static u32 seq(void) { static char q[400]; static int n = -1, k = -1; static u32 from; u32 ms = plat_us() / 1000; if (n < 0) { n = 0; FILE* f = fopen(DIR "/seq.txt", "r"); if (f) { char t[400]; if (fscanf(f, "%lu", &from) == 1) while (n < 399 && fscanf(f, "%1s", t) == 1) q[n++] = *t; fclose(f); } }
+static int go_test; static u32 seq(void) { static char q[400]; static int n = -1, k = -1; static u32 from; u32 ms = plat_us() / 1000; if (n < 0) { n = 0; FILE* f = fopen(DIR "/seq.txt", "r"); if (f) { char t[400]; if (fscanf(f, "%lu", &from) == 1) while (n < 399 && fscanf(f, "%1s", t) == 1) q[n++] = *t; fclose(f); } }
   if (!n || ms < from * 1000) return 0; u32 i = (ms - from * 1000) / 1500, t = (ms - from * 1000) % 1500; if ((int)i != k && (int)i <= n) { k = i; char nm[24]; snprintf(nm, sizeof nm, "step_%02d", k); film_snap(nm); } { const char* w = i < (u32)n && t < 1200 ? strchr("><^v", q[i]) : 0; static const s16 W[4][2] = {{140, 0}, {-140, 0}, {0, 140}, {0, -140}}; cst_test[2] = !!w; if (w) { int j = *w == '>' ? 0 : *w == '<' ? 1 : *w == '^' ? 2 : 3; cst_test[0] = W[j][0]; cst_test[1] = W[j][1]; } }      // > < ^ v – второй джойстик
   { static u32 dn; if (i < (u32)n && q[i] == 'D' && dn <= i) { dn = i + 1; char p[80]; snprintf(p, sizeof p, DIR "/dump_%02lu.bin", i); FILE* f = fopen(p, "wb"); if (f) { extern u32 mem_total; fwrite(M + 0x650000, 1, mem_total - 0x60000, f); fclose(f); } plat_log("память записана: шаг %lu", i); } }      // D – снимок памяти игры для сравнения
   { static int hn = -1; if (i < (u32)n && t > 350 && q[i] != '.' && hn != (int)i) { hn = i; char nm[24]; snprintf(nm, sizeof nm, "hit_%02lu%c", i, q[i]); film_snap(nm); } }      // снимок через 0,35 с после нажатия: виден прыжок или удар
+  go_test = i < (u32)n && strchr("FfGH12346789", q[i]) ? q[i] : 0; if (go_test && go_test <= '9') return t > 200 && t < 330 || t > 650 && t < 780 ? KEY_B : 0; if (go_test) return go_test == 'F' ? 0 : go_test == 'H' ? (t % 400 < 120 ? KEY_A : 0) : t % 500 < 120 ? KEY_A : 0;      // F – вперёд, f – вперёд и бить, G – назад и бить, H – бить на месте, цифры – идти в сторону, как на цифровой клавиатуре, с двойным прыжком
   if (i >= n || t > 150) return 0;
   static const char K[] = "ABXYLRSsudlrZz"; static const u32 V[] = {KEY_A, KEY_B, KEY_X, KEY_Y, KEY_L, KEY_R, KEY_START, KEY_SELECT, KEY_DUP, KEY_DDOWN, KEY_DLEFT, KEY_DRIGHT, KEY_ZR, KEY_ZL}; 
 #ifdef KAL_SAVE
@@ -181,7 +182,11 @@ static int menu_(u32 k, int to) { return k == KEY_A ? 0 : k == KEY_B ? BACK_ : k
 static u32 fresh(u32 h, int play) {                       // раскладка сменилась – нажатая кнопка молчит, пока не отпустят: закрыл паузу на B и не прыгнул
   static int was; static u32 mute; if (play != was) { was = play; mute = h & (KEY_A | KEY_B | KEY_X | KEY_Y); } mute &= h; return h & ~mute; }
 int plat_pad(Pad* p) {
-  circlePosition c, r = {0, 0}; hidCircleRead(&c); if (!ui_cst) r = cst(); u32 h = held(); stick(c.dx, c.dy, dead_, 150, &p->x, &p->y); stick(r.dx, r.dy, 20, 140, &p->rx, &p->ry);
+  circlePosition c, r = {0, 0}; hidCircleRead(&c); if (!ui_cst) r = cst(); u32 h = held();
+#ifdef PAD_SEQ
+  if (go_test && go_test != 'H') { int d = go_test <= '9' ? go_test - '1' : go_test == 'G' ? 1 : 7; c.dx = 150 * (d % 3 - 1); c.dy = 150 * (d / 3 - 1); }
+#endif
+  stick(c.dx, c.dy, dead_, 150, &p->x, &p->y); stick(r.dx, r.dy, 20, 140, &p->rx, &p->ry);
 #ifdef AUTO_GO
   { u32 ms = plat_us() / 1000; if (ms > (AUTO_FROM) && ms < AUTO_DIR && ms % AUTO_PER < 250) p->y = 1000; if (ms > AUTO_GO) { static const s16 W[4][2] = {{0, -1000}, {700, -700}, {0, -1000}, {-700, -700}}; p->x = W[ms / 2000 & 3][0]; p->y = W[ms / 2000 & 3][1]; } }      // проверка: сама идёт вперёд
 #endif
@@ -229,7 +234,12 @@ void __real_f_004600a0(Ctx*); void __wrap_f_004600a0(Ctx* c) {
 extern int gfx_lean; extern void (*d3_open)(void);
 #ifdef PROF
 // Замер (-DPROF): раз в 2 мс смотрим стек игры. «сам» – верхняя функция, «всего» – доля выборок, где этот адрес возврата есть на стеке. Старые значения на стеке немного врут
-static int ret_(u32 v) { return v > 0x401010 && v < 0x60f000 && (R8(v - 5) == 0xE8 || R8(v - 6) == 0xFF || R8(v - 3) == 0xFF || R8(v - 2) == 0xFF); }
+#ifdef NOT_XXL1
+#define GAME_CODE_END 0x6E2000
+#else
+#define GAME_CODE_END 0x60f000
+#endif
+static int ret_(u32 v) { return v > 0x401010 && v < (GAME_CODE_END) && (R8(v - 5) == 0xE8 || R8(v - 6) == 0xFF || R8(v - 3) == 0xFF || R8(v - 2) == 0xFF); }
 static void prof(void* u) {
   static struct { u32 a, n; } h[2][2048]; static const char* N[] = {"сам", "всего"}; u32 k = 0;
   for (;;) { svcSleepThread(2000000); if (!rt_ctx) continue; u32 sp = rt_ctx->r[4] & ~3u; if (sp < 0x400000 || sp > 0x6000000) continue; int top = 0;
@@ -237,10 +247,15 @@ static void prof(void* u) {
     if (++k % 4000 == 0) { extern u32 skin_n, skin_v, land_n, land_t, crowd_cut, crowd_pose, crowd_ai; static u32 f0; u32 f = d3.frame - f0 + !(d3.frame - f0); f0 = d3.frame; plat_log("проф кадров %lu, на кадр согнуто моделей %lu, точек %lu; поисков земли %lu, треугольников %lu; дальних скрыто %lu, поз отложено %lu, ходов %lu", f, skin_n / f, skin_v / f, land_n / f, land_t / f, crowd_cut / f, crowd_pose / f, crowd_ai / f); crowd_pose = crowd_ai = crowd_cut = skin_n = skin_v = land_n = land_t = 0; for (int w = 0; w < 2; w++) for (int r = 0; r < (w ? 45 : 16); r++) { int b = 0; for (int q = 1; q < 2048; q++) if (h[w][q].n > h[w][b].n) b = q; if (h[w][b].n < 40) break; plat_log("проф %s %d%% %lx", N[w], (int)(h[w][b].n / 40), (unsigned long)h[w][b].a); h[w][b].n = 0; } memset(h, 0, sizeof h); } } }
 #endif
 #ifdef NOT_XXL1
-static void arena(void) {}                                // адрес RwGlobals свой у каждой игры
+#ifdef KAL_OLYMPIC
+#define ARENA (R32(0x7F60C8) + 0x128)
 #else
-static void arena(void) { u32 a = R32(0x66885C) + 0x154; if (R32(a) == 8 << 20) { R32(a) = 2 << 20; plat_log("запасник RenderWare: 2 МБ вместо 8"); } }      // бережливый режим; RwGlobals+154: при открытии движка они уже в куче, читаются при запуске
+#define ARENA (R32(0x655290) + 0x128)
 #endif
+#else
+#define ARENA (R32(0x66885C) + 0x154)
+#endif
+static void arena(void) { u32 a = ARENA; plat_log("запасник RenderWare: %lu КБ", (unsigned long)R32(a) >> 10); if (R32(a) == 8 << 20) { R32(a) = 2 << 20; plat_log("запасник RenderWare: 2 МБ вместо 8"); } }      // бережливый режим; RwGlobals+154 (у новых игр +128): при открытии движка они уже в куче, читаются при запуске
 int main(void) {
   static char test[32], camp[48];
   osSetSpeedupEnable(true); gfxInitDefault(); consoleInit(GFX_BOTTOM, 0); LightLock_Init(&gil_); LightLock_Init(&lg_); LightLock_Init(&sl_); CondVar_Init(&cv_); t0_ = svcGetSystemTick();
@@ -256,7 +271,7 @@ int main(void) {
   plat_log("память приложения %lu КБ, куча %lu КБ, функций %u", (unsigned long)(osGetMemRegionSize(MEMREGION_APPLICATION) >> 10), (unsigned long)(envGetHeapSize() >> 10), (unsigned)aot_count);
   int mb = mods_mem(); if (mb) { gfx_lean = mb; d3_open = arena; plat_log("бережливый режим: игре %d МБ", mb); } 
 #ifdef LEAN_MB
-  else { gfx_lean = mb = LEAN_MB; plat_log("бережливый режим: игре %d МБ", mb); }      // игре не хватает обычного деления: текстуры лежат в её же памяти
+  else { gfx_lean = mb = LEAN_MB; d3_open = arena; plat_log("бережливый режим: игре %d МБ", mb); }      // игре не хватает обычного деления: текстуры лежат в её же памяти
 #else
   else mb = GUEST_MB;
 #endif

@@ -21,7 +21,7 @@ static void test(Ctx* c, void (*nat)(Ctx*), void (*old)(Ctx*), int dst, int dn, 
   u32 sp = c->r[4]; memcpy(c->r, r, 32); memcpy(M + r[4], g, 40); nat(c);      // старая портит аргументы на стеке
   if (c->r[4] != sp || c->r[3] != r[3] || c->r[5] != r[5] || c->r[6] != r[6] || c->r[7] != r[7]) bad_++;
   for (int k = 0; k < (e ? 2 : 1); k++) for (u32 i = 0; i < n; i++) { float* q = (float*)((k ? e : d) + i * s); for (int j = 0; j < 3; j++) { float w = q[j] - a[k][i][j]; if (w < 0) w = -w; if (!(w <= big_)) big_ = w; if (w > 1e-3f) bad_++; } }
-  if (!(++n_ % 5000)) plat_log("сверка сгибания: вызовов %u, наибольшая разница %g, плохих %u", n_, big_, bad_); }
+  if (!(++n_ % 1000)) plat_log("сверка сгибания: вызовов %u, наибольшая разница %g, плохих %u", n_, big_, bad_); }
 #define SKIN(f, dst, dn, st) void x_##f(Ctx*); static void n_##f(Ctx*); __attribute__((used)) void s_##f(Ctx* c) { test(c, n_##f, x_##f, dst, dn, st); } static void n_##f(Ctx* c)
 #else
 #ifdef PROF
@@ -56,6 +56,7 @@ static inline __attribute__((always_inline)) void mix(Ctx* c, int four) {
   RET(); }
 SKIN(f_00560d90, 5, 7, 9) { mix(c, 0); }
 SKIN(f_00560720, 5, 7, 9) { mix(c, 1); }
+#ifndef NOT_XXL1      // у других игр на этом движке земля и соседи устроены иначе
 // 2. На каком треугольнике земли стоит точка (this: +4 точки, +8 тройки номеров, +26 сколько; 444c00 – неподвижная земля, аргументы: пределы высоты, ответ, точка; 446360 – подвижная, аргументы: ответ, точка, предел, у неё матрица в +34.
 // Игра перебирает все треугольники участка для каждого врага. Здесь быстрый просмотр с запасом находит первый возможный, и с него продолжает сама игра: ответ тот же
 void x_f_00446360(Ctx*); void x_f_00444c00(Ctx*);
@@ -83,13 +84,16 @@ static void find(Ctx* c, void (*old)(Ctx*), int moves) {
   R32(o + 8) = k + 6 * i; R16(o + 0x26) = n - i; old(c); R32(o + 8) = k; R16(o + 0x26) = n; }
 __attribute__((used)) void s_f_00446360(Ctx* c) { find(c, x_f_00446360, 1); }
 __attribute__((used)) void s_f_00444c00(Ctx* c) { find(c, x_f_00444c00, 0); }
+#endif
 // 5. Умножение матриц RenderWare 6212a0 (куда, a, b; регистры не меняет; его игра ставит сама в 592632, 58e850 – запасной и не вызывается) и перебор тел рядом: 449520 – на чём стоит точка (участок, кто, ответ, точка), 4499f0 – кто задевает шар. Виртуальные вызовы те же и в том же порядке
-void x_f_006212a0(Ctx*); void x_f_00449520(Ctx*); void x_f_004499f0(Ctx*); u32 rt_call(Ctx*, u32 va, int n, ...);
+void x_f_006212a0(Ctx*); u32 rt_call(Ctx*, u32 va, int n, ...);
 #define FL(a) (*(const float*)(M + (a)))
 static void mul(Ctx* c) {
   u8* const M = c->mem; float* o = (float*)(M + A(1)); F a = (F)(M + A(2)), b = (F)(M + A(3));
   for (int i = 0; i < 4; i++, a += 4, o += 4) { float x = a[0], y = a[1], z = a[2], p = x * b[0] + y * b[4] + z * b[8], q = x * b[1] + y * b[5] + z * b[9], s = x * b[2] + y * b[6] + z * b[10]; if (i == 3) p += b[12], q += b[13], s += b[14]; o[0] = p; o[1] = q; o[2] = s; }
   c->r[4] += 4; }
+#ifndef NOT_XXL1
+void x_f_00449520(Ctx*); void x_f_004499f0(Ctx*);
 static u32 under(Ctx* c, u32 cell, u32 who, u32 res, u32 pt) {
   u8* const M = c->mem; int all = R8(who + 8); float x = FL(pt), y = FL(pt + 4), z = FL(pt + 8), h = FL(who + 4);
   for (; cell; cell = R32(cell + 4)) {
@@ -114,20 +118,27 @@ static void n_4499f0(Ctx* c) {
         if (!(x1 >= FL(b + 0x18) && x0 <= FL(b + 0xC) && z1 >= FL(b + 0x20) && z0 <= FL(b + 0x14) && FL(b + 0x30) + FL(b + 0x1C) <= y1) || !(R8(b + 0x2C) & 1)) continue;
         if (R8(o + 0x18) >= 0x28) goto end; R16(b + 0x28) = st; CALL1(b, R32(R32(b) + 0x48), 6, R32(o + 0x14), o + 0x18, who, L + 0x14, rad, a4); } } }
 end: c->r[4] = sp + 20; }
+#endif
 #ifdef SKINTEST
 extern void plat_log(const char*, ...);
 __attribute__((used)) void s_f_006212a0(Ctx* c) { static u32 n, bad; static float big; u8* const M = c->mem; u32 r[8]; memcpy(r, c->r, 32); float w[16], *o = (float*)(M + A(1)); x_f_006212a0(c); memcpy(w, o, 64); u32 sp = c->r[4]; memcpy(c->r, r, 32); mul(c); if (sp != c->r[4] || memcmp(r, c->r, 16) || memcmp(r + 5, c->r + 5, 12)) bad++;
   for (int i = 0; i < 16; i++) if (i % 4 < 3) { float d = __builtin_fabsf(w[i] - o[i]), m = __builtin_fabsf(w[i]); if (m > 1) d /= m; if (d > big) big = d; if (!(d < 1e-3f)) bad++; } if (++n % 100000 == 0) plat_log("сверка матриц: вызовов %u, наибольшая разница %g, плохих %u", n, big, bad); }
+#ifndef NOT_XXL1
 __attribute__((used)) void s_f_00449520(Ctx* c) { static u32 n, hit, bad; u8* const M = c->mem; u32 r[8], g[5], res = A(3); u8 s[64], w[64]; memcpy(r, c->r, 32); memcpy(g, M + r[4], 20); memcpy(s, M + res, 48); x_f_00449520(c); u32 v = c->r[0] & 255, e[8]; memcpy(e, c->r, 32); memcpy(w, M + res, 48); memcpy(c->r, r, 32); memcpy(M + r[4], g, 20); memcpy(M + res, s, 48); n_449520(c);
   hit += v; if ((c->r[0] & 255) != v || memcmp(w, M + res, 48) || c->r[4] != e[4] || c->r[3] != e[3] || c->r[5] != e[5] || c->r[6] != e[6] || c->r[7] != e[7]) bad++; if (++n % 2000 == 0) plat_log("сверка опоры: вызовов %u, да %u, плохих %u", n, hit, bad); }
 __attribute__((used)) void s_f_004499f0(Ctx* c) { static u32 n, sum, bad; u8* const M = c->mem; static u8 w[1024]; u32 r[8], g[5], o = c->r[1], buf = R32(o + 0x14); s32 t = c->t; memcpy(r, c->r, 32); memcpy(g, M + r[4], 20); x_f_004499f0(c); u32 k = R8(o + 0x18), e[8]; memcpy(e, c->r, 32); memcpy(w, M + buf, 1024); memcpy(c->r, r, 32); memcpy(M + r[4], g, 20); n_4499f0(c);
   sum += k; if (R8(o + 0x18) != k || memcmp(w, M + buf, 1024) || c->t != t || c->r[4] != e[4] || c->r[3] != e[3] || c->r[5] != e[5] || c->r[6] != e[6] || c->r[7] != e[7]) bad++; if (++n % 2000 == 0) plat_log("сверка соседей: вызовов %u, найдено %u, плохих %u", n, sum, bad); }
+#endif
 #else
 __attribute__((used)) void s_f_006212a0(Ctx* c) { mul(c); }
+#endif
+JUMP(f_006212a0)
+#ifndef NOT_XXL1
+#ifndef SKINTEST
 __attribute__((used)) void s_f_00449520(Ctx* c) { n_449520(c); }
 __attribute__((used)) void s_f_004499f0(Ctx* c) { n_4499f0(c); }
 #endif
-JUMP(f_006212a0) JUMP(f_00449520) JUMP(f_004499f0)
+JUMP(f_00449520) JUMP(f_004499f0)
 // 3. Толпа (только бережливый режим): шар модели против краёв кадра (камера, шар) -> 0 не виден. Мод ставит на виду сотни врагов, поэтому дальним отвечаем «не виден»:
 // предел расстояния подбирается сам, чтобы на экране было около CROWD фигур; пока он подстраивается (камера повернулась к толпе), лишние в этом кадре просто не рисуются. Дальше всё делает игра – невидимых врагов она и так не рисует
 #ifndef CROWD
@@ -158,10 +169,24 @@ __attribute__((used)) void s_f_004ca2f0(Ctx* c) {
   all++; if (d < near_) k = 1, full++; else k = d > 900 || d > far * 1.3f ? slow < 6 ? 6 : slow : slow; struct Seen* s = old(e); float *dt = (float*)(M + t + 0xC), was = *dt;
   if (s && k > 1 && R8(e + 0x21) != 0xFF && !(R8(e + 0x24) & 0x10) && (d3.frame + (e >> 6)) % k) { s->t += was; crowd_ai++; c->r[4] += 8; return; }
   if (s) { float n = was + s->t; s->t = 0; if (n > .25f) n = was > .25f ? was : .25f; *dt = n; } x_f_004ca2f0(c); *dt = was; }
+JUMP(f_0041da70) JUMP(f_004ca2f0) JUMP(f_0058fe70) JUMP(f_00444c00) JUMP(f_00446360)
+#else
+#ifdef PROF
+u32 land_n, land_t, crowd_cut, crowd_pose, crowd_ai;
+#endif
+// 6. Список тел, которые расталкивают друг друга: 50 мест (+0C), а игра границу не проверяет – 51-е тело затирает счётчик (+D4). То же, что __wrap_f_004600a0 в plat_3ds.c для первой части
+#ifdef KAL_OLYMPIC
+#define PUSH 0xC, 0x7636E4      // толчок в записи тела и нулевой вектор игры
+#else
+#define PUSH 8, 0x64FDC8
+#endif
+void x_f_004600a0(Ctx*); static void nopush(u8* M, u32 b, u32 at, u32 zero) { memcpy(M + b + at, M + zero, 12); R32(b + at + 12) = 0; }
+__attribute__((used)) void s_f_004600a0(Ctx* c) { u8* const M = c->mem; if (R32(c->r[1] + 0xD4) < 50) { x_f_004600a0(c); return; } LOG1("в списке столкновений уже 50 тел, лишние не расталкиваются"); nopush(M, A(1), PUSH); c->r[4] += 8; }
+JUMP(f_004600a0)
+#endif
 // 4. Ошибка самой игры: перевод частиц из действующих (+30, +34) в ждущие. Если запас ждущих (+3C) пуст, действующая запись попадает ещё и в список свободных (+2C),
 // позже встаёт в список второй раз, он замыкается сам на себя, и игра висит в 470a70. Места нет – пусть остаётся действующей
 void x_f_00471160(Ctx*);
 __attribute__((used)) void s_f_00471160(Ctx* c) { u8* const M = c->mem; if (!R32(c->r[1] + 0x3C)) { LOG1("частиц больше, чем рассчитано в игре: лишние не откладываются"); c->r[4] += 12; return; } x_f_00471160(c); }
-JUMP(f_00471160) JUMP(f_0041da70) JUMP(f_004ca2f0)
-JUMP(f_0058fe70) JUMP(f_00444c00) JUMP(f_00446360) JUMP(f_00560bc0) JUMP(f_00560cb0) JUMP(f_00560d90) JUMP(f_00560720)
+JUMP(f_00471160) JUMP(f_00560bc0) JUMP(f_00560cb0) JUMP(f_00560d90) JUMP(f_00560720)
 #endif

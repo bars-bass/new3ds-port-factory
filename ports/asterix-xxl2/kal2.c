@@ -30,8 +30,15 @@ static void tour(u32 y) {
   if (!seen && (int)v[0] >= 0) { u32 sa = R32(k + 0x18); LOG("обход: структура vt %X, сейчас точка %X, счёт %d %d", R32(k), R32(k + 8), (int)R32(k + 0x14), (int)R32(k + 0x20)); for (int q = 0; q < 30; q++) { u32 t = OK_(sa) ? R32(sa + 4 * q) : 0, o = OK_(t) ? R32(t + 0x1C) : 0, l = OK_(o) ? R32(o + 0x18) : 0; if (OK_(l)) LOG("обход: состояние %d: точка %X – уровень %d, участок %d, признаки %X", q, o, (int)R32(l + 0x1C), (int)R32(o + 0x1C), R32(o + 0x14)); } }
   if (!seen && (int)v[0] >= 0) { seen = 1; for (int q = 0; q < 12; q++) { u32 l = LEV(q); char b[200] = ""; int z = 0; for (u32 j = 0; l && j < R32(l + 0x44) && z < 180; j++) z += snprintf(b + z, 200 - z, " %d", (int)R32(R32(R32(l + 0x3C) + 4 * j) + 0x1C)); LOG("обход: уровень %d, участки точек старта:%s", q, b); } }
   { static u32 was = 1; if (R32(k + 8) != was) { u32 o = was = R32(k + 8), l = OK_(o) ? R32(o + 0x18) : 0; LOG("обход: нынешняя точка %X, уровень %d, участок %d", o, OK_(l) ? (int)R32(l + 0x1C) : -9, OK_(o) ? (int)R32(o + 0x1C) : -9); } }
+  { static u32 h; u32 z = R8(gm + 0x146A) | R8(gm + 0x205) << 8 | R8(gm + 0x1391) << 16 | R8(gm + 0x208) << 24; if (z != h) { h = z; LOG("обход: состязание %d, вид %d, участник %d, состояние %d, признаки %X", z & 255, z >> 8 & 255, z >> 16 & 255, z >> 24, R32(gm + 0x500)); } }
+  if (i < n && L[i] == 9998) return;      // 9998 – остаться здесь до конца прогона
+  if (i < n && L[i] == 9999) { if (!v[0] || (int)v[0] < 0) return; i++; }      // 9999 – ждать, пока «Новая игра» не откроет уровень (кнопки в seq.txt): номер состязания и режим сюжета ставит она, из меню прыгать на уровень 11 нельзя
   if (!n || (int)v[1] != -1 || (int)v[0] < 0) return; if (ms - at_ < (i ? dwell * 1000 : 9000)) return;
   if (i == n) { LOG("обход закончен"); plat_exit(0); }
+  if (L[i] >= 10000) { u32 q = L[i++] - 10000, t = q < R32(k + 0x20) ? R32(R32(k + 0x18) + 4 * q) : 0; if (!OK_(t)) { LOG("обход: состояния %d нет", q); return; }      // 10000 + состояние сюжета: те же вызовы, что у «Новой игры» (555962–555985), и геройский отряд, и события правильные
+    u32 o = R32(t + 0x1C); LOG("обход: состояние %d, уровень %d, участок %d", q, OK_(o) ? (int)R32(R32(o + 0x18) + 0x1C) : -9, OK_(o) ? (int)R32(o + 0x1C) : -9); { static int sn; char nm[24]; snprintf(nm, sizeof nm, "tour_s%02d", sn++); void film_snap(const char*); film_snap(nm); }
+    for (int e = 0; e < 9; e++) { u32 q_ = R32(gm + 0x1348 + 4 * e); LOG("обход: точка состязания %d: %X", e, q_); if (q_ == o && q != 15) { R8(gm + 0x730) = R8(gm + 0x146A) = e; LOG("обход: состязание %d", e); } }      // номер состязания игра ставит сама (557C42) по точке старта; с чужим номером она берёт неподготовленный объект и падает. 15 – гонка из сюжета, ей нужна «Новая игра»
+    extern Ctx* rt_ctx; Ctx* c = rt_ctx; u32 r1 = c->r[1]; c->r[1] = t; rt_call(c, R32(R32(t) + 0x6C), 0); c->r[1] = t; rt_call(c, R32(R32(t) + 0x70), 0); R32(k + 8) = o; c->r[1] = gm; rt_call(c, R32(R32(gm) + 0x260), 0); c->r[1] = r1; return; }
   if (L[i] >= 100) { int num = L[i] / 100, t = L[i] % 100; u32 l = LEV(num), o = l && (u32)t < R32(l + 0x44) ? R32(R32(l + 0x3C) + 4 * t) : 0; i++; if (!OK_(o)) { LOG("обход: точки %d на уровне %d нет", t, num); return; }      // УРОВЕНЬ*100 + точка: как сама игра (525560)
     LOG("обход: иду на уровень %d, точка %d, участок %d", num, t, (int)R32(o + 0x1C)); { static int sn; char nm[24]; snprintf(nm, sizeof nm, "tour_%02d", sn++); void film_snap(const char*); film_snap(nm); } extern Ctx* rt_ctx; Ctx* c = rt_ctx; u32 r1 = c->r[1]; c->r[1] = gm; rt_call(c, 0x525560, 1, o); c->r[1] = r1; return; }
   LOG("обход: иду на уровень %d, участок %d", L[i], S[i]); if (S[i] != -2) R32(gm + 0x20C) = 1; R32(gm + 0x1A8) = S[i]; R32(gm + 0x1A4) = L[i++]; }
@@ -46,10 +53,19 @@ static void tour2(void) {
   if (n < 0) { n = 0; FILE* f = fopen(GAME_DIR "/tour.txt", "r"); if (f) { if (fscanf(f, "%u", &dwell) == 1) while (n < 40 && fscanf(f, "%d:%d", &L[n], &S[n]) == 2) n++; fclose(f); } LOG("обход: мест %d, по %u с", n, dwell); }
   if (!n) return;
   if (!np) { for (u32 a = 0x650000; a < 0x600000 + mem_total - 0x140 && np < 128; a += 4) if (R32(a) == 0x5FF848) { u32 l = R32(a + 0x120), g = OK_(l) ? R32(l + 0x120) : 0, m = OK_(g) ? R32(g + 4) : 0; if (OK_(m) && R32(m) == 0x5FF8E8) { pt[np++] = a; mg = m; } } if (!np) return; LOG("обход: точек появления %u", np); }
+  { static u32 ws; u32 v = R8(mg + 0x109) | (R32(mg + 0x50) & 0x3000000) >> 16 | R8(mg + 0xA3A) << 16; if (v != ws) { ws = v; LOG("игра: состояние %u, флаги %X, счётчик %.0f", v & 255, R32(mg + 0x50), *(float*)(M + mg + 0xA34)); } }      // +109 – состояние: 8 – на уровне, 9 – ?, 13 – конец демо
   static int was = -9; int lv = R32(mg + 0x6C); if (lv != was) { was = lv; t0 = ms; LOG("обход: уровень %d, участок %d", lv, (int)R32(mg + 0x74)); }
+  if (i < n && L[i] == 98 && ms - t0 > dwell * 1000) { i++; R32(mg + 0x50) |= 0x2000000; LOG("обход: просим конец игры"); return; }      // 98:0 – «игра пройдена»
+  if (i < n && L[i] == 99) return;      // 99:0 – остаться здесь до конца прогона
   if (lv <= 0 || (int)R32(mg + 0x70) != -1 || ms - t0 < dwell * 1000) return; if (i == n) { LOG("обход закончен"); plat_exit(0); }
   u32 p = 0; for (u32 k = 0; k < np && !p; k++) if ((int)R32(R32(pt[k] + 0x120) + 0x124) == L[i] && (S[i] == -2 || (int)R32(pt[k] + 0x124) == S[i])) p = pt[k];
   LOG("обход: иду на уровень %d, участок %d%s", L[i], S[i], p ? "" : " – такой точки нет"); i++; { static int k; char nm[24]; snprintf(nm, sizeof nm, "tour_%02d", k++); film_snap(nm); } t0 = ms; if (!p) return; Ctx* c = rt_ctx; u32 r1 = c->r[1]; c->r[1] = p; rt_call(c, 0x40FED0, 2, 0x203, 0); c->r[1] = r1; }
+#endif
+#if defined KAL_TOUR && defined KAL_XXL2
+// проба: сообщения менеджеру игры (4F17A0) и местам появления (40FED0: 202 – запомнить точку, 203 – перейти к ней)
+extern void x_f_004f17a0(Ctx*), x_f_0040fed0(Ctx*);
+void f_004f17a0(Ctx* c) { static u32 w[64], n; u32 m = R32(c->r[4] + 4) & 0xFFFF; u32 i = 0; while (i < n && w[i] != m) i++; if (i == n && n < 64 || m >> 8 == 0x26) { if (i == n && n < 64) w[n++] = m; LOG("сообщение игре: %x", m); } x_f_004f17a0(c); }
+void f_0040fed0(Ctx* c) { u32 p = c->r[1], m = R32(c->r[4] + 4) & 0xFFFF; if (m == 0x202 || m == 0x203) LOG("место: %s %d:%d", m == 0x203 ? "перейти" : "запомнить", (int)R32(R32(p + 0x120) + 0x124), (int)R32(p + 0x124)); x_f_0040fed0(c); }
 #endif
 #ifdef KAL_SAVE
 int save_ask;      // проверка: 404E40 смотрит отметки менеджера игры +50: 2 – сохранить игру, 4 – загрузить, 8 – сохранить настройки
