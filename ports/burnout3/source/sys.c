@@ -136,7 +136,15 @@ int sceIoDread(SceUID d, SceIoDirent *e) { struct dirent *x = readdir(dirs[d - 1
 int sceIoDclose(SceUID d) { closedir(dirs[d - 1000]); dirs[d - 1000] = 0; return 0; } int sceIoMkdir(const char *p, int m) { char b[300]; return map(p, b, 1) ? mkdir(b, 0777) : -1; } int sceIoRemove(const char *p) { return b3_remove(p); }
 
 // ---------- журнал ----------
-void b3_print(const char *f, ...) { char b[512]; va_list a; va_start(a, f); int n = vsnprintf(b, sizeof b, f, a); va_end(a); if (n > 511) n = 511; svcOutputDebugString(b, n); }
+// строки порта (кадры, время, память) – ещё и в b3.log на карте: копятся в памяти, раз в 3 с их пишет поток на ядре 1, чтобы запись не портила замер
+static char lb[16384]; static int lb_n; static LightLock lb_l = 1;
+void b3_print(const char *f, ...) { char b[514]; va_list a; va_start(a, f); int n = vsnprintf(b, 512, f, a); va_end(a); if (n > 511) n = 511; if (n < 0) return; svcOutputDebugString(b, n); b[n++] = '\n'; LightLock_Lock(&lb_l); if (lb_n + n <= (int)sizeof lb) memcpy(lb + lb_n, b, n), lb_n += n; LightLock_Unlock(&lb_l); }
+static void log_file(void *x)
+{
+    static char o[sizeof lb]; FILE *f = fopen(BASE "b3.log", "wb"); if (!f) return; setvbuf(f, 0, _IONBF, 0);
+    for (int all = 0; all < 4 << 20;) { svcSleepThread(3000000000ll); LightLock_Lock(&lb_l); int n = lb_n; memcpy(o, lb, n); lb_n = 0; LightLock_Unlock(&lb_l); if (n) fwrite(o, 1, n, f), all += n; }
+    fclose(f);
+}
 int sceClibPrintf(const char *f, ...) { char b[600]; va_list a; va_start(a, f); int n = vsnprintf(b, sizeof b, f, a); va_end(a); if (n > 599) n = 599; if (n && b[n - 1] == '\n') n--; svcOutputDebugString(b, n); return n; }
 
 // ---------- кнопки ----------
@@ -190,6 +198,7 @@ int main(void)
 {
     t0 = svcGetSystemTick(); osSetSpeedupEnable(true); APT_SetAppCpuTimeLimit(30); gfxInitDefault(); romfsInit(); irrstInit(); mkdir("sdmc:/3ds", 0777); mkdir("sdmc:/3ds/burnout3", 0777); defaults(); gspSetEventCallback(GSPGPU_EVENT_VBlank0, vbl, 0, false);
     b3_print("память: приложению %lu МБ, куча %lu КБ, линейная %lu КБ", b3_total_kb >> 10, __ctru_heap_size >> 10, __ctru_linear_heap_size >> 10);
+    threadCreate(log_file, 0, 0x2000, 0x3E, 1, true);
     b3_watch_start(); extern void b3_prof_start(void); b3_prof_start(); Thread g = threadCreate(game, 0, 0x100000, 0x31, 0, false); if (!g) b3_print("поток игры не создан");
     while (aptMainLoop() && !over) svcSleepThread(16000000);
     b3_print("конец"); irrstExit(); romfsExit(); gfxExit(); return 0;
