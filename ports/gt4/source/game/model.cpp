@@ -206,15 +206,17 @@ static Mat4 node_view(const G4Mesh& m) {
 // Небо едет вместе с камерой и глубину не пишет. Дальний фон (горы, город) закрывает сам себя по глубине, поэтому пишет её, а потом она сбрасывается:
 // всё остальное рисуется поверх, где бы ни стоял фон. Он уменьшен вдесятеро вместе с расстоянием – на экране то же, но дальняя плоскость его не режет.
 void draw_background(const Model& m, bool follow) {
+    if (!follow) C3D_FVUnifSet(GPU_VERTEX_SHADER, uFog, g_course->fog_a * 0.1f, 1 - g_course->fog_b, g_course->fog_b, 0), g_dirty = true; // дымка – как у всей трассы, но расстояние меньше вдесятеро
     for (uint32_t i = 0; i < m.h->nmesh; ++i) {
         const G4Mesh& s = m.mesh[i];
         Mat4 v = node_view(s);
         if (follow) for (int r = 0; r < 3; ++r) v.at(r, 3) = v.at(r, 0) * s.org[0] + v.at(r, 1) * s.org[1] + v.at(r, 2) * s.org[2];
         else for (int r = 0; r < 3; ++r) for (int c = 0; c < 4; ++c) v.at(r, c) *= 0.1f;
         set_view(v);
-        for (uint32_t k = 0; k < s.nprim; ++k) { G4Prim p = m.prim[s.prim + k]; p.flags |= follow ? G4_NODEPTH | G4_TWOSIDED : G4_TWOSIDED; draw(m, s, p, false); }
+        for (uint32_t k = 0; k < s.nprim; ++k) { G4Prim p = m.prim[s.prim + k]; if (follow) p.flags |= G4_NODEPTH | G4_TWOSIDED; draw(m, s, p, !follow); }
     }
     if (follow) return;
+    C3D_FVUnifSet(GPU_VERTEX_SHADER, uFog, g_course->fog_a, 1 - g_course->fog_b, g_course->fog_b, 0), g_dirty = true;
     static G4Vert* quad;
     static u16* order;
     if (!quad) {
