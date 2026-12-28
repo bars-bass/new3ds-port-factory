@@ -12,6 +12,8 @@ Collected from the port of Asterix & Obelix XXL, 24–26.12.2026. Read it all be
 4. Set up delivery of changes through a Luma override. The human installs the full CIA once.
 5. Keep `xxl.elf` next to every build you hand over.
 6. Lay the buttons out as on Nintendo and label what to press in every window of the port.
+7. Count the free space on the SD card before copying: the CIA file, plus the same amount again for the installed game, plus the data folder. ftpd does not report free space, so ask the human for the number on its screen. A full card looks like a broken connection: small files are written, large ones stop with reply `426` and stay at 0 bytes. Do not retry; stop and say how much is missing.
+8. To check a copied file, read only its last megabyte (`REST`). Aborting a download in the middle breaks the ftpd connection.
 7. Show a loading screen. People take a black screen for a freeze.
 8. Check exiting through HOME.
 9. Send the robot through all levels in one run, then through each mod.
