@@ -1,16 +1,16 @@
-# Автотесты
+# Autotests
 
-`python tools/emutest.py platform-test smoke.txt` запускает порт в отдельной копии Azahar. Программа сама исполняет сценарий с SD-карты, пишет журнал и скриншоты в `build/shots/`.
+`python tools/emutest.py platform-test smoke.txt` launches the port in an isolated copy of Azahar. The app runs the script from the SD card on its own and writes logs and screenshots to `build/shots/`.
 
-| Команда | Что делает |
+| Command | Action |
 |---|---|
-| `level N` | запустить уровень N |
-| `press КНОПКИ КАДРЫ ВБОК ВПЕРЁД` | держать кнопки (число как в `hid.h`: A=1, B=2, X=1024, Y=2048) и стик |
-| `mod N 0/1` | выключить или включить мод |
-| `menu КНОПКИ`, `touch X Y` | действие в меню |
-| `tp X Y Z`, `hurt 1` | перенести героя, свалить его |
-| `state` | записать состояние |
-| `shot` | снимок обоих экранов |
-| `#! поле знак число` | проверить последний `state` (знаки `=`, `>`, `<`) |
+| `level N` | start level N |
+| `press BUTTONS FRAMES HORIZ VERT` | hold buttons (bitmask as in `hid.h`: A=1, B=2, X=1024, Y=2048) and circle pad |
+| `mod N 0/1` | disable or enable a mod |
+| `menu BUTTONS`, `touch X Y` | menu input |
+| `tp X Y Z`, `hurt 1` | teleport hero, knock them down |
+| `state` | log current state |
+| `shot` | capture both screens |
+| `#! field op number` | assert against the last `state` (`=`, `>`, `<`) |
 
-Частота кадров в эмуляторе ничего не говорит о настоящей консоли.
+Emulator frame rate says nothing about performance on a real console.

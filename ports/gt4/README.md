@@ -1,125 +1,115 @@
-# Gran Turismo 4 на New 3DS
+# Gran Turismo 4 for New 3DS
 
-Порт на основе [GT4 Revisited](https://github.com/matt-pulsipher/GT4-revisited) (MIT, коммит `2be85efd`, движок gt3r `91905059`).
-Нужен свой образ SCUS-97328 v1.01. Данные игры лежат в папке на карте или внутри личной CIA; в открытый доступ они не выкладываются.
+Port based on [GT4 Revisited](https://github.com/matt-pulsipher/GT4-revisited) (MIT, commit `2be85efd`, `gt3r` engine `91905059`).
+Requires your own SCUS-97328 v1.01 disc image. Game assets live on the SD card or inside your personal CIA and are never published.
 
-## Где остановились (28.12.2026)
+## Current status (28.12.2026)
 
-| Этап | Состояние |
+| Stage | Status |
 |---|---|
-| A1. Гонка на ПК без графики | готово |
-| A2. Аппаратный float переключателем, замер .3dsx | работает в эмуляторе; **на консоли не запускалось** |
-| A3. Решение по цифрам консоли | ждёт замера на консоли; пользователь решил сначала довести игру в эмуляторе |
-| A4. Картинка, управление, звук, меню, сохранения | быстрая гонка играется в эмуляторе; **на консоли не запускалось** |
+| A1. Headless PC race | done |
+| A2. Hardware float toggle, `.3dsx` benchmark | works in emulator; **never run on console** |
+| A3. Go/no-go on hardware numbers | awaiting console test; focus shifted to completing emulator build first |
+| A4. Rendering, controls, audio, menus, saves | quick race playable in emulator; **never run on console** |
 
-## Что проверено
+## Verified
 
-**Образ (ПК).** Все 18 419 файлов читаются и распаковываются, ошибок 0. SHA-1 образа `11aed1c125f563fab0af8505b35349d64a774e1a`.
-Отпечаток тома (`c771d885cf089765`) не равен выпуску из движка (`878407142121eb90`): образ однослойный, то есть пересобранный.
-Все 15 таблиц программы совпали с выпуском. У оглавления роликов `GT4L1.VOL` заявленный размер на несколько байт короче
-настоящего, из-за этого движок отвергал образ; исправлено в `patches/gt4r.patch`.
+**Disc image (PC).** All 18,419 files read and unpack with 0 errors. Image SHA-1: `11aed1c125f563fab0af8505b35349d64a774e1a`.
+Volume fingerprint (`c771d885cf089765`) differs from the engine's expected release (`878407142121eb90`) because the image is single-layer (repacked). All 15 program tables match. `GT4L1.VOL` video TOC declared size was a few bytes shorter than actual size, causing rejection; fixed in `patches/gt4r.patch`.
 
-**Эталон (ПК, точный float).** Из 70 лицензионных записей с известным временем PS2 до миллисекунды совпали 69.
-Не совпала `usl0b0006`: 22,749 с у PS2, 22,715 с у нас.
+**Reference (PC, exact float).** Out of 70 licence demos with known PS2 times, 69 matched to the millisecond (`usl0b0006`: 22.749 s on PS2 vs 22.715 s here).
 
-**Аппаратный float против точного (ПК, Цукуба, 1 круг).**
+**Hardware float vs exact (PC, Tsukuba, 1 lap).**
 
-- Время круга шести машин отличается не больше чем на 1,1 %, все доезжают.
-- Машины с автопилотом расходятся с эталоном на метры, наибольшее расхождение 56 м (Integra, гонка шести машин).
-- Повторы по записанным нажатиям (85 записей) идут вслепую, и ошибка копится: до миллисекунды совпали 10 из 70, многие длинные
-  не доезжают. Поэтому демонстрации и повторы нужно хранить как положения машин либо считать в точном режиме.
+- Lap times across six cars differ by ≤1.1%; all finish.
+- AI cars diverge by meters from exact reference (max 56 m, Integra in 6-car race).
+- Input-playback replays (85 recordings) accumulate drift: 10 of 70 match to the millisecond and many long ones fail to finish. Demos/replays should store car poses or run in exact mode.
 
-**Эмулятор Azahar, New 3DS, Цукуба, 1200 шагов.** Время в эмуляторе **не** говорит о скорости консоли.
+**Azahar emulator, New 3DS, Tsukuba, 1,200 steps.** Emulator timings do **not** reflect real console speed.
 
-| Машин | точный: шаг | аппаратный: шаг |
+| Cars | exact: per step | hardware float: per step |
 |---|---|---|
-| 1 | 3,65 мс | 0,30 мс |
-| 3 | 11,68 мс | 0,91 мс |
-| 6 | 23,34 мс | 1,82 мс |
+| 1 | 3.65 ms | 0.30 ms |
+| 3 | 11.68 ms | 0.91 ms |
+| 6 | 23.34 ms | 1.82 ms |
 
-- Точный режим на ARM дал те же биты, что ПК, для 1, 3 и 6 машин.
-- Аппаратный совпал с ПК до бита только для одной машины, для трёх и шести – нет; причина не выяснена.
-- Куча во время гонки – 27 МБ, из них 8 МБ оглавление диска. Код: 1,8 МБ (аппаратный), 3,9 МБ (точный).
-- Открытие диска в замере занимает 15 с. Самой игре образ не нужен (см. ниже).
+- Exact mode on ARM is bit-identical to PC for 1, 3, and 6 cars.
+- Hardware float is bit-identical to PC for 1 car, not for 3 or 6 (cause uninvestigated).
+- Race heap: 27 MB (including 8 MB disc TOC). Code size: 1.8 MB (hw float), 3.9 MB (exact).
+- Opening the disc in the benchmark takes 15 s; the game itself does not need the raw ISO (see below).
 
-## Игра (этап A4)
+## Game (Stage A4)
 
-Быстрая гонка: 95 трасс, 722 машины, соперники (до 5, но не больше мест на старте; подбираются близкие по мощности на килограмм), выбор кругов и коробки передач; места, время кругов, карта, итоги, пауза, рекорды.
-Вместо образа диска игра читает файлы, которые `gt4head` заранее делает из него: 1,5 ГБ на все 722 машины и трассы. Можно взять часть,
-меню показывает только то, что есть на карте.
+Quick race: 95 tracks, 722 cars, up to 5 rivals (capped by grid slots, matched by power-to-weight ratio), selectable laps and transmission, positions, lap times, track map, results, pause, records.
+Instead of the raw ISO, the game reads pre-converted assets produced by `gt4head` (1.5 GB for all 722 cars and tracks; partial subsets work and the menu shows only installed content).
 
-| Проверено | Где | Итог |
+| Test | Environment | Result |
 |---|---|---|
-| Гонка из своих файлов против гонки с образа | ПК | до бита одинаково (1, 3 и 6 машин) |
-| Круг Цукубы шестью машинами до финиша, повторный старт | эмулятор | доезжает, память не утекает |
-| Меню, ручное управление, пауза, виды (сценарий нажатий `keys_menu.txt`) | эмулятор | работает |
-| Звук моторов против микшера движка (`wavcmp.py`) | ПК, запись в файл | громкость ±0,1 дБ, главный тон одинаков |
-| 40 с гонки на каждой трассе меню (`phys_all.py`) | ПК | 95 из 95 запускаются; на `lasvegas`, `gymkhana_maze`, `gymkhana_free`, `testcourse_100m` к концу стоят не все или все машины. На площадках едет одна машина и у автопилота нет линии, на `lasvegas` машины едут |
-| 14 разных трасс, картинка и память | эмулятор | работают, свободно не меньше 71 МБ линейной |
-| Полная CIA (данные внутри, папка на карте скрыта): меню, гонка, пауза, виды | эмулятор | работает |
-| Все 95 трасс меню: снимок и память, снимки просмотрены | эмулятор | ошибок памяти нет, свободно не меньше 68 МБ линейной, процессор до 6,6 мс на кадр. После этого добавлена дымка гор, с ней пересняты только 4 трассы |
-| 17 трасс с соперниками после новой отрисовки: день, ночь, тоннель, грунт, мокрая дорога | эмулятор | ошибок памяти нет |
-| Сборка CIA: меню, езда, пауза; отдельно гонка до финиша | эмулятор | работает, круг 67,133 с против 67,13 с на ПК, музыка читается с карты |
+| Converted assets vs raw ISO race | PC | bit-identical (1, 3, and 6 cars) |
+| Tsukuba lap with 6 cars to finish + restart | emulator | completes, zero memory leaks |
+| Menus, manual driving, pause, camera views (`keys_menu.txt`) | emulator | works |
+| Engine audio vs upstream mixer (`wavcmp.py`) | PC WAV capture | loudness ±0.1 dB, fundamental pitch identical |
+| 40 s race on every menu track (`phys_all.py`) | PC | 95/95 launch; `lasvegas`, `gymkhana_maze`, `gymkhana_free`, `testcourse_100m` have stopped cars at end (skidpads have 1 car and no AI line; `lasvegas` cars drive) |
+| 14 diverse tracks, visuals & RAM | emulator | pass, ≥71 MB free linear RAM |
+| Full CIA (embedded assets, SD folder hidden): menu, race, pause, cameras | emulator | works |
+| All 95 menu tracks: screenshot & memory reviewed | emulator | zero memory errors, ≥68 MB free linear RAM, CPU ≤6.6 ms/frame (mountain haze added afterward and re-shot on 4 tracks) |
+| 17 tracks with rivals after renderer update: day, night, tunnel, dirt, wet | emulator | zero memory errors |
+| CIA build: menu, driving, pause, full race | emulator | works, lap 67.133 s vs 67.13 s on PC, music streams from SD |
 
-15 площадок фоторежима (`ss_*`) в меню не показаны. Звук на слух никто не проверял. Скорость консоли неизвестна.
+The 15 photo-mode venues (`ss_*`) are hidden from menus. Audio has not been listened to yet. Console speed is unknown.
 
-**Память** (Цукуба, 6 машин): обычная куча 7 из 24 МБ, свободно 86 МБ линейной. Укладывается и в 96 МБ, которые получает `.3dsx`.
+**Memory** (Tsukuba, 6 cars): standard heap 7 of 24 MB, 86 MB free linear RAM — even fits inside `.3dsx`'s 96 MB limit.
 
-**Картинка.** Свет машин как на PS2 (окружающий, рассеянный, блик), отражения окружения на кузове и стёклах, тень, стоп-сигналы, дым и пыль,
-следы шин, свет фонарей ночью и темнота в тоннелях. Отражения берутся из снимков, которые конвертер делает вдоль трассы каждые 50 м.
+**Visuals.** PS2-style car lighting (ambient, diffuse, specular), body/glass environment reflections (captured every 50 m along tracks during conversion), shadows, brake lights, smoke/dust, skidmarks, headlights at night, tunnel darkening.
 
-**Исправленные огрехи картинки:**
-- Лес, сетки, мачты и провода рассыпались на точки. На PS2 точки прозрачнее порога всё равно смешиваются с фоном, только без записи глубины; конвертер этот признак терял.
-- Небо шло квадратами: теперь RGB565 с размытием переходов вместо сжатия.
-- Дальние горы рисовались без глубины и дымки: просвечивали и на `gymkhana_*` были чёрными. Теперь это обычные декорации, как в движке.
+**Fixed rendering bugs:**
+- Trees, fences, poles, and wires speckled into dots: PS2 blends alpha-below-threshold pixels without depth write, a flag the converter previously dropped.
+- Sky banding: switched to dithered RGB565 instead of compression.
+- Distant mountains rendered without depth or haze (bleeding through and turning black on `gymkhana_*`): now rendered as regular scenery matching the engine.
 
-Осталось: тонкие линии разметки вдали пунктирные.
+Remaining: thin road lines appear dashed at distance.
 
-**Процессор на кадр** (эмулятор, не консоль): Цукуба, одна машина, было 9,1–12,6 мс, стало 4,0–5,7 мс; шесть машин на разных трассах 3,8–7,4 мс.
-Помогли прямой вывод в список команд видеочипа вместо вызовов citro3d и нижний экран десять раз в секунду. Работу видеочипа эмулятор не измеряет.
-Если игра не держит 60 кадров, она сама переходит на ровные 30.
+**CPU per frame** (emulator, not console): Tsukuba 1 car dropped from 9.1–12.6 ms to 4.0–5.7 ms; 6 cars across tracks take 3.8–7.4 ms, helped by direct GPU command-list submission (bypassing citro3d overhead) and updating the bottom screen at 10 Hz. GPU time is not measured by Azahar. If 60 fps is missed, the game steps cleanly to 30 fps.
 
-**Чего пока нет:** карьеры, лицензий, покупки, настройки и перекраски машин, повторов, эха в тоннелях, фоторежима.
+**Not yet implemented:** career, licences, car purchase/tuning/painting, replays, tunnel reverb, photo mode.
 
-| Кнопка | Действие |
+| Button | Action |
 |---|---|
-| A / R | газ (в ручной коробке только A) |
-| B / L | тормоз (в ручной коробке только B) |
-| L / R | передача вниз / вверх в ручной коробке |
-| Круг или крестовина влево-вправо | руль |
-| X / крестовина вниз | ручник / задний ход |
-| Y / ZL | вид / назад |
-| START / SELECT | пауза / автопилот |
+| A / R | throttle (A only in manual transmission) |
+| B / L | brake (B only in manual transmission) |
+| L / R | shift down / up (manual) |
+| Circle Pad or D-Pad Left/Right | steer |
+| X / D-Pad Down | handbrake / reverse |
+| Y / ZL | camera view / look back |
+| START / SELECT | pause / autopilot |
 
-**Что дальше (A3).** На консоли нужна полная CIA либо маленькая `gt4.cia` с папкой `/3ds/gt4`, а также `/3ds/dspfirm.cdc` для звука.
-Нижний экран показывает кадры и время физики. По этим цифрам решаем, продолжать ли.
+**Next (Stage A3).** Run on real New 3DS using the full CIA or small `gt4.cia` + `/3ds/gt4`, plus `/3ds/dspfirm.cdc` for audio. The bottom screen displays FPS and physics time to guide next steps.
 
-## Как собрать
+## How to build
 
 ```
-python ports/gt4/fetch.py                 # исходник в tools/_src и правки из patches/ (скрипт ещё не проверен)
-python ports/gt4/build.py pc exact        # эталон: build/pc-exact/gt4head.exe
-python ports/gt4/build.py 3ds hw          # замер: build/3ds-hw/gt4bench.3dsx
-GT4_TRACE=used.bin gt4head ОБРАЗ race tsukuba 6 1 x.trace 1200   # какие блоки образа нужны
-python ports/gt4/pack.py ОБРАЗ used.bin build/gt4.spr            # урезанный образ (43 МБ) для SD
-python ports/gt4/emu.py hw                # запуск в эмуляторе без окна и звука
-python ports/gt4/build.py pc hw           # инструмент для данных
-python ports/gt4/convert_all.py ОБРАЗ build/full/gt4 10   # все данные игры и 10 песен; папку – в sdmc:/3ds/gt4
-python ports/gt4/build.py 3ds hw --game   # игра: build/3ds-hw/gt4.3dsx
-python ports/gt4/cia.py                   # build/gt4.cia: только программа, 124 МБ памяти; данные остаются на карте
-python ports/gt4/cia.py --full            # build/gt4-full.cia: данные своего диска внутри, 1,5 ГБ, только для себя
-python ports/gt4/play.py 120 6 1 60       # игра в эмуляторе: снимки в build/play.png; KEYS=сценарий, SWEEP=трасса,трасса, APP=build/gt4.cxi
-python ports/gt4/build.py pc hw --sound [--mix]           # звук гонки в файл: микшером движка или нашим
+python ports/gt4/fetch.py                 # fetch source into tools/_src and apply patches/ (untested script)
+python ports/gt4/build.py pc exact        # reference binary: build/pc-exact/gt4head.exe
+python ports/gt4/build.py 3ds hw          # benchmark: build/3ds-hw/gt4bench.3dsx
+GT4_TRACE=used.bin gt4head ISO race tsukuba 6 1 x.trace 1200   # record needed disc blocks
+python ports/gt4/pack.py ISO used.bin build/gt4.spr            # trimmed 43 MB image for SD
+python ports/gt4/emu.py hw                # headless muted emulator run
+python ports/gt4/build.py pc hw           # asset conversion host tool
+python ports/gt4/convert_all.py ISO build/full/gt4 10   # all game data + 10 songs -> sdmc:/3ds/gt4
+python ports/gt4/build.py 3ds hw --game   # game binary: build/3ds-hw/gt4.3dsx
+python ports/gt4/cia.py                   # build/gt4.cia: code only (124 MB mode), data on SD
+python ports/gt4/cia.py --full            # build/gt4-full.cia: your disc data embedded, 1.5 GB, personal use only
+python ports/gt4/play.py 120 6 1 60       # run in emulator -> build/play.png; KEYS=script, SWEEP=track,track, APP=build/gt4.cxi
+python ports/gt4/build.py pc hw --sound [--mix]           # render race audio to WAV (upstream or custom mixer)
 ```
 
-`gt4head ОБРАЗ info | verify | demos us | courses | race ТРАССА МАШИН КРУГОВ [СЛЕД] [ШАГОВ]`, сверка двух следов – `compare.py`.
+`gt4head ISO info | verify | demos us | courses | race TRACK CARS LAPS [TRACE] [STEPS]`; compare two traces with `compare.py`.
 
-**Замер на консоли:** `gt4bench.3dsx` и `gt4.spr` положить в `sdmc:/3ds/gt4bench/`, запустить из Homebrew Launcher,
-результат – `result-hw.txt` и `result-exact.txt` там же. Ориентир: шаг с шестью машинами до 8 мс.
+**Hardware benchmark:** copy `gt4bench.3dsx` and `gt4.spr` to `sdmc:/3ds/gt4bench/`, launch from Homebrew Launcher; outputs `result-hw.txt` and `result-exact.txt` in the same folder. Target: ≤8 ms per physics step with 6 cars.
 
-## Решения
+## Design decisions
 
-- Память: целимся в обычные 124 МБ, режим 178 МБ только запасной.
-- Шрифт – [Russo One](https://github.com/google/fonts/tree/main/ofl/russoone) (OFL), его скачивает `fetch.py`.
-- Модов нет: сведений о них в порте GT4 для Vita не нашлось.
-- Полный образ больше 4 ГБ и на FAT32 не помещается, поэтому замеру на SD нужен урезанный.
+- Memory: target standard 124 MB mode; 178 MB is fallback only.
+- Font: [Russo One](https://github.com/google/fonts/tree/main/ofl/russoone) (OFL), downloaded by `fetch.py`.
+- No mods: none found in the Vita GT4 port.
+- The full disc image exceeds 4 GB (FAT32 limit), so hardware benchmarks use a trimmed `.spr` subset.

@@ -1,233 +1,233 @@
-# win32 – замена Windows для переведённых игр
+# win32 — Windows replacement layer for translated games
 
-Общая часть одна для ПК и 3DS. Слой ПК нужен для быстрой отладки, слой 3DS собирается и работает в Azahar, на консоли не проверялся.
+The shared core works on both PC and 3DS. The PC backend enables fast debugging; the 3DS backend builds and runs in Azahar and was verified on console for XXL.
 
 ```bash
 P="tools/_venv/Scripts/python -X utf8"; EXE=gamedata/asterix-xxl/disc/GameModule.elb
-$P common/win32/gen.py $EXE build/xxl     # таблицы вызовов Windows
-$P common/win32/pc.py build/xxl 12        # сборка под ПК компилятором Zig, ~30–50 с
-bash common/win32/run.sh 10 0             # прогон: секунды, подробность 0–2
+$P common/win32/gen.py $EXE build/xxl     # Windows API call tables
+$P common/win32/pc.py build/xxl 12        # PC build using Zig, ~30–50 s
+bash common/win32/run.sh 10 0             # run: seconds, verbosity 0–2
 ```
 
-Под New 3DS, после `tools/x86aot/cc.py`:
+For New 3DS, after `tools/x86aot/cc.py`:
 
 ```bash
-python -X utf8 common/win32/n3ds.py build/xxl 6      # build/xxl/n3ds/xxl.3dsx, 8 МБ
-$P common/win32/cia.py build/xxl gamedata/asterix-xxl/game $EXE build/release/xxl.cia   # CIA, 530 МБ
-CIA=1 python -X utf8 common/win32/emu.py build/xxl 14 0 play     # проверить установленный CIA (azahar.exe -i ФАЙЛ)
-python -X utf8 common/win32/emu.py build/xxl 20 0        # прогон игры в Azahar и журнал
-python -X utf8 common/win32/emu.py build/xxl 15 0 tiles  # 35 проверок Direct3D: цвет каждой плитки посчитан заранее
-python -X utf8 common/win32/emu.py build/xxl 15 0 targets # 41 проверка рисования в текстуру, копий, линий, отражений
-python -X utf8 common/win32/emu.py build/xxl 15 0 input  # 43 проверки управления, геймпад читает код самой игры
-python -X utf8 common/win32/emu.py build/xxl 20 0 1      # уровень 1 через вызовы Direct3D
-python tools/imgdiff.py build/xxl/n3ds/d3d_level.png build/shots/level-view/shot00.png разница.png
+python -X utf8 common/win32/n3ds.py build/xxl 6      # build/xxl/n3ds/xxl.3dsx, 8 MB
+$P common/win32/cia.py build/xxl gamedata/asterix-xxl/game $EXE build/release/xxl.cia   # CIA, 530 MB
+CIA=1 python -X utf8 common/win32/emu.py build/xxl 14 0 play     # test installed CIA (azahar.exe -i FILE)
+python -X utf8 common/win32/emu.py build/xxl 20 0        # run game in Azahar and dump log
+python -X utf8 common/win32/emu.py build/xxl 15 0 tiles  # 35 Direct3D checks: each tile color precomputed
+python -X utf8 common/win32/emu.py build/xxl 15 0 targets # 41 checks: render-to-texture, copies, lines, reflections
+python -X utf8 common/win32/emu.py build/xxl 15 0 input  # 43 input checks; gamepad read by the game's own code
+python -X utf8 common/win32/emu.py build/xxl 20 0 1      # level 1 rendered through Direct3D calls
+python tools/imgdiff.py build/xxl/n3ds/d3d_level.png build/shots/level-view/shot00.png diff.png
 ```
 
-Для уровня нужен файл `1.xlv` из [level-view](../level-view/README.md) на SD эмулятора. Камеру можно задать в `/3ds/xxl/cam.txt`: `X Y Z ПОВОРОТ НАКЛОН`.
+Level tests need `1.xlv` from [level-view](../level-view/README.md) on the emulator's SD card. Camera override can be placed in `/3ds/xxl/cam.txt`: `X Y Z YAW PITCH`.
 
-## Три отдельные игры
+## Three separate games
 
-`GAME=xxl|xxl2|olympic` перед `n3ds.py`, `cia.py` и `emu.py`; без неё – первая часть. Номер, имя, код и папку `/3ds/ИМЯ` задаёт `games.py`, поэтому игры стоят на консоли рядом и сохранения не смешивают. Картинка меню HOME – `ПАПКА/art.png`, 400×200.
+Pass `GAME=xxl|xxl2|olympic` before `n3ds.py`, `cia.py`, and `emu.py`; omitted defaults to XXL. Title ID, name, product code, and `/3ds/NAME` directory are defined in `games.py`, so all three coexist on the console without mixing saves. HOME Menu banner art is `DIR/art.png`, 400×200.
 
-- `emu.py`: `DATA` и `MODULE` – файлы другой игры, `CIA=1` – запустить установленную, `NOCOPY=1` – файлы брать только из CIA.
-- `GFX=gfx_soft` в `pc.py` – простая отрисовка на ПК, чтобы видеть картинку без консоли.
-- `more.c` – вызовы Windows, которых нет в первой части, в том числе фоновое чтение.
-- `split_fix.py` – взять из нового перевода отдельные исправленные функции (`fix.c`), не переводя всю игру заново.
-- `.3dsx` получает 96 МБ, CIA – 124 МБ. Память проверять только на CIA.
-- Главный указатель игры для второй и третьей – `KAL` в `games.py`. `GAME=xxl2 CC_EXTRA=-DKAL_PROBE pc.py ПАПКА` пишет в журнал поля, которые сменились: так искали признак паузы.
+- `emu.py`: `DATA` and `MODULE` select another game's files, `CIA=1` launches the installed CIA, `NOCOPY=1` reads files strictly from the CIA.
+- `GFX=gfx_soft` in `pc.py` — simple software renderer on PC to preview frames without a console.
+- `more.c` — Windows APIs not used by XXL 1, including asynchronous file I/O.
+- `split_fix.py` — pull individual fixed functions (`fix.c`) from a fresh translation without re-translating the entire binary.
+- `.3dsx` gets 96 MB; CIA gets 124 MB. Always check memory usage on a CIA.
+- The root game pointer for XXL 2 and Olympic is `KAL` in `games.py`. `GAME=xxl2 CC_EXTRA=-DKAL_PROBE pc.py DIR` logs changed struct fields (used to find the pause flag).
 
-## Отрисовка на New 3DS
+## Rendering on New 3DS
 
-- Память моделей, нарисованных в последнем кадре, освобождается только после того, как чип закончил (`gd_`, `drain` в `gfx_pica.c`).
+- Geometry buffers drawn in the previous frame are freed only after the GPU finishes (`gd_`, `drain` in `gfx_pica.c`).
 
-- Память игры лежит в linear, видеочип читает буферы вершин прямо из неё. Копируются только часто меняемые буферы.
-- Обычной куче 16 МБ (игра берёт около 2), остальное уходит в linear: `__system_allocateHeaps` в `plat_3ds.c`. При прежних 78 МБ на уровне 2 не помещались 43 текстуры. Теперь на всех шести уровнях отказов нет, самый малый остаток 20 МБ, при загрузке уровней 2 и 3 (Azahar, 25.12.2026). Журнал кадра печатает оба числа.
-- Экран 640x480 уменьшается ровно вдвое, до 320x240, по бокам чёрные поля. Пропорции как в оригинале.
-- Кадр Галлии и кадр Египта совпали с level-view: отличия больше 16 из 255 у 0,01 % точек. Для сравнения глубина в проверке строгая (`LESS`), как в level-view. С `LESSEQUAL` у двусторонних листьев побеждает другая сторона, и в Египте отличается 0,42 % точек.
-- 663 вызова рисования занимают 16 мс процессора в эмуляторе. На консоли не измерено.
-- **Отсечение.** Кусок неподвижной геометрии, который целиком за краем кадра, видеочипу не отдаётся. Границы считаются один раз, не больше 10 000 вершин за кадр. Кадр при этом не меняется ни на точку: тест уровня сравнивает 8 направлений с отсечением и без него. Проверены все шесть уровней, с 3D и без.
+- Guest memory lives in linear RAM so the GPU reads vertex buffers directly from it. Only frequently updated buffers are copied.
+- Standard heap gets 16 MB (the game uses ~2 MB) and the rest goes to linear RAM via `__system_allocateHeaps` in `plat_3ds.c`. With the earlier 78 MB split, 43 textures failed to fit on level 2. Now all six levels allocate with zero failures; the tightest headroom is 20 MB during levels 2 and 3 (Azahar, 25.12.2026). The frame log prints both figures.
+- The 640×480 screen scales down cleanly by 2× to 320×240 with black sidebars, preserving original aspect ratio.
+- Frames of Gaul and Egypt match `level-view`: only 0.01% of pixels differ by more than 16/255. Depth comparison in the test is strict (`LESS`), matching `level-view`. With `LESSEQUAL`, two-sided leaves pick the opposite face, causing 0.42% pixel difference in Egypt.
+- 663 draw calls take 16 ms of CPU in the emulator; unmeasured on console.
+- **Frustum culling.** Static geometry chunks completely outside the view frustum are skipped. Bounds are computed once (capped at 10,000 vertices per frame). Output is pixel-identical: the level test compares 8 camera directions with and without culling across all six levels, both 2D and 3D.
 
-| Уровень целиком | Частей | За кадром в среднем | Подготовка кадра, эмулятор |
+| Full level | Draw calls | Culled (avg) | Frame prep, emulator |
 |---|---|---|---|
-| 1 | 663 | 401 | 16 → 10 мс |
-| 2 | 1391 | 798 | 205 → 76 мс (текстуры не помещаются в память все сразу) |
-| 3 | 1075 | 618 | 26 → 17 мс |
-| 4 | 1205 | 842 | 29 → 16 мс |
-| 5 | 1056 | 669 | 27 → 16 мс |
-| 6 | 350 | 225 | 9 → 5 мс |
+| 1 | 663 | 401 | 16 → 10 ms |
+| 2 | 1,391 | 798 | 205 → 76 ms (all textures do not fit simultaneously) |
+| 3 | 1,075 | 618 | 26 → 17 ms |
+| 4 | 1,205 | 842 | 29 → 16 ms |
+| 5 | 1,056 | 669 | 27 → 16 ms |
+| 6 | 350 | 225 | 9 → 5 ms |
 
-  Тест рисует уровень целиком. Сама игра (RenderWare) тоже отбрасывает невидимые секторы, поэтому в игре выигрыш будет меньше.
-- Точки текстуры после передачи видеочипу удаляются из памяти игры и возвращаются, если игра снова откроет текстуру.
-- Игра при запуске берёт 33 МБ одним блоком. С 52 МБ файлы меню загружаются, для больших уровней запас не проверен.
+  The test renders the whole level at once; RenderWare itself also culls invisible sectors, so real in-game savings are smaller.
+- Texture pixels are evicted from guest memory after upload to the GPU and restored if the game locks the texture again.
+- On boot the game allocates a single 33 MB block. With 52 MB total, menus load; headroom for large levels was not tested at that size.
 
-- Рисование в текстуру, `StretchRect`, `ColorFill`, чтение кадра обратно, частичная очистка и ножницы работают. Цели лежат в видеопамяти со своей глубиной.
-- Линий и точек у PICA нет, они рисуются прямоугольниками.
-- Первая строка текстуры в памяти PICA – верх картинки (v = 1). Проверяется картинкой с четырьмя разными углами: одноцветная переворота не покажет.
+- Render-to-texture, `StretchRect`, `ColorFill`, frame readback, partial clears, and scissor rect all work. Render targets reside in VRAM with their own depth buffers.
+- PICA has no native lines or points; they are drawn as quads.
+- The first texture row in PICA memory is the top of the image (`v = 1`). Verified with a four-corner color test (a solid color hides vertical flips).
 
-Приближённо или никак: прожектор считается точечным источником, сферические и проецируемые координаты текстур не сделаны, у текстуры-цели рисуется только верхний уровень. Каждый такой случай один раз пишется в журнал.
+Approximated or unsupported: spotlights are treated as point lights, spherical/projected texture coordinates are unimplemented, and render-target textures draw only mip level 0. Each occurrence is logged once.
 
-## 3D-эффект
+## Stereoscopic 3D
 
-Включается ползунком консоли, глубина меняется плавно. В нуле рисуется один глаз, кадр уровня 1 совпал с прежним до точки. Код игры не меняется.
+Controlled by the console's 3D slider with smooth depth scaling. At zero, only one eye is drawn and level 1 is pixel-identical to 2D. Game code is untouched.
 
-- Оба глаза лежат в одном буфере 240x800. Для второго глаза повторяется только вызов рисования с другим окном и сдвигом, без смены цели. Тени и отражения в текстуры рисуются один раз.
-- Сдвиг зависит от расстояния до камеры. Надписи, меню и всё плоское остаётся на плоскости экрана.
-- Даль сдвигается на 3 точки для каждого глаза при полном ползунке (было 6: слишком глубоко).
-- Расстояние до плоскости экрана подбирается само (`focus()`): по 96 точкам глубины прошлого кадра берётся ближайшее и умножается на 1,25. С постоянным расстоянием 5 при крупном плане близкое разлеталось между глазами. Смена плана – сразу, иначе плавно.
-- Настройка: `/3ds/xxl/3d.txt`, два числа: точки сдвига дали и расстояние до плоскости экрана. Если файл есть, расстояние постоянное.
-- Рассыпание картинки в патче 007: проба видеочипа (`gfx_probe`) делит кадр, а `C3D_FrameDrawOn` при этом ставит окно во всю цель. Следующий вызов рисовался мимо своего глаза. После любой смены цели окно надо ставить заново (`chg_ = 1`). Проверка – `stereo`, вторая часть.
-- Цена: в эмуляторе подготовка кадра уровня 1 выросла с 16 до 24 мс (уровень целиком, 663 вызова). Видеочип рисует вдвое больше. На консоли не измерено.
-- Известная мелочь: копия кадра в текстуру берётся с левого глаза.
+- Both eyes share a single 240×800 framebuffer. The second eye repeats only the draw call with an adjusted viewport and offset without switching targets. Shadows and reflections into textures render once.
+- Parallax depends on camera distance; HUD, menus, and 2D elements stay on the screen plane.
+- Far plane shifts by 3 pixels per eye at full slider (reduced from 6, which was too deep).
+- Screen-plane convergence distance adjusts automatically (`focus()`): samples 96 depth points from the previous frame, takes the nearest, and multiplies by 1.25. A fixed distance of 5 caused close-ups to split between eyes. Scene cuts snap immediately; otherwise transitions smoothly.
+- Override: `/3ds/xxl/3d.txt`, two numbers (far shift in pixels and screen-plane distance). If present, distance is fixed.
+- Corruption bug in patch 007: `gfx_probe` splits the frame, and `C3D_FrameDrawOn` resets the viewport to the full target, causing the next draw call to render outside its eye. Any target change must force a viewport reset (`chg_ = 1`). Tested by `stereo` part 2.
+- Cost: in the emulator, level 1 frame prep rose from 16 to 24 ms (full level, 663 calls). GPU renders twice as much; unmeasured on console.
+- Known minor quirk: frame-to-texture copies read from the left eye.
 
-## Широкий кадр («Адаптивное разрешение»)
+## Widescreen ("Adaptive resolution")
 
-Галочка в меню «Моды и экран», по умолчанию включена, лежит третьим числом в `/3ds/xxl/screen.txt`. Действует сразу.
+Toggle in the "Mods & screen" menu, enabled by default, stored as the 3rd value in `/3ds/xxl/screen.txt`. Takes effect immediately.
 
-- Кадр игры 640x480 растягивается на 400x240, а камера видит в 1,25 раза шире. Высота обзора прежняя, поэтому форма предметов верная.
-- Обзор правится в функции камеры `0x5ACE10` (поле камеры +10, главная камера – `0x662EB8`). Она же строит пирамиду видимости, так что игра не отсекает предметы по краям. Код игры не меняется.
-- Надписи, значки и картинки рисует вторая камера (`0x662EBC`). Они остаются в середине 4:3. Затемнения и полосы во всю ширину тянутся до краёв.
-- Цена в эмуляторе, уровень 2: 30,6 → 27,0 кадра в секунду, с 3D 25,0. На консоли не измерено.
-- Новая функция `API(x_…)` появляется в таблице только после `gen.py`. В `build/xxl-new` файл `winapi.c` был жёсткой ссылкой на `build/xxl`: перед `gen.py` её надо разорвать.
+- The 640×480 game frame stretches to 400×240 while the camera sees 1.25× wider. Vertical FOV stays unchanged, so proportions remain accurate.
+- FOV is patched in camera function `0x5ACE10` (camera field `+10`, main camera `0x662EB8`). It also builds the view frustum, so edge objects are not clipped. Game binary is unmodified.
+- Text, icons, and 2D art use the second camera (`0x662EBC`) and stay centered in 4:3; full-screen fades and bars stretch to the edges.
+- Cost in emulator, level 2: 30.6 → 27.0 fps (25.0 with 3D). Unmeasured on console.
+- Any newly added `API(x_…)` only enters the table after `gen.py`. In `build/xxl-new`, `winapi.c` was hard-linked to `build/xxl` — break the link before running `gen.py`.
 
 ```bash
-D3=100 python -X utf8 common/win32/emu.py build/xxl 14 0 stereo   # 8 проверок расхождения глаз; D3 – ползунок в процентах, работает с любой проверкой
+D3=100 python -X utf8 common/win32/emu.py build/xxl 14 0 stereo   # 8 eye-separation checks; D3 sets slider % for any test
 ```
 
-## Управление
+## Controls
 
-XXL сама ищет геймпад через DirectInput, поэтому консоль видна ей как геймпад с двумя стиками, крестовиной и кнопками. Клавиатуру игра берёт из сообщений окна.
+XXL queries gamepads through DirectInput, so the console appears as a dual-stick gamepad with D-Pad and buttons. Keyboard input comes from window messages.
 
-Соответствие кнопок меняется в `/3ds/xxl/keys.txt`, по строке на кнопку: `A 1`, `START 9`, `L -1` (ничего), `SELECT k1` (клавиша с кодом DirectInput 1, Esc). `CSWAP 1` меняет оси правого стика, `DEAD 20` – мёртвая зона левого. Номера взяты из таблицы игры (`GAME.KWN`): 0 – прыжок, а в меню «подтвердить», 1 – удар, 2 и 3 – действия, 3 в меню «отменить». Поэтому раскладок две, как принято на Nintendo. На уровне **B** – прыжок, **A** – удар, **Y** и **X** – действия; в меню и на паузе **A** – подтвердить, **B** – отменить. Порт переключает их сам (`pad_play`: номер открытого окна, 9 – игра). `keys.txt` меняет раскладку уровня.
+Bindings can be customized in `/3ds/xxl/keys.txt`, one per line: `A 1`, `START 9`, `L -1` (disabled), `SELECT k1` (DirectInput keycode 1 = Esc). `CSWAP 1` swaps C-stick axes; `DEAD 20` sets left-stick deadzone. Button indices come from `GAME.KWN`: 0 = jump / menu confirm, 1 = attack, 2 & 3 = actions (3 = menu cancel). Following Nintendo conventions, two layouts are used: in-level **B** = jump, **A** = attack, **Y**/**X** = actions; in menus/pause **A** = confirm, **B** = cancel. The port switches automatically (`pad_play`: active screen ID, 9 = gameplay). `keys.txt` overrides the in-level layout.
 
-Клавиши игры по умолчанию (по снимкам настроек на [PCGamingWiki](https://www.pcgamingwiki.com/wiki/Asterix_%26_Obelix_XXL)): стрелки – движение, F – действие, пробел – прыжок, камера – правый и левый Shift, левый и правый Ctrl, V – по центру. Там же сказано, что правый стик в оригинале не работает, его чинит мод Quality of Life.
+Default PC keys (per [PCGamingWiki](https://www.pcgamingwiki.com/wiki/Asterix_%26_Obelix_XXL)): arrows = move, F = action, Space = jump, camera = Left/Right Shift and Left/Right Ctrl, V = center. PCGamingWiki also notes the right stick is broken in the original PC game and fixed by the Quality of Life mod.
 
-## Правый стик New 3DS (C-stick)
+## New 3DS C-Stick
 
-Крутит камеру клавишами самой игры (Shift и Ctrl, наискосок – две сразу). Это включено с самого начала: правый стик геймпада оригинал не слушает. Клавиша знает только «нажато» и «отпущено», поэтому сила наклона на скорость не влияет.
+Rotates the camera by sending the game's keyboard keys (Shift and Ctrl; diagonals press two). Enabled by default since the original ignores the right gamepad stick. Digital key states mean tilt strength does not vary speed.
 
-В меню строка «Правый стик»: **камера** или **геймпад** (отдавать игре как правый стик геймпада, как в оригинале; пригодится, если мод научит игру его читать). Направления меняются в `keys.txt`: `CAML`, `CAMR`, `CAMU`, `CAMD`, они общие с камерой на нижнем экране. Проверено в эмуляторе подставленными положениями стика, настоящий C-stick ещё не пробовали.
+Menu option "Right stick": **camera** or **gamepad** (passes through as a real right stick for mods that restore it). Directions are remappable in `keys.txt` (`CAML`, `CAMR`, `CAMU`, `CAMD`, shared with touch camera). Verified in emulator via injected stick states; physical C-stick untested yet.
 
-## Нижний экран
+## Bottom screen
 
-Игра рисует только на верхнем экране, как и оригинал на одном мониторе. Чем занят нижний, выбирается в меню, строка «Нижний экран». Выбор хранится в `/3ds/xxl/screen.txt` (второе число – правый стик).
+The game renders exclusively on the top screen, mirroring a single PC monitor. Bottom-screen mode is chosen in the menu ("Bottom screen") and saved in `/3ds/xxl/screen.txt` (second number = right stick).
 
-| Вариант | Что происходит |
+| Mode | Behaviour |
 |---|---|
-| меню (по умолчанию) | тёмная заставка, касание открывает меню |
-| камера | палец крутит камеру, две кнопки дают игре кнопки 11 и 12, которых на консоли нет; меню открывает нижняя строка |
-| выключен | подсветка гаснет, касание открывает меню |
+| menu (default) | dark splash; tapping opens the menu |
+| camera | drag rotates camera; two buttons emit gamepad buttons 11 & 12 (missing on 3DS); bottom bar opens menu |
+| off | backlight turns off; tapping opens the menu |
 
-- Камера посылает клавиши игры (Shift и Ctrl), а не правый стик: в оригинале он не работает. Какая из клавиш Ctrl поднимает камеру, а какая опускает, пока догадка. Меняется в `keys.txt`: `CAML k42`, `CAMR k54`, `CAMU k29`, `CAMD k157`. Кнопки называются `T1` и `T2`.
-- Проверено в эмуляторе: выбор, касания и клавиши, которые получает игра. Как это ощущается в уровне и гаснет ли подсветка на консоли, не проверено.
+- Touch camera sends keyboard keys (Shift/Ctrl) rather than right stick. Which Ctrl pitches up vs down is an initial assumption; remappable via `keys.txt`: `CAML k42`, `CAMR k54`, `CAMU k29`, `CAMD k157`. Extra buttons are `T1` and `T2`.
+- Tested in emulator: mode switching, touches, and keys received by the game. Feel in gameplay and backlight shutdown on real hardware are untested.
 
-## Верхний экран до игры, обновления и сторож
+## Pre-game top screen, updates, and watchdog
 
-- В окне «Во что играем» наверху стоит картинка выбранной кампании, при загрузке – экран загрузки самой игры. Его убирает первый кадр, где игра что-то рисует. Файлы `.pic` делает `tools/mods_art.py` из файлов игрока. Свою картинку можно положить в `/3ds/xxl/pic/ИМЯ_МОДА.pic`.
-- Обновление – маленький CIA с программой и картинками. Ставится поверх игры, уровни, моды и сохранения остаются: `cia.py ... build/release/xxl_patch002.cia --pics build/modkit/pic --update 2`. Номер в имени файла и после `--update` один и тот же. В журнале первая строка – «обновление 002».
-- В заголовке обновления права доступа должны быть выписаны на номер игры (`0004000…`), остальные номера – `000400E…`, это делает `cxi_base` в `cia.py`. В патче 001 этого не было. Но и патч 002 с верным номером консоль поставила и не запустила, причина не выяснена. Эмулятор разницы не видит.
-- Рабочая замена – подмена через Luma: `cia.py build/xxl-new ИГРА GameModule.elb build/release/luma_patch003 --luma` делает `code.bin` и `exheader.bin`, их место – `/luma/titles/000400000FB3A100/`, картинок – `/3ds/xxl/pic/`. Первая строка журнала – «программа от ДАТА». На консоли работает (26.12.2026).
-- Выход: перед `svcExitProcess` нужен `aptExit`, иначе окно закрытия в меню HOME висит. Если игра зависла, через 20 секунд работает START+SELECT.
-- Сторож: если кадр стоит 20 секунд, в `log.txt` появляется строка «сторож» с тем, чем занят главный поток и что делает видеочип. Долгая загрузка тоже может её вызвать.
-- При запуске журнал пишет три строки «видеочип»: заливка, вывод на экран, прямоугольник.
-- Два правила видеочипа, которые эмулятор прощает (GBATEK, 3DS GPU Pitfalls). Каждый выход шейдера пишется целиком и один раз: с этим исправлением игра на консоли прошла с кадра 1 до кадра 3. Части вершины дают ровно её шаг: исправлено в `bufs` (`gfx_pica.c`), с патчем 006 игра на консоли дошла до выбора языка (26.12.2026).
-- Очередь потоков: `svcSleepThread(0)` на консоли, по всем признакам, уступает только потокам того же ранга, а Azahar пускает любой. Потоки игры, которые читают музыку, стояли ниже главного и не получали времени: заставка студии застывала, музыка повторяла один кусок. Теперь их ранг 0x2F, выше главного, а «уступить» – это сон в 1 мкс. В проверках главный поток не уступает совсем, поэтому такая ошибка видна и в эмуляторе. Долгое ожидание пишется в журнал: «поток игры ждал очереди».
-- Шейдер нельзя удалять, пока citro3d считает его текущим: следующая смена заглядывает в прежний. Перед удалением звать `gfx_prog`.
-- Проба (`gfx_probe`) включается только файлом `/3ds/xxl/probe.txt`: вызов нового вида рисуется отдельно и по частям (форма, картинки, весь вызов), и журнал называет вызов, на котором чип встал. Для игры она выключена: портит кадры и даёт рывки, особенно там, где сразу много новых эффектов.
-- Кадр не ждёт обновления экрана, если уже опоздал (`vsync` в `gfx_pica.c`). `C3D_FRAME_SYNCDRAW` ждёт всегда, в среднем 8 мс. Уровень 2 в эмуляторе: 24 → 30 кадров в секунду. Раз в 10 секунд в журнале строка «скорость».
-- Выход (`bye`): `ndspExit`, `gfxExit`, `aptExit`, затем `__system_retAddr`. Последний и сообщает меню HOME, что программа закрылась; без него окно закрытия висит. На консоли ещё не проверено.
-- Эмулятор в проверках работает на невидимом рабочем столе (`hidden` в `tools/quiet.py`). Снимок верхнего экрана каждые 3 секунды: подробность `30`.
+- In the campaign selector, the top screen shows the selected campaign artwork, followed by the game's loading screen until the first rendered frame. `.pic` files are generated by `tools/mods_art.py` from user assets. Custom art goes in `/3ds/xxl/pic/MOD_NAME.pic`.
+- Updates are small CIAs containing only the executable and artwork, installed over the base game while keeping levels, mods, and saves: `cia.py ... build/release/xxl_patch002.cia --pics build/modkit/pic --update 2`. Patch number matches `--update`. First log line prints the update number.
+- Update headers must carry the base game's Title ID (`0004000…`) in access control while other IDs use `000400E…` (`cxi_base` in `cia.py`). Even with the fixed ID, patch 002 installed on console but failed to launch (cause unresolved; emulator did not notice).
+- Working replacement — Luma layeredFS / game patching: `cia.py build/xxl-new GAME GameModule.elb build/release/luma_patch003 --luma` produces `code.bin` and `exheader.bin` for `/luma/titles/000400000FB3A100/`, with artwork in `/3ds/xxl/pic/`. Confirmed working on real hardware (26.12.2026).
+- Exit: `aptExit` must be called before `svcExitProcess`, otherwise HOME Menu's closing dialog hangs. If the game hangs, START+SELECT forces exit after 20 s.
+- Watchdog: if frames stall for 20 s, `log.txt` logs a watchdog entry showing what the main thread and GPU are doing. Long loads can also trigger it.
+- On startup, the log prints three GPU probe lines: clear, screen present, quad draw.
+- Two PICA hardware rules that Azahar forgives (GBATEK, 3DS GPU Pitfalls): every shader output register must be written completely and once (this got real hardware past frame 1 to frame 3); vertex attribute sizes must sum to the exact stride (fixed in `bufs` in `gfx_pica.c`; patch 006 reached language select on console, 26.12.2026).
+- Thread scheduling: `svcSleepThread(0)` on real hardware appears to yield only to equal-priority threads, whereas Azahar schedules any thread. Audio streaming threads had lower priority than main and starved (studio logo froze, audio looped). Their priority is now `0x2F` (above main), and yielding sleeps 1 µs. In tests the main thread never yields so this bug surfaces in Azahar too; long waits are logged.
+- Never delete a shader while citro3d considers it active: the next bind inspects the old one. Call `gfx_prog` before deletion.
+- Probe mode (`gfx_probe`) activates only when `/3ds/xxl/probe.txt` exists: each new draw pattern is rendered step-by-step (geometry, textures, full call) so the log pinpoints which call hung the GPU. Disabled during normal play as it corrupts frames and stutters.
+- Frames skip waiting for VSync if already late (`vsync` in `gfx_pica.c`). `C3D_FRAME_SYNCDRAW` always waited ~8 ms on average. Level 2 in emulator jumped from 24 to 30 fps. Speed stats are logged every 10 s.
+- Clean exit (`bye`): `ndspExit`, `gfxExit`, `aptExit`, then `__system_retAddr` (which notifies HOME Menu that the app closed; without it the closing popup hangs). Unverified on console yet.
+- Test emulator runs on a hidden desktop (`hidden` in `tools/quiet.py`). Top screen is captured every 3 s at verbosity `30`.
 
-## Проверка «можно ли пройти игру»
+## Full-playthrough verification ("robot")
 
-`test_walk.c` – робот. Он ведёт обоих героев по зонам, отрядам, рычагам и воротам уровня, ждёт роликов и смотрит, засчитала ли уровень сама игра. В обычную сборку не входит.
+`test_walk.c` is an automated playthrough bot. It guides both characters through sectors, squads, levers, and gates, waits through cutscenes, and checks whether the game itself registers level completion. Excluded from normal builds.
 
-- Сборка: `CC_EXTRA=-DWALK`, затем `n3ds.py` и `cia.py --luma`. Номер первого уровня – в файле `/3ds/xxl/mods/goto.txt`. Запуск – `emu.py ПАПКА СЕКУНДЫ 0 play`, без окна и звука.
-- В журнале: `проход:` – участки и уровни, `помощь:` – что робот вызвал сам, `робот:` – где он сейчас.
-- Уровень кончается группой событий, которую поднимает последний ролик. Робот сам находит её и зоны, которые к ней ведут.
-- 26.12.2026 в эмуляторе одним запуском пройдены уровни 1–6, финал, меню и снова уровень 1: 73 минуты, без вылетов.
-- Чего он не проверяет: прыжки, верёвки и загадки (он летит сквозь стены) и трудность боёв (большие отряды через 9 секунд заканчивает сам).
-- Замер: `CC_EXTRA="-DWALK -DPROF"` раз в 8 с пишет в журнал строки `проф`: какие функции игры занимают время (адреса возврата искать в разборе кода).
-- Спуск на Обеликсе (уровни 2, 4 и 5): место героя в памяти на это время застывает, едет только камера. Робот следит за ней. До 26.12.2026 он принимал спуск за остановку и вмешивался зря.
-- Ловушка: `CC_EXTRA="-DWALK -DTRAP" LD_EXTRA=-Wl,--wrap=f_005918b0` пишет в журнал, кто переводит точки по пустой матрице.
+- Build: `CC_EXTRA=-DWALK`, then `n3ds.py` and `cia.py --luma`. Starting level is set via `/3ds/xxl/mods/goto.txt`. Run with `emu.py DIR SECONDS 0 play` (headless, muted).
+- Log prefixes report sectors/levels cleared, robot interventions, and current position.
+- A level ends at the event group triggered by its final cutscene; the robot locates that group and the zones leading to it automatically.
+- On 26.12.2026 in Azahar, a single continuous run cleared levels 1–6, finale, menu, and looped back to level 1 in 73 minutes with zero crashes.
+- What it does NOT verify: platforming jumps, ropes, puzzles (it clips through walls), or combat balance (large squads are resolved automatically after 9 s).
+- Profiling: `CC_EXTRA="-DWALK -DPROF"` logs top hot guest functions every 8 s (resolve return addresses in disassembly).
+- Obelix slide sequences (levels 2, 4, 5): hero position freezes while only the camera moves. The robot tracks the camera (prior to 26.12.2026 it mistook slides for stalls).
+- Null-matrix trap: `CC_EXTRA="-DWALK -DTRAP" LD_EXTRA=-Wl,--wrap=f_005918b0` logs callers transforming points with a zero matrix.
 
-Одна команда на всё: `python tools/robot.py` (ключи и вердикты – в `.claude/skills/port-3ds/robot.md`).
+Single command for everything: `python tools/robot.py` (flags and verdicts in `.claude/skills/port-3ds/robot.md`).
 
-Что нашёл робот:
+Bugs found by the robot:
 
-- Каждая подгрузка участка создаёт поток. Его стек (64 КБ) и место в таблице объектов раньше не возвращались, и примерно через 400 подгрузок игра зависала. Теперь их освобождает `k_thread_done`.
-- Игра иногда читает через пустой указатель. Место повторяется каждый раз: уровень 2, переход с участка 9 на участок 10. Герой ещё стоит на поверхности старого участка (класс `0x6242B0`), а она в этом кадре уже выгружена. Адрес 0 у неё лежит на 4 МБ раньше блока памяти, и консоль на таком чтении падает. Теперь там 16 КБ нулей (`plat_guest`), запись туда попадает в журнал и стирается (`plat_null`). В сборке с `WALK` этой страницы нет: такие чтения должен увидеть эмулятор.
+- Every sector stream spawned a thread whose 64 KB stack and handle slot leaked; after ~400 loads the game froze. Now freed by `k_thread_done`.
+- The game occasionally reads through a null pointer, reproducibly on level 2 transitioning from sector 9 to sector 10: the hero still stands on the unloaded sector's surface (class `0x6242B0`). Guest address 0 maps 4 MB before guest RAM and crashes real hardware. A 16 KB zero guard page (`plat_guest`) catches reads, while writes are logged and cleared (`plat_null`). Omitted in `-DWALK` builds so the emulator catches such reads.
 
-## Быстрые замены функций игры
+## Fast native replacements
 
-- `fast.c` – медленные места игры, написанные заново: сгибание моделей по костям, поиск земли под ногами, умножение матриц (`6212a0`: её игра выбирает сама, `58e850` запасная и не вызывается), перебор тел рядом (`449520`, `4499f0`), толпа. Список замен – `NAT` в `n3ds.py`. Прежняя функция остаётся под именем `x_f_АДРЕС`, замена называется `s_f_АДРЕС`, между ними переходник `JUMP`: он сохраняет все регистры.
-- Проверка замен: `CC_EXTRA="-DWALK -DSKINTEST"` считает обоими способами и пишет в журнал строки `сверка`. 26.12.2026: сгибание – 20 000 вызовов, наибольшая разница 1e-6; земля – 6000 вызовов, пропусков нет.
-- Если точкам кадра не хватает 2 МБ, `gfx_pica.c` берёт добавочные куски по 1 МБ (нужно в Unfair XXL, уровень 6). Если почти полон список команд видеочипа, остаток кадра не рисуется: раньше libctru в этом месте останавливала программу.
+- `fast.c` replaces hot guest functions in native C: bone skinning, ground raycast, matrix multiply (`6212a0` selected by the game; `58e850` fallback unused), nearby entity loops (`449520`, `4499f0`), and crowd culling. Configured via `NAT` in `n3ds.py`. Original stays as `x_f_ADDR`, replacement as `s_f_ADDR`, bridged by a register-preserving `JUMP` thunk.
+- Differential check: `CC_EXTRA="-DWALK -DSKINTEST"` runs both implementations and logs discrepancies. 26.12.2026: skinning — 20,000 calls, max error `1e-6`; ground — 6,000 calls, zero misses.
+- If per-frame vertex buffers exceed 2 MB, `gfx_pica.c` allocates extra 1 MB chunks (needed in Unfair XXL level 6). When the GPU command list nears full, the remainder of the frame is dropped instead of triggering libctru's abort.
 
-## Моды и меню
+## Mods and menu
 
-Касание нижнего экрана ставит игру на паузу и открывает меню «Моды и экран». Часы игры на это время стоят, звук молчит. Всё выключено, пока игрок не включит сам.
-
-```
-/3ds/xxl/mods/ИМЯ/mod.txt        name=Название, about=Одна строка, group=Голоса (моды одной группы заменяют друг друга), mem=96 (бережливый режим)
-/3ds/xxl/mods/ИМЯ/files/...      файлы с теми же путями, что в папке игры
-/3ds/xxl/mods/on.txt             список включённых, пишет меню
-```
-
-- Файлы игры не меняются: при открытии среда смотрит сохранения, потом включённые моды, потом игру. Изменения видны после следующей загрузки уровня.
-- Вид меню повторяет настройки XXL. Внизу подсказаны кнопки консоли A и B. Шрифт и зелёные значки порт читает из `00GLOC.KWN` игрока, в репозитории их нет. Если издание не русское, пишет системным шрифтом.
-- `mem=61..100` в `mod.txt` кампании включает бережливый режим: игре отдаётся столько мегабайт вместо 60, а текстуры лежат в этой же памяти. Текстуры с уменьшенными копиями сжимаются в ETC1/ETC1A4, остальные хранятся в 16 битах. Запасник RenderWare – 2 МБ вместо 8. Без `mem` ничего не меняется. Нужен только Cesar's Challenge; уровни для него облегчает `tools/mods_slim.py` (вызывается из `tools/mods_pack.py`, результат в `build/modkit/mod-3ds`).
-- Моды могут выйти за жёсткие пределы движка. Пример: список тел, которые расталкивают друг друга (`f_004600a0`), рассчитан на 50 и границу не проверяет. Порт лишних в список не берёт, но их смещение обнуляет: без этого у врага остаётся мусор, и игра зависает на расчёте анимации.
-- Толпа в бережливом режиме (`fast.c`): на экране остаётся около 24 ближних фигур. Дальний враг ходит раз в 3–24 кадра (чем больше врагов, тем реже), зато за пропущенное время сразу, но не больше четверти секунды. Поза невидимого вдали считается раз в 16 кадров. Рядом с камерой всё идёт каждый кадр; если рядом больше 24 врагов, круг сужается. Только что появившегося врага пропускать нельзя: у него ещё нет анимации, и игра падает. Таблица «уже видел» должна быть намного больше числа врагов: на участке 3 Cesar's Challenge их около 1175, и в таблице на 2048 мест две трети каждый кадр казались новыми (2 к/с, после исправления 6–7,7 в Azahar).
-- Ошибка самой игры (`471160`): когда запас частиц кончается, список замыкается на себя, и игра виснет в `470a70`. Замена в `fast.c` в этом случае частицу не переносит; работает во всех режимах.
-- Моды, которые меняют код игры (смена героя, камера правым стиком), сюда ещё не подключены.
+Tapping the bottom screen pauses the game (timers stopped, audio muted) and opens the "Mods & screen" menu. Everything is disabled until toggled on by the player.
 
 ```
-XXL_TEST=mods bash common/win32/run.sh 10 0              # 25 проверок подмены файлов
-python -X utf8 common/win32/emu.py build/xxl 14 0 mods   # то же, меню и пауза; снимки в build/xxl/n3ds/ui_*.png
-python -X utf8 common/win32/emu.py build/xxl 14 0 play   # запуск как у игрока, со снимком последнего экрана
+/3ds/xxl/mods/NAME/mod.txt       name=Title, about=One line, group=Voices (mutually exclusive), mem=96 (low-memory mode)
+/3ds/xxl/mods/NAME/files/...     replacement files mirroring the game directory structure
+/3ds/xxl/mods/on.txt             list of active mods written by the menu
 ```
 
-## Звук
-
-- Смеситель общий для ПК и 3DS: 32728 Гц, стерео, куски по 10 мс. На 3DS звук выводится через ndsp.
-- Музыку и реплики распаковывает сама игра, среда получает готовые волны.
-- Место записи (`GetCurrentPosition`) равно месту звучания: дальше него ничего ещё не смешано. Раньше сообщали на 15 мс вперёд, игра затирала звучащий хвост, и музыка щёлкала («старое радио»): 132 щелчка за 29 секунд меню, после исправления 0.
-- Игра не успела подать половину буфера – голос затихает и ждёт у границы, старое не повторяет. В журнале «музыка ждала данных: N раз».
-- Русские голоса включает строка языка в самой игре: «рус. голос» (стоит по умолчанию) или «англ. голос». Подписи подменяются в памяти (`langs` в `cheats.c`), выбор файла – `mods_find`.
-- На консоли нужен файл `sdmc:/3ds/dspfirm.cdc`: меню Rosalina, пункт Dump DSP firmware. В репозиторий его не кладём. Без него игра идёт без звука.
-- Azahar этот файл не исполняет, `emu.py` ставит ему пустую заглушку. С `NODSP=1` проверяется работа без файла.
-- Конус направленности источников не учтён, если встретится, будет строка в журнале.
+- Original game files are never modified: file lookups check saves first, then active mods, then base assets. Changes apply on the next level load.
+- Menu styling matches XXL's own settings UI with A/B hints at the bottom. Font and green icons are read from the player's `00GLOC.KWN` (not included in the repo); non-Russian editions fall back to the system font.
+- `mem=61..100` in a campaign's `mod.txt` enables low-memory mode: allocates that many MB instead of 60 and keeps textures inside the same pool, compressing mipmapped textures to ETC1/ETC1A4 and others to 16-bit, with RenderWare arena shrunk from 8 MB to 2 MB. Only needed for Cesar's Challenge; levels are pre-simplified by `tools/mods_slim.py` (invoked via `tools/mods_pack.py`, output in `build/modkit/mod-3ds`).
+- Mods can exceed hard-coded engine limits. Example: the entity push-apart list (`f_004600a0`) holds 50 entries without bounds checking. The port skips excess entries while zeroing their displacement to prevent garbage values from hanging animation math.
+- Crowd throttling in low-memory mode (`fast.c`): ~24 nearest figures stay active on screen. Distant enemies step once every 3–24 frames (scaled by count), integrating missed dt up to 0.25 s; off-screen distant poses update every 16 frames. Near-camera entities update every frame; if >24 are nearby, the radius shrinks. Newly spawned enemies are never skipped (uninitialized animation crashes the game). The "seen" hash table must be much larger than enemy count: Cesar's Challenge sector 3 has ~1,175 enemies, so a 2,048-slot table misclassified two-thirds every frame (2 fps → 6–7.7 fps in Azahar after fix).
+- Original engine bug (`471160`): when the particle pool runs out, the linked list forms a self-cycle and hangs in `470a70`. Replaced in `fast.c` across all modes.
+- Code-patching mods (character swap, right-stick camera) are not integrated yet.
 
 ```
-python tools/rws.py ФАЙЛ.RWS build/xxl/music.raw 12 32728            # музыка игры для проверки
+XXL_TEST=mods bash common/win32/run.sh 10 0              # 25 file-override tests
+python -X utf8 common/win32/emu.py build/xxl 14 0 mods   # same + menu/pause; shots in build/xxl/n3ds/ui_*.png
+python -X utf8 common/win32/emu.py build/xxl 14 0 play   # normal player launch + final screenshot
+```
+
+## Audio
+
+- Shared software mixer for PC and 3DS: 32,728 Hz stereo, 10 ms slices, output on 3DS via `ndsp`.
+- The game decodes music and dialogue itself; the runtime receives PCM samples.
+- `GetCurrentPosition` reports the write cursor equal to the play cursor (nothing mixed ahead of it). Reporting 15 ms ahead let the game overwrite playing audio, causing clicks (132 clicks in 29 s of menu → 0 after fix).
+- If the game fails to supply the next half-buffer in time, the voice goes silent and waits at the boundary instead of replaying stale audio.
+- Russian voiceover is toggled via the in-game language row (defaulting to Russian voice vs English voice; labels patched in memory via `langs` in `cheats.c`, file routing via `mods_find`).
+- Real hardware requires `sdmc:/3ds/dspfirm.cdc` (Rosalina menu → Dump DSP firmware; not included in the repo). Without it, the game runs muted.
+- Azahar does not execute `dspfirm.cdc`; `emu.py` supplies an empty dummy. `NODSP=1` tests running without it.
+- 3D audio cones are unimplemented and logged if encountered.
+
+```
+python tools/rws.py FILE.RWS build/xxl/music.raw 12 32728            # extract game music for testing
 cp build/xxl/music.raw build/azahar/user/sdmc/3ds/xxl/
-python -X utf8 common/win32/emu.py build/xxl 25 0 sound              # 47 проверок в эмуляторе
-XXL_TEST=1 bash common/win32/run.sh 20 0                             # то же на ПК, music.raw лежит в gamedata/asterix-xxl
+python -X utf8 common/win32/emu.py build/xxl 25 0 sound              # 47 emulator checks
+XXL_TEST=1 bash common/win32/run.sh 20 0                             # same on PC (music.raw in gamedata/asterix-xxl)
 ```
 
-`tools/rws.py` также переводит музыку игры в WAV. Проверки идут беззвучно (`tools/quiet.py`), сверяются сами отсчёты.
+`tools/rws.py` also converts game music to WAV. Tests run silently (`tools/quiet.py`), comparing raw PCM samples.
 
-| Файл | Что внутри |
+| File | Contents |
 |---|---|
-| `gen.py` | имена и число аргументов функций Windows и методов COM из заголовков mingw |
-| `rt.c`, `mem.c` | загрузка файла игры, вызовы по адресам, потоки, куча |
-| `kernel.c`, `user.c` | файлы, время, потоки, строки, окно, сообщения |
-| `d3d9.c`, `gfx.h` | Direct3D 9: объекты и состояние. Рисует отдельный файл `gfx_*.c` |
-| `gfx_pica.c`, `gfx_pica.v.pica` | отрисовка New 3DS через citro3d: слои текстур, смешивание, глубина, трафарет, туман, свет по вершинам |
-| `test_d3d.c` | проверка отрисовки без запуска игры |
-| `gfx_null.c` | отрисовка-заглушка: только считает вызовы |
-| `io.c` | DirectInput 8: геймпад, клавиатура |
-| `test_pad.c` | проверка управления |
-| `mods.c`, `test_mods.c` | подмена файлов модами |
-| `plat_3ds_ui.c` | меню на нижнем экране |
-| `test_walk.c` | робот, который проходит игру (только с `-DWALK`) |
-| `snd.c`, `snd.h` | DirectSound 8 и смеситель: громкость, панорама, частота, 3D-звук, отметки в буферах |
-| `test_snd.c` | проверка звука без запуска игры |
-| `plat_3ds.c` | New 3DS: то же самое через libctru, журнал на SD |
-| `plat_pc.c` | ПК: время, потоки, журнал, разбор сбоев |
+| `gen.py` | Windows API and COM method names and arities parsed from MinGW headers |
+| `rt.c`, `mem.c` | executable loader, indirect dispatch, threads, heap |
+| `kernel.c`, `user.c` | files, time, threads, strings, window, messages |
+| `d3d9.c`, `gfx.h` | Direct3D 9 objects and state; rendering delegated to `gfx_*.c` |
+| `gfx_pica.c`, `gfx_pica.v.pica` | New 3DS citro3d renderer: texture stages, blending, depth, stencil, fog, vertex lighting |
+| `test_d3d.c` | standalone renderer test suite |
+| `gfx_null.c` | null renderer counting draw calls |
+| `io.c` | DirectInput 8: gamepad and keyboard |
+| `test_pad.c` | input test suite |
+| `mods.c`, `test_mods.c` | mod file overrides |
+| `plat_3ds_ui.c` | bottom-screen menu |
+| `test_walk.c` | automated playthrough robot (`-DWALK` only) |
+| `snd.c`, `snd.h` | DirectSound 8 and mixer: volume, pan, pitch, 3D audio, buffer notifications |
+| `test_snd.c` | standalone audio test suite |
+| `plat_3ds.c` | New 3DS platform layer on libctru, SD logging |
+| `plat_pc.c` | PC platform layer: timing, threads, logging, crash reporting |
 
-- Записи игры идут в отдельную папку сохранений, файлы оригинала не меняются.
-- Запись переживает обрыв (`save.c`): игра пишет в `ФАЙЛ.tmp`, после закрытия прежний файл становится `ФАЙЛ.bak`, новый встаёт на его место. При запуске `save_fix` доделывает прерванное. Чтобы начать с нуля, удалять всю папку `save`: один удалённый файл вернётся из копии. Проверка: `emu.py ПАПКА 40 0 mods`.
-- Сон и меню HOME останавливают часы игры: вместо `aptMainLoop` везде звать `plat_alive`. Проверка: `CC_EXTRA=-DAUTO_NAP=9000`.
-- Неизвестная функция Windows один раз пишет в журнал «НЕТ ОБРАБОТЧИКА» и возвращает 0.
-- Драйверы и защиту диска среда не изображает: на запрос устройства отвечает «нет».
+- Game writes go to a dedicated save directory; original files are never modified.
+- Crash-safe saves (`save.c`): writes go to `FILE.tmp`; on close, the previous file becomes `FILE.bak` and the new file replaces it. `save_fix` completes interrupted saves on boot. To reset progress, delete the entire `save` folder (a single deleted file is restored from backup). Tested by `emu.py DIR 40 0 mods`.
+- Sleep mode and HOME Menu pause game timers: use `plat_alive` everywhere instead of `aptMainLoop`. Tested by `CC_EXTRA=-DAUTO_NAP=9000`.
+- Unimplemented Windows APIs log once and return 0.
+- Device drivers and disc DRM are not emulated: device queries return failure.

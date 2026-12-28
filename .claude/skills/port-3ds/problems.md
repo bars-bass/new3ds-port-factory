@@ -1,129 +1,129 @@
-# Проблемы прошлого порта и что с ними делать
+# Problems of the previous port and what to do about them
 
-Собрано по порту Asterix & Obelix XXL, 24–26.12.2026. Перед новым портом прочитать целиком, при сбое искать по признаку. Новую проблему дописывать сюда сразу, как нашлась причина.
+Collected from the port of Asterix & Obelix XXL, 24–26.12.2026. Read it all before a new port; on a failure, search by symptom. Add a new problem here as soon as its cause is found.
 
-«Не проверено на консоли» значит: в эмуляторе работает, человек на устройстве ещё не подтвердил.
+"Not checked on the console" means: it works in the emulator, a human has not confirmed it on the device yet.
 
-## Сделать до первого запуска на консоли
+## Before the first run on the console
 
-1. Проверить копию игры: защита диска, язык текста, язык голосов, отзыв Защитника Windows.
-2. Прочитать документацию видеочипа и пройти по коду рисования с этим списком.
-3. Включить журнал на SD, сторож зависания и адрес сбоя на нижнем экране.
-4. Настроить доставку правок подменой Luma. Полную CIA человек ставит один раз.
-5. Сохранять `xxl.elf` рядом с каждой отданной сборкой.
-6. Сделать раскладку кнопок как на Nintendo и подпись, что нажимать, на каждом окне порта.
-7. Показывать экран загрузки. Чёрный экран человек принимает за зависание.
-8. Проверить выход через HOME.
-9. Прогнать робота по всем уровням одним запуском, затем по каждому моду.
-10. Попросить человека запустить первый же кадр на консоли, не дожидаясь готовой игры.
+1. Check the copy of the game: disc protection, text language, voice language, what Windows Defender says.
+2. Read the GPU documentation and go through the drawing code with this list.
+3. Turn on the log on the SD card, the freeze watchdog and the crash address on the bottom screen.
+4. Set up delivery of changes through a Luma override. The human installs the full CIA once.
+5. Keep `xxl.elf` next to every build you hand over.
+6. Lay the buttons out as on Nintendo and label what to press in every window of the port.
+7. Show a loading screen. People take a black screen for a freeze.
+8. Check exiting through HOME.
+9. Send the robot through all levels in one run, then through each mod.
+10. Ask the human to run the very first frame on the console without waiting for a finished game.
 
-## Копия игры и защита
+## Copy of the game and protection
 
-| Признак | Причина | Что делать |
+| Symptom | Cause | What to do |
 |---|---|---|
-| Игра закрывается после меню: «An installation Error occured» | защита диска ждёт свой драйвер | защиту не обходить, искать издание без неё; остальные части порта делать дальше |
-| Числа в заголовках уровней бессмысленны | их исказила защита | не подгонять, брать другую копию |
-| Защитник Windows ругается на файл игры | файл изменён кем-то до нас | эту копию не читать и не запускать |
-| Папки пяти языков одинаковы | издание одноязычное | сверить MD5, лишние строки языка в меню пометить |
-| Текст русский, голоса английские | так издано | распознать несколько реплик до обещаний об озвучке |
+| The game closes after the menu: "An installation Error occured" | the disc protection waits for its driver | do not bypass the protection, look for an edition without it; carry on with the other parts of the port |
+| Numbers in the level headers make no sense | the protection distorted them | do not adjust them, take another copy |
+| Windows Defender complains about the game file | someone changed the file before us | do not read or run this copy |
+| Folders of five languages are identical | the edition has one language | compare MD5, mark the extra language entries in the menu |
+| Russian text, English voices | it was released that way | recognise a few lines before promising anything about voices |
 
-## Видеочип
+## GPU
 
-| Признак | Причина | Что делать |
+| Symptom | Cause | What to do |
 |---|---|---|
-| Консоль встаёт при подгрузке участка, эмулятор – нет | память моделей отдана, пока чип рисует из неё прошлый кадр | освобождать после конца кадра; журнал показывает, сколько ждало. Не проверено на консоли |
-| В эмуляторе идёт, на консоли чёрный экран на первом кадре | выход шейдера записан не целиком или дважды | писать все `xyzw` ровно один раз |
-| Консоль встаёт на первом сложном вызове | части вершины не дают в сумме её шаг | закрыть лишние байты пропусками |
-| Консоль встаёт в случайном месте | в команды попали не-числа | проверять числа перед отправкой |
-| Картинка на модели стоит на месте или съезжает, без ошибок | `picasso` раскрывает неполный набор букв по-своему: запись `r2.zw` из `k.yx` читает `yxxx`, и сдвиг умножается на 0 | в `picasso` при записи в `zw` писать все четыре буквы, например `k.yyyx`; проверять на бегущей картинке |
-| Падение при смене шейдера | удалён шейдер, который citro3d считает текущим | перед удалением подключить другой |
-| Чтение по адресу 0 при отключении картинки | `C3D_TexBind(n, 0)` | пустую картинку не передавать |
-| 3D-картинка рассыпается | после смены цели сбилось окно глаза | ставить окно заново после каждой `C3D_FrameDrawOn` |
-| 3D слишком глубокое, вблизи двоится | постоянное расстояние до плоскости экрана | подбирать его по глубине кадра, сдвиг дали – около 3 точек |
-| Чёрные полосы по бокам | игра рисует 4:3 | расширить обзор камеры в самой игре, а не растягивать картинку; надписи оставить в середине, меню и заставки – на всю ширину ([screen-controls.md](screen-controls.md)) |
-| Пропадают куски картинки в тяжёлой сцене | кончилось место под точки кадра | добавочные куски памяти |
-| Программа останавливается в огромной толпе | полон список команд | следить за остатком и не рисовать лишнее |
-| Не помещаются текстуры | памяти для видеочипа меньше, чем обычной | обычной куче дать минимум, остальное отдать linear; после отправки точки в памяти игры не держать |
-| Картинка вверх ногами, а проверка не видит | проверяли одним цветом | брать картинку с четырьмя разными углами |
-| Рывки там, где появляются новые эффекты | осталась включена отладочная проба | выключать сразу после поиска |
-| Кадр опаздывает, а процессор свободен | `C3D_FRAME_SYNCDRAW` ждёт следующего обновления | опоздавший кадр не ждать |
+| The console stops while loading a section, the emulator does not | model memory was freed while the GPU was still drawing the previous frame from it | free it after the end of the frame; the log shows how much was waiting. Not checked on the console |
+| Runs in the emulator, black screen on the first frame on the console | a shader output is written partly or twice | write all of `xyzw` exactly once |
+| The console stops at the first complex draw call | the vertex attributes do not add up to its stride | cover the extra bytes with padding |
+| The console stops at random places | NaNs got into the commands | check numbers before submitting |
+| The texture on a model stands still or slides, without errors | `picasso` expands an incomplete set of letters in its own way: writing `r2.zw` from `k.yx` reads `yxxx`, so the shift is multiplied by 0 | when writing to `zw` in `picasso`, give all four letters, for example `k.yyyx`; check on a scrolling texture |
+| Crash when switching shaders | a shader that citro3d considers current was deleted | bind another one before deleting |
+| Read at address 0 when unbinding a texture | `C3D_TexBind(n, 0)` | do not pass an empty texture |
+| The 3D picture falls apart | the eye viewport was lost after changing the target | set the viewport again after every `C3D_FrameDrawOn` |
+| 3D is too deep, near objects are doubled | a fixed distance to the screen plane | choose it from the depth of the frame; the far shift is about 3 pixels |
+| Black bars at the sides | the game draws 4:3 | widen the camera view in the game itself instead of stretching the picture; keep the overlay in the middle, menus and title screens at full width ([screen-controls.md](screen-controls.md)) |
+| Parts of the picture disappear in a heavy scene | the space for the frame's vertices ran out | additional chunks of memory |
+| The program stops in a huge crowd | the command list is full | watch what is left and do not draw the excess |
+| Textures do not fit | there is less GPU memory than normal memory | give the normal heap the minimum and linear the rest; do not keep vertices in game memory after submitting them |
+| The picture is upside down and the check does not see it | it was tested with a single colour | use a picture with four different corners |
+| Stutter where new effects appear | a debugging probe was left on | turn it off right after the search |
+| The frame is late although the CPU is free | `C3D_FRAME_SYNCDRAW` waits for the next refresh | do not wait when the frame is already late |
 
-## Кнопки и камера
+## Buttons and camera
 
-Подробно и с порядком проверки: [screen-controls.md](screen-controls.md).
+In detail and with the order of checks: [screen-controls.md](screen-controls.md).
 
-| Признак | Причина | Что делать |
+| Symptom | Cause | What to do |
 |---|---|---|
-| Камера вторым джойстиком едет наоборот | игра для геймпада ПК крутит камеру, а не взгляд | `cam_flip()`: знак для каждой оси и каждого вида камеры отдельно |
-| После правки сломался вид из глаз | знак поменяли на всю игру | узнавать нынешнюю камеру и менять знак только ей |
-| Игра просит нажать ENTER, ✕ или кнопку 4 | подсказки от другого устройства в тексте, буквах или видео | проверить все четыре места из `screen-controls.md` |
-| В проверке кнопки на уровне молчат | прыгнули мимо заставки, джойстик не выбран | сначала нажать кнопку на заставке (`-DGOTO_AT=44`) |
+| The second stick moves the camera the wrong way | with a PC gamepad the game turns the camera, not the view | `cam_flip()`: a separate sign for each axis and each camera view |
+| First-person view broke after the fix | the sign was changed for the whole game | recognise the current camera and change the sign only for it |
+| The game asks to press ENTER, ✕ or button 4 | hints from another device in text, letters or video | check all four places from `screen-controls.md` |
+| Buttons are silent in a level during a test | the title screen was skipped and no gamepad was chosen | press a button on the title screen first (`-DGOTO_AT=44`) |
 
-## Память, потоки, зависания
+## Memory, threads, freezes
 
-| Признак | Причина | Что делать |
+| Symptom | Cause | What to do |
 |---|---|---|
-| В `.3dsx` не хватает памяти | такой программе дают 96 МБ, а CIA – 124 МБ | память мерить на установленном CIA; мало и там – бережливый режим (`LEAN`) |
-| Загрузка уровня висит навсегда | фоновое чтение завершилось сразу и позвало игру внутри замка | отвечать «ещё читаю», завершать позже |
-| Падение в первом кадре уровня, флаг процессора потерян | число из данных принято за адрес функции, настоящая разрезана | переводить через `build2.py`, одиночным числам не верить |
-| Зависание через сотни подгрузок | не возвращались стек и номер потока | освобождать при завершении; проверять длинным прогоном |
-| Консоль падает, а эмулятор молчит | игра читает по пустому адресу | искать `unmapped` в журнале эмулятора; держать страницу нулей на месте адреса 0 |
-| Звук «ту-ту-ту», ролик застыл, кадр живой | поток музыки ниже главного по рангу и не получает времени | поднять ранг, «уступить» делать настоящим сном |
-| Зависание в толпе, адрес внутри обхода списка | список замкнулся на себя: кончились места в запасе | не переносить запись, если запас пуст |
-| Зависание на расчёте анимации | мусор в поле, которое не заполнили | обнулять всё, что заполняла пропущенная функция |
-| Падение на первом кадре нового врага | пропустили его первый расчёт | новые объекты считать всегда |
-| Функция вызывается, а подмена не действует | вызов и функция в одном объектном файле | подмена через `NAT`, а не `--wrap` |
+| Not enough memory in a `.3dsx` | such a program gets 96 MB, a CIA gets 124 MB | measure memory on an installed CIA; if that is short too, use the lean mode (`LEAN`) |
+| Loading a level hangs forever | a background read finished at once and called the game inside a lock | answer "still reading" and finish later |
+| Crash in the first frame of a level, a CPU flag is lost | a number from data was taken for a function address, so a real function was cut in two | translate through `build2.py`, do not trust lone numbers |
+| Freeze after hundreds of loads | the stack and ID of threads were not returned | free them on exit; check with a long run |
+| The console crashes and the emulator is silent | the game reads an empty address | search for `unmapped` in the emulator log; keep a page of zeros at address 0 |
+| Stuttering sound, frozen film, live frame | the music thread has a lower priority than the main one and gets no time | raise its priority, make "yield" a real sleep |
+| Freeze in a crowd, the address is inside a list walk | the list closed on itself: the pool ran out of slots | do not move an entry if the pool is empty |
+| Freeze in animation code | garbage in a field that was never filled | zero everything the skipped function used to fill |
+| Crash on the first frame of a new enemy | its first update was skipped | always update new objects |
+| The function is called but the replacement has no effect | the call and the function are in one object file | replace through `NAT`, not `--wrap` |
 
-## Звук
+## Sound
 
-| Признак | Причина | Что делать |
+| Symptom | Cause | What to do |
 |---|---|---|
-| Шорох, «старое радио» | игра затирает звучащую часть буфера: порт сообщал место записи с запасом | место записи равно месту звучания |
-| Повтор одного куска | игра не успела подать данные | затихать и ждать, старое не повторять |
-| Звука нет совсем | на консоли нет `dspfirm.cdc` | сказать человеку: Rosalina, Dump DSP firmware |
-| Русские голоса не включаются | выбор языка в игре не связан с модом | связать со строкой языка самой игры |
+| Rustling, "old radio" | the game overwrites the part of the buffer being played: the port reported the write position with a margin | the write position equals the play position |
+| One piece repeats | the game did not supply data in time | fade out and wait, do not repeat old data |
+| No sound at all | the console has no `dspfirm.cdc` | tell the human: Rosalina, Dump DSP firmware |
+| Russian voices do not turn on | the language choice in the game is not linked to the mod | link it to the game's own language entry |
 
-## Консоль, установка, выход
+## Console, installation, exit
 
-| Признак | Причина | Что делать |
+| Symptom | Cause | What to do |
 |---|---|---|
-| Обновление отдельной CIA ставится, но не запускается | причина не выяснена, верный номер в правах не помог | отдавать подменой Luma |
-| В журнале нет последних строк | запись не дошла до карты | `fsync` раз в секунду |
-| Новая игра затирает сохранения старой | общий номер и папка | свой номер, имя и папка в `games.py` до первой сборки |
-| Правка будто не применилась | в журнале нет даты сборки | первой строкой писать «программа от ДАТА» |
-| Окно закрытия в HOME висит | нет `aptExit` и `__system_retAddr` | порядок выхода – в [recompile.md](recompile.md); на консоли не проверено |
-| Человек не знает, что нажать | окно порта без подсказки | подписать кнопки и сделать выбор по умолчанию |
-| «Почему X – подтвердить?» | раскладка оригинала | в меню A и B, на уровне B – прыжок, A – удар |
-| На новой игре кнопки в меню и на уровне одинаковые | адреса «открыто ли меню» взяты от прошлой игры | найти поле заново: сборка ПК с `-DKAL_PROBE`, пауза по сценарию, смотреть, что сменилось ровно в эту секунду; кнопку «назад» проверить нажатием, у «Олимпийских» она 2, а не 3 |
-| Адрес консоли по FTP не отвечает | он меняется | спросить новый; журнал стирается при каждом запуске, читать до следующего |
+| An update as a separate CIA installs but does not start | cause not found, the right ID in the access rights did not help | deliver it as a Luma override |
+| The last lines are missing from the log | the write did not reach the card | `fsync` once a second |
+| A new game overwrites the saves of an old one | shared ID and folder | its own ID, name and folder in `games.py` before the first build |
+| A change seems not to have been applied | the log has no build date | write the program's build date as the first line |
+| The close dialog in HOME hangs | no `aptExit` and `__system_retAddr` | the exit order is in [recompile.md](recompile.md); not checked on the console |
+| The human does not know what to press | a port window without a hint | label the buttons and set a default choice |
+| "Why is X confirm?" | the original layout | A and B in menus, in a level B is jump and A is attack |
+| In a new game the buttons are the same in menus and levels | the "is a menu open" addresses come from the previous game | find the field again: a PC build with `-DKAL_PROBE`, a scripted pause, see what changed in exactly that second; check the "back" button by pressing it, in Olympic Games it is 2, not 3 |
+| The console does not answer at its FTP address | the address changes | ask for the new one; the log is erased on every start, read it before the next one |
 
-## Моды
+## Mods
 
-| Признак | Причина | Что делать |
+| Symptom | Cause | What to do |
 |---|---|---|
-| Мод не грузится | свой формат файлов редактора или другое расширение | сначала разобрать заголовок, потом чинить загрузку |
-| Реплики мода не на том языке | файлы мода перекрывают озвучку | при сборке убирать чужие папки речи |
-| Уровень не помещается в память | мод сделан под ПК | облегчить модели и текстуры, полную копию оставить |
-| Очень медленно в толпе | сотни врагов на виду | считать дальних реже, скрытых не рисовать; сначала посчитать, сколько их на самом деле |
-| Ограничение толпы почти не помогает | таблица «уже видел» мала, адреса сталкиваются, враги каждый кадр «новые» | вывести в журнал причины пропуска правила; таблицу брать в 4–8 раз больше числа записей |
-| Быстрая замена функции ничего не дала, строк сверки нет | игра выбирает другую функцию через указатель | найти, что записано в указатель, и заменять её |
-| Точная замена без прибавки скорости | место было не главным | замерить и убрать, лишний код не копить |
-| Сохранения разных модов мешают друг другу | общая папка | своя папка на каждую кампанию |
+| A mod does not load | the editor's own file format or another extension | work out the header first, then fix the loading |
+| Lines of the mod are in the wrong language | the mod's files override the voices | remove other speech folders when building |
+| A level does not fit in memory | the mod was made for PC | lighten models and textures, keep the full copy |
+| Very slow in a crowd | hundreds of enemies in view | update distant ones less often, do not draw hidden ones; first count how many there really are |
+| Limiting the crowd hardly helps | the "already seen" table is small, addresses collide, enemies are "new" every frame | log the reasons for skipping the rule; make the table 4–8 times larger than the number of entries |
+| A fast replacement of a function gave nothing, there are no comparison lines | the game picks another function through a pointer | find what is stored in the pointer and replace that one |
+| An exact replacement without a gain in speed | it was not the main cost | measure and remove it, do not collect extra code |
+| Saves of different mods disturb each other | a shared folder | a folder of its own for each campaign |
 
-## Работа на этом компьютере
+## Working on this computer
 
-| Признак | Причина | Что делать |
+| Symptom | Cause | What to do |
 |---|---|---|
-| Файлы оказались в `C:\c\…` | `MSYS_NO_PATHCONV=1` перед скриптом | не ставить эту переменную перед скриптами с путями `/c/…` |
-| PowerShell внутри Bash теряет условия | кавычки съедает оболочка | звать PowerShell отдельным инструментом |
-| Испортились переносы строк или буквы | правка без кодировки | открывать с `encoding='utf-8', newline=''` |
-| `build/xxl-new` меняет `build/xxl` | жёсткая ссылка на `winapi.c` | разорвать её перед `gen.py` |
-| Эмулятор мешает фильму | окно и звук | только `emu.py` и `emutest.py` |
-| Журнал обрывается без `done`, хотя сбоя нет | рядом шли другие прогоны, и запускатель закрыл эмулятор раньше | повторить этот прогон один; чисто – дело в нагрузке |
-| Одна правка сломала другую | в папке работают двое | чужие правки не убирать, перед записью смотреть `git diff` |
+| Files ended up in `C:\c\…` | `MSYS_NO_PATHCONV=1` before a script | do not set this variable before scripts with `/c/…` paths |
+| PowerShell inside Bash loses conditions | the shell eats the quotes | call PowerShell as a separate tool |
+| Line endings or letters got damaged | an edit without an encoding | open with `encoding='utf-8', newline=''` |
+| `build/xxl-new` changes `build/xxl` | a hard link to `winapi.c` | break it before `gen.py` |
+| The emulator disturbs someone watching a film | its window and sound | only `emu.py` and `emutest.py` |
+| The log ends without `done` although there was no failure | other runs were going at the same time and the launcher closed the emulator early | repeat this run alone; if it is clean, the load was to blame |
+| One change broke another | two people work in the folder | do not remove other people's changes, look at `git diff` before writing |
 
-## Чего мы ещё не знаем
+## What we do not know yet
 
-- Скорость на настоящей консоли по уровням и в толпе.
-- Почему отдельная CIA с обновлением не запускается.
-- Помогло ли исправление выхода через HOME.
+- Speed on a real console, by level and in a crowd.
+- Why a separate CIA with an update does not start.
+- Whether the fix for exiting through HOME helped.

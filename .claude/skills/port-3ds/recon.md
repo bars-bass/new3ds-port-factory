@@ -1,37 +1,37 @@
-# Разведка перед портом
+# Research before a port
 
-Перед оценкой прочитать [список прошлых проблем](problems.md): копия игры, видеочип, память, звук, установка. Каждую строку, которая касается новой игры, внести в риски.
+Before estimating, read the [list of past problems](problems.md): copy of the game, GPU, memory, sound, installation. Put every row that concerns the new game into the risks.
 
-1. **Копия игры.** Найти её на диске до любого кода. Без файлов порт не начинается. Искать по всем папкам, а не только по названию: важны имена исполняемого файла и данных.
-2. **Требования оригинала.** PCGamingWiki: память, процессор, движок, языки, защита, издания. На New 3DS игре доступно 124 МБ (178 МБ нестабильно). Колонки «озвучка» и «субтитры» смотреть глазами: в тексте страницы значки пропадают.
-   Моды считать отдельно: крупный мод может просить вдвое больше памяти, чем сама игра.
-3. **Что уже разобрано.** GitHub: декомпиляции, редакторы уровней и **моды**. Крупный мод часто содержит карту функций игры. Проверять `docs/`, `ghidra_scripts/`, лицензию.
-4. **Порядок путей**, от лучшего:
-   1. готовая среда (GameMaker, LÖVE, Java, ScummVM);
-   2. готовая декомпиляция или открытый движок;
-   3. перевод машинного кода при сборке, графика через родной слой;
-   4. новый движок на данных игры. Только если пользователь согласен, что игра будет отличаться.
-5. **Спросить, что значит «порт».** Обычно это оригинал без изменений. Своих уровней, врагов и правил не добавлять.
-6. **Другие игры серии.** Проверить, тот же ли движок и есть ли издание для ПК под x86. Программа с PS2 не переводится (там другой процессор), но уровни, картинки и звук с диска PS2 годятся, если есть ПК-программа этой игры, хотя бы демо: [ps2.md](ps2.md).
-7. Записать вывод в `ports/<игра>/README.md`: путь, этапы, риски, что не проверено.
+1. **Copy of the game.** Find it on the disk before writing any code. A port does not start without the files. Search all folders, not only by title: the names of the executable and the data matter.
+2. **Requirements of the original.** PCGamingWiki: memory, CPU, engine, languages, protection, editions. On a New 3DS a game gets 124 MB (178 MB is unstable). Look at the "audio" and "subtitles" columns with your own eyes: the icons disappear from the page text.
+   Count mods separately: a large mod may ask for twice as much memory as the game itself.
+3. **What is already reverse engineered.** GitHub: decompilations, level editors and **mods**. A large mod often contains a map of the game's functions. Check `docs/`, `ghidra_scripts/` and the licence.
+4. **Order of routes**, best first:
+   1. a ready runtime (GameMaker, LÖVE, Java, ScummVM);
+   2. a finished decompilation or an open engine;
+   3. translating the machine code at build time, graphics through a native layer;
+   4. a new engine on the game's data. Only if the user agrees that the game will differ.
+5. **Ask what "port" means.** Usually it is the original without changes. Do not add your own levels, enemies or rules.
+6. **Other games of the series.** Check whether the engine is the same and whether there is an x86 PC edition. A PS2 program is not translated as a whole (it has another CPU), but levels, textures and sound from a PS2 disc are usable if there is a PC program of this game, even a demo: [ps2.md](ps2.md).
+7. Write the conclusion into `ports/<game>/README.md`: the route, stages, risks, what is not checked.
 
-**Программа из демо** – записать в риски её пределы времени и урезанные части (меню, боссы) сразу: см. конец [ps2.md](ps2.md).
+**A program from a demo:** put its time limits and cut parts (menu, bosses) into the risks at once: see the end of [ps2.md](ps2.md).
 
-## Сверка с документацией железа
+## Comparing with the hardware documentation
 
-**Обязательна в каждом порте.** До кода, который работает с видеочипом, звуком, памятью или запуском программы, найти документацию устройства и прочитать главы про ограничения и ошибки железа. Эмулятор многое прощает, и «работает в эмуляторе» не значит «работает на консоли».
+**Mandatory in every port.** Before writing code for the GPU, sound, memory or program start, find the device documentation and read the chapters about hardware limits and errors. The emulator forgives a lot, and "works in the emulator" does not mean "works on the console".
 
-- Видеочип 3DS: GBATEK, [3DS GPU Pitfalls](https://problemkaputt.de/gbatek-3ds-gpu-pitfalls.htm), остальные главы – в [3DS Video](https://problemkaputt.de/gbatek-3ds-video.htm). Второй источник – 3dbrew, но автоматические запросы он отклоняет.
-- Библиотеки: исходники libctru и citro3d, руководство [picasso](https://github.com/devkitPro/picasso/blob/master/Manual.md).
-- Для другого устройства сначала найти такой же справочник и записать ссылку в `docs/links.md`.
-- Каждое правило, от которого зависит код, отметить рядом с кодом: что требует железо и откуда это известно.
-- Догадку без источника называть догадкой и проверять на консоли.
-- Пределы железа считать для худшей сцены, а не для первого уровня: размер списка команд видеочипа, память точек кадра, свободная память. У каждого предела заранее решить, что делает порт, когда место кончилось: пропустить лишнее, а не упасть.
-- На консоли запускать рано: сразу, как только появился первый кадр, а не в конце порта.
+- 3DS GPU: GBATEK, [3DS GPU Pitfalls](https://problemkaputt.de/gbatek-3ds-gpu-pitfalls.htm); the other chapters are in [3DS Video](https://problemkaputt.de/gbatek-3ds-video.htm). The second source is 3dbrew, but it rejects automated requests.
+- Libraries: the sources of libctru and citro3d, the [picasso](https://github.com/devkitPro/picasso/blob/master/Manual.md) manual.
+- For another device, first find a similar reference and record the link in `docs/links.md`.
+- Mark every rule the code depends on next to the code: what the hardware requires and how it is known.
+- Call a guess without a source a guess, and check it on the console.
+- Calculate hardware limits for the worst scene, not for the first level: the size of the GPU command list, memory for the frame's vertices, free memory. For each limit decide in advance what the port does when space runs out: skip the excess, not crash.
+- Run on the console early: as soon as the first frame appears, not at the end of the port.
 
-## Проверка копии для ПК
+## Checking a PC copy
 
-- Образ с диска: `tools/iso.py`. 7-Zip может принять диск за вложенный CHM. InstallShield 6: `tools/iscab.py`, установщик не запускать.
-- Зашифрован ли код: энтропия `.text` около 6,5 и читаемый список импортов – код открыт; около 8 – упакован.
-- Подходит ли чужая карта функций к другой сборке: проверить, что адреса попадают на границы функций, и сравнить со случайными адресами.
-- Язык голосов: декодировать реплики и прогнать через офлайн-распознавание Windows (`System.Speech`, en-US). Одинаковые языковые папки видны по MD5.
+- Disc image: `tools/iso.py`. 7-Zip may take the disc for a nested CHM. InstallShield 6: `tools/iscab.py`, do not run the installer.
+- Is the code encrypted: `.text` entropy of about 6.5 and a readable import list mean open code; about 8 means packed.
+- Does someone else's function map fit another build: check that the addresses fall on function boundaries and compare with random addresses.
+- Voice language: decode some lines and pass them through the offline recognition in Windows (`System.Speech`, en-US). Identical language folders show up by MD5.

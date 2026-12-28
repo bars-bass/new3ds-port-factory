@@ -1,68 +1,68 @@
-# Все ссылки
+# All links
 
-Точные версии исходников: [tools/manifest.json](../tools/manifest.json). Разборы: [docs/research](research).
+Pinned source versions: [tools/manifest.json](../tools/manifest.json). Research notes: [docs/research](research).
 
 ## Asterix & Obelix XXL
 
-| Что | Ссылка |
+| Item | Link |
 |---|---|
-| Мод на кооператив и разбор кода игры | https://github.com/Qupci/aoxxl_coop |
-| Редактор уровней, текстов, речи | https://github.com/AdrienTD/XXL-Editor |
-| Просмотр памяти игры | https://github.com/AdrienTD/xxl-inspector |
-| Разборка ПК-версии (только описание, без лицензии) | https://github.com/comandeur/d-compilation-asterix-obelix-XXL-PC- |
-| Мод Unfair XXL, описание | https://aogames.fandom.com/wiki/Unfair_XXL |
-| Unfair XXL, видео | https://www.youtube.com/watch?v=h9LLiAeft88 |
-| Мод Cesar's Challenge, описание | https://aogames.fandom.com/wiki/Cesar's_Challenge |
-| Cesar's Challenge, видео | https://www.youtube.com/watch?v=PHW_2aT6fpQ |
-| Мод Beta Rome (2025, S.P.Q.R.), видео-релиз | https://www.youtube.com/watch?v=xOE2KkBZ3Wg |
-| Альбом «Битва вождей»: обычай поединка вождей, завязка пролога дополнения | https://en.wikipedia.org/wiki/Asterix_and_the_Big_Fight |
-| Фильм «Двенадцать подвигов Астерикса» | https://en.wikipedia.org/wiki/The_Twelve_Tasks_of_Asterix |
-| Скин Roman Turtle Red, единственный мод XXL на GameBanana | https://gamebanana.com/mods/253523 |
-| Патчи и утилиты для скоростного прохождения | https://www.speedrun.com/aoxxl/resources |
-| Редактор AsterixXXL-Advance-Studio: только для GBA, нам не подходит | https://github.com/jonathanfrakesjunior/AsterixXXL-Advance-Studio |
-| Ранние версии игры | https://tcrf.net/Prerelease:Asterix_%26_Obelix_XXL_(PlayStation_2,_Windows,_GameCube) |
-| Неиспользованное в игре (не прочитано, проверка «не робот») | https://tcrf.net/Asterix_%26_Obelix_XXL_(PlayStation_2,_Windows,_GameCube) |
-| Образец: русское издание, Галлия | https://www.youtube.com/watch?v=jY5aQfRSB2c |
-| Образец: вся игра на 100% | https://www.youtube.com/watch?v=y-oc3bJcd5Q |
+| Co-op mod and game code reverse engineering | https://github.com/Qupci/aoxxl_coop |
+| Editor for levels, text, and speech | https://github.com/AdrienTD/XXL-Editor |
+| Game memory inspector | https://github.com/AdrienTD/xxl-inspector |
+| PC version notes (description only, no licence) | https://github.com/comandeur/d-compilation-asterix-obelix-XXL-PC- |
+| Unfair XXL mod, overview | https://aogames.fandom.com/wiki/Unfair_XXL |
+| Unfair XXL, video | https://www.youtube.com/watch?v=h9LLiAeft88 |
+| Cesar's Challenge mod, overview | https://aogames.fandom.com/wiki/Cesar's_Challenge |
+| Cesar's Challenge, video | https://www.youtube.com/watch?v=PHW_2aT6fpQ |
+| Beta Rome mod (2025, S.P.Q.R.), release video | https://www.youtube.com/watch?v=xOE2KkBZ3Wg |
+| Album *Asterix and the Big Fight*: chieftain duel custom, add-on prologue premise | https://en.wikipedia.org/wiki/Asterix_and_the_Big_Fight |
+| Film *The Twelve Tasks of Asterix* | https://en.wikipedia.org/wiki/The_Twelve_Tasks_of_Asterix |
+| Roman Turtle Red skin, the only XXL mod on GameBanana | https://gamebanana.com/mods/253523 |
+| Speedrun patches and utilities | https://www.speedrun.com/aoxxl/resources |
+| AsterixXXL-Advance-Studio editor: GBA only, not applicable here | https://github.com/jonathanfrakesjunior/AsterixXXL-Advance-Studio |
+| Early game builds | https://tcrf.net/Prerelease:Asterix_%26_Obelix_XXL_(PlayStation_2,_Windows,_GameCube) |
+| Unused content (unread, blocked by anti-bot check) | https://tcrf.net/Asterix_%26_Obelix_XXL_(PlayStation_2,_Windows,_GameCube) |
+| Reference: localized edition, Gaul | https://www.youtube.com/watch?v=jY5aQfRSB2c |
+| Reference: full 100% playthrough | https://www.youtube.com/watch?v=y-oc3bJcd5Q |
 
-## Русский язык XXL
+## XXL Russian localization references
 
-| Что | Ссылка |
+| Item | Link |
 |---|---|
-| Новый перевод текста, longyder и Team RIG | https://www.playground.ru/asterix_obelix_xxl/news/dlya_kultovoj_arkady_asterix_obelix_xxl_vyshel_novyj_perevod_v_chest_20_letiya_igry-1671340 |
-| Русификаторы текста | https://www.playground.ru/asterix_obelix_xxl/file/rus |
-| Издание «Акеллы»: текст русский, голоса английские | https://psxplanet.ru/forum/showthread.php?t=34491 |
-| База переводов для PS2 | https://rgdb.info/games/playstation-2-ps2/asterix-obelix-kick-buttix |
-| Вики русского дубляжа, Александр Груздев (XXL 2, XXL 3) | https://gamerudub.fandom.com/ru/wiki/Александр_Груздев |
+| New text translation by longyder and Team RIG | https://www.playground.ru/asterix_obelix_xxl/news/dlya_kultovoj_arkady_asterix_obelix_xxl_vyshel_novyj_perevod_v_chest_20_letiya_igry-1671340 |
+| Text translation packs | https://www.playground.ru/asterix_obelix_xxl/file/rus |
+| Akella edition: Russian text, English voices | https://psxplanet.ru/forum/showthread.php?t=34491 |
+| PS2 translation database | https://rgdb.info/games/playstation-2-ps2/asterix-obelix-kick-buttix |
+| Dubbing wiki, Alexander Gruzdev (XXL 2, XXL 3) | https://gamerudub.fandom.com/ru/wiki/%D0%90%D0%BB%D0%B5%D0%BA%D1%81%D0%B0%D0%BD%D0%B4%D1%80_%D0%93%D1%80%D1%83%D0%B7%D0%B4%D0%B5%D0%B2 |
 
-## Форки и страница проекта
+## Forks and project page
 
-| Что | Ссылка |
+| Item | Link |
 |---|---|
-| pocketport-anything, Alexispher, MIT, версия `3c76ef9` | https://github.com/Alexispher/pocketport-anything |
-| наш форк | https://github.com/bars-bass/pocketport-anything |
-| PortPipeline, GeneralAtrox, MIT, версия `2055fc9` | https://github.com/GeneralAtrox/PortPipeline |
-| наш форк | https://github.com/bars-bass/PortPipeline |
-| Шрифт страницы M PLUS Rounded 1c, OFL | https://fonts.google.com/specimen/M+PLUS+Rounded+1c |
+| pocketport-anything, Alexispher, MIT, revision `3c76ef9` | https://github.com/Alexispher/pocketport-anything |
+| our fork | https://github.com/bars-bass/pocketport-anything |
+| PortPipeline, GeneralAtrox, MIT, revision `2055fc9` | https://github.com/GeneralAtrox/PortPipeline |
+| our fork | https://github.com/bars-bass/PortPipeline |
+| Page font M PLUS Rounded 1c, OFL | https://fonts.google.com/specimen/M+PLUS+Rounded+1c |
 
-## Инструменты Python (стоят в tools/_venv)
+## Python tools (installed in `tools/_venv`)
 
-| Пакет | Версия | Лицензия | SHA-256 файла для Windows |
+| Package | Version | Licence | Windows wheel SHA-256 |
 |---|---|---|---|
-| [capstone](https://pypi.org/project/capstone/) | 5.0.9 | BSD (по PyPI) | `732cedbbb56d42e723f14d7af6387f1454194a820b4b96b56d1e53f865ef85d0` |
-| [unicorn](https://pypi.org/project/unicorn/) | 2.1.4 | BSD (по PyPI) | `d7107500c64ce5c168fbff6bef9485b5db1350050036f4cea568650cf8bdbdf5` |
-| [ziglang](https://pypi.org/project/ziglang/) (компилятор C для отладки на ПК) | 0.17.1 | MIT | `69c3dfc3aff6a297ec4017aa904782c0e450eb988982d7f675d83edce27526fb` |
+| [capstone](https://pypi.org/project/capstone/) | 5.0.9 | BSD (per PyPI) | `732cedbbb56d42e723f14d7af6387f1454194a820b4b96b56d1e53f865ef85d0` |
+| [unicorn](https://pypi.org/project/unicorn/) | 2.1.4 | BSD (per PyPI) | `d7107500c64ce5c168fbff6bef9485b5db1350050036f4cea568650cf8bdbdf5` |
+| [ziglang](https://pypi.org/project/ziglang/) (C compiler for PC debugging) | 0.17.1 | MIT | `69c3dfc3aff6a297ec4017aa904782c0e450eb988982d7f675d83edce27526fb` |
 
 ```bash
 python -m venv --system-site-packages tools/_venv
 tools/_venv/Scripts/python -m pip install --no-deps -r tools/requirements.txt
 ```
 
-Формат установщика InstallShield: https://github.com/twogood/unshield
+InstallShield installer format reference: https://github.com/twogood/unshield
 
-## Из исследований
+## From research reports
 
-Буква – отчёт, где ссылка разобрана (A, B, C).
+The prefix letter indicates the report where the link is analyzed (A, B, C).
 
 ### GitHub (115)
 
@@ -99,7 +99,7 @@ tools/_venv/Scripts/python -m pip install --no-deps -r tools/requirements.txt
 - B: [P3P3DS](https://github.com/endercodezz/P3P3DS)
 - B: [DuskLight → Twilight Princess 3D](https://github.com/EstebanPdN/dusklight-3ds)
 - B: [mario-kart-64-3ds](https://github.com/EstebanPdN/mario-kart-64-3ds)
-- B: [репо](https://github.com/EstebanPdN/worms-3d-decomp)
+- B: [repo](https://github.com/EstebanPdN/worms-3d-decomp)
 - B: [worms-3ds](https://github.com/EstebanPdN/worms-3ds)
 - B: [splat](https://github.com/ethteck/splat)
 - A: [EvilNeboa/godot-3ds](https://github.com/EvilNeboa/godot-3ds)
@@ -182,43 +182,43 @@ tools/_venv/Scripts/python -m pip install --no-deps -r tools/requirements.txt
 - B: [meshoptimizer](https://github.com/zeux/meshoptimizer)
 - A: [moonlight-N3DS](https://github.com/zoeyjodon/moonlight-N3DS)
 
-### Остальное (8)
+### Other (8)
 
-- B: [блог Chris Lewis](https://blog.chrislewis.au/snowboard-kids-2-is-100-decompiled/)
+- B: [Chris Lewis blog](https://blog.chrislewis.au/snowboard-kids-2-is-100-decompiled/)
 - A: [rpy2iiids](https://brian-starfox.itch.io/renpy-to-3ds)
-- B: [источник](https://gambiconf.substack.com/p/starting-a-decompilation-project)
+- B: [source](https://gambiconf.substack.com/p/starting-a-decompilation-project)
 - B: [cwavtool](https://gamebrew.org/wiki/Cwavtool_3DS)
-- B: [тема GBAtemp](https://gbatemp.net/posts/10919700/)
+- B: [GBAtemp thread](https://gbatemp.net/posts/10919700/)
 - B: [ixbt.games](https://ixbt.games/en/news/2026/12/22/a-full-fledged-the-witcher-3-in-your-pocket-an-unofficial-android-port-has-been-released-with-mod-and-frame-generation-support.html)
-- B: [пересказ](https://news.lavx.hu/article/ai-agents-decompile-fps-game-using-500-billion-tokens-achieve-83-byte-exact-match)
+- B: [summary](https://news.lavx.hu/article/ai-agents-decompile-fps-game-using-500-billion-tokens-achieve-83-byte-exact-match)
 - B: [PlayPorted 3DS](https://playported.com/runs-on/3ds/)
 
-### Документация железа 3DS
+### 3DS hardware documentation
 
 - A: [GBATEK: 3DS GPU Pitfalls](https://problemkaputt.de/gbatek-3ds-gpu-pitfalls.htm)
 - A: [GBATEK: 3DS Video](https://problemkaputt.de/gbatek-3ds-video.htm)
-- A: [picasso: руководство по шейдерам](https://github.com/devkitPro/picasso/blob/master/Manual.md)
-- B: [isle-portable: выходы шейдера пишутся один раз](https://github.com/isledecomp/isle-portable/pull/1035)
-- A: [meshoptimizer 0.22 (MIT)](https://github.com/zeux/meshoptimizer), упрощение моделей для `tools/mods_slim.py`; лежит в `tools/_src/meshoptimizer`, `meshopt.dll` собран zig
+- A: [picasso: shader manual](https://github.com/devkitPro/picasso/blob/master/Manual.md)
+- B: [isle-portable: shader outputs must be written once](https://github.com/isledecomp/isle-portable/pull/1035)
+- A: [meshoptimizer 0.22 (MIT)](https://github.com/zeux/meshoptimizer), mesh simplification for `tools/mods_slim.py`; stored in `tools/_src/meshoptimizer`, `meshopt.dll` built with zig
 
-### Asterix XXL 2 и «Олимпийские игры»: разведка (27.12.2026)
+### Asterix XXL 2 and Olympic Games: research (27.12.2026)
 
-- A: [1С: русское издание XXL 2, «Акелла», 2008](https://dist.1c.ru/news/novinki_pc_asterix_obelix_xxl_2_missiya_las_vegum_arkada_2888/)
-- B: [PCGamingWiki: XXL 2](https://www.pcgamingwiki.com/wiki/Asterix_&_Obelix_XXL_2:_Mission:_Las_Vegum), [Olympic Games](https://www.pcgamingwiki.com/wiki/Asterix_at_the_Olympic_Games): защита по изданиям; автоматические запросы отклоняет
-- B: [демо XXL 2](https://www.gamepressure.com/download/asterix-obelix-xxl-2-mission-las-vegum-demo/z92403), [демо Olympic Games](https://www.gamepressure.com/download/asterix-at-the-olympic-games-demo/z34771): не скачивали
-- B: [требования XXL 2 из readme](https://worthplaying.com/article/2005/9/22/news/27632-asterix-obelix-xxl-2-mission-las-vegum-demo-available-now/)
+- A: [1C: Russian edition of XXL 2, Akella, 2008](https://dist.1c.ru/news/novinki_pc_asterix_obelix_xxl_2_missiya_las_vegum_arkada_2888/)
+- B: [PCGamingWiki: XXL 2](https://www.pcgamingwiki.com/wiki/Asterix_&_Obelix_XXL_2:_Mission:_Las_Vegum), [Olympic Games](https://www.pcgamingwiki.com/wiki/Asterix_at_the_Olympic_Games): DRM per edition; blocks automated requests
+- B: [XXL 2 demo](https://www.gamepressure.com/download/asterix-obelix-xxl-2-mission-las-vegum-demo/z92403), [Olympic Games demo](https://www.gamepressure.com/download/asterix-at-the-olympic-games-demo/z34771): not downloaded
+- B: [XXL 2 requirements from readme](https://worthplaying.com/article/2005/9/22/news/27632-asterix-obelix-xxl-2-mission-las-vegum-demo-available-now/)
 
-### Скилы и заметки для ИИ по портам на 3DS (27.12.2026)
+### AI skills and notes for 3DS porting (27.12.2026)
 
-Прочитаны, ничего из них не запускали и не ставили.
+Read for reference; nothing from them was executed or installed.
 
-- A: [pocketport-anything](https://github.com/Alexispher/pocketport-anything) (MIT): готовый `SKILL.md`, `AGENTS.md`, сводка по железу. На настоящей консоли, по их же словам, не проверено
-- A: [sh23ds, порт Silent Hill 2](https://github.com/ankushKun/sh23ds): `AGENTS.md`, `port/PERFORMANCE.md`, проверка в эмуляторе без окна
-- A: [P3P3DS](https://github.com/endercodezz/P3P3DS), [mw3ds](https://github.com/3ds-conspiracy/mw3ds), [OOT-64](https://github.com/LopezTutoriales/OOT-64-3DS-Port-ESP), [rt64-3ds](https://github.com/oneup03/rt64-3ds), [3D-Skills](https://github.com/oneup03/3D-Skills): правила вошли в скил `port-3ds`, полный список – в его `sources.md`
-- A: [порт GTA San Andreas](https://github.com/CheatoOfficial/gta-san-andreas-3ds-port): `AGENTS.md`, правило «буферы чипа живут до конца его работы»
-- B: [Persona 2, `3DS_OPTIMIZATIONS.md`](https://github.com/chenetulipe/Persona2-Recomp-3ds-port): список ускорений, на французском
+- A: [pocketport-anything](https://github.com/Alexispher/pocketport-anything) (MIT): `SKILL.md`, `AGENTS.md`, hardware summary. Per its own author, untested on real hardware
+- A: [sh23ds, Silent Hill 2 port](https://github.com/ankushKun/sh23ds): `AGENTS.md`, `port/PERFORMANCE.md`, headless emulator testing
+- A: [P3P3DS](https://github.com/endercodezz/P3P3DS), [mw3ds](https://github.com/3ds-conspiracy/mw3ds), [OOT-64](https://github.com/LopezTutoriales/OOT-64-3DS-Port-ESP), [rt64-3ds](https://github.com/oneup03/rt64-3ds), [3D-Skills](https://github.com/oneup03/3D-Skills): lessons incorporated into the `port-3ds` skill; full list in its `sources.md`
+- A: [GTA San Andreas port](https://github.com/CheatoOfficial/gta-san-andreas-3ds-port): `AGENTS.md`, rule "GPU buffers must stay alive until the GPU finishes"
+- B: [Persona 2, `3DS_OPTIMIZATIONS.md`](https://github.com/chenetulipe/Persona2-Recomp-3ds-port): optimization checklist (in French)
 
-### Ролики XXL 2 (27.12.2026)
+### XXL 2 videos (27.12.2026)
 
-- A: [pl_mpeg](https://github.com/phoboslab/pl_mpeg) (MIT), один файл, лежит в `common/third/pl_mpeg.h`, SHA-256 `3a8cb30c83c2a1147719c30fe0c8b93da2987aa43140077c575b39aaa75fc2c9`
-- A: [imageio-ffmpeg 0.8.2](https://pypi.org/project/imageio-ffmpeg/), внутри ffmpeg 9.0.2: читает Bink, пишет MPEG-1. Только на ноутбуке, в порт не входит
+- A: [pl_mpeg](https://github.com/phoboslab/pl_mpeg) (MIT), single-header library in `common/third/pl_mpeg.h`, SHA-256 `3a8cb30c83c2a1147719c30fe0c8b93da2987aa43140077c575b39aaa75fc2c9`
+- A: [imageio-ffmpeg 0.8.2](https://pypi.org/project/imageio-ffmpeg/), bundles ffmpeg 9.0.2: reads Bink, writes MPEG-1. Host-only build dependency, not part of the port

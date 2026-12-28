@@ -1,71 +1,71 @@
-# Железо New 3DS и скорость
+# New 3DS hardware and speed
 
-Метки: **[наше]** – проверено в этом проекте; **[чужое]** – описано в другом порте, у нас не проверено (источники в [sources.md](sources.md)). Правила про шейдеры и вершины – в [recompile.md](recompile.md), признаки сбоев – в [problems.md](problems.md).
+Labels: **[ours]** – checked in this project; **[others]** – described in someone else's port and not checked by us (sources in [sources.md](sources.md)). Rules about shaders and vertices are in [recompile.md](recompile.md), failure symptoms in [problems.md](problems.md).
 
-## Память
+## Memory
 
-- **[наше]** CIA получает 124 МБ, `.3dsx` – 96 МБ. Память мерить на установленном CIA.
-- **[наше]** Обычной куче – минимум, linear – остальное. Из linear читает видеочип.
-- **[наше]** Модель, текстуру или буфер, которые чип ещё рисует, освобождать нельзя. Складывать в список и освобождать после следующего `C3D_FrameBegin`. То же пишут авторы Silent Hill 2, GTA SA и pocketport-anything: это самая частая причина зависаний только на консоли.
-- **[чужое]** Перед отправкой кадра сбрасывать кэш процессора для точек и индексов. У Azahar кэша нет, поэтому старые точки видны только на консоли.
-- **[чужое]** Кэш с нулевым пределом молча пересчитывает всё каждый кадр. Печатать долю попаданий.
-- **[наше]** На каждый предел – правило, что пропустить. Упасть нельзя.
+- **[ours]** A CIA gets 124 MB, a `.3dsx` gets 96 MB. Measure memory on an installed CIA.
+- **[ours]** Give the normal heap the minimum and linear memory the rest. The GPU reads from linear.
+- **[ours]** Do not free a model, texture or buffer that the GPU is still drawing. Put it in a list and free it after the next `C3D_FrameBegin`. The authors of Silent Hill 2, GTA SA and pocketport-anything write the same: this is the most common cause of freezes that happen only on the console.
+- **[others]** Flush the CPU cache for vertices and indices before submitting a frame. Azahar has no cache, so stale vertices are visible only on the console.
+- **[others]** A cache with a limit of zero silently recomputes everything every frame. Print the hit rate.
+- **[ours]** Every limit needs a rule about what to skip. Crashing is not an option.
 
-## Ядра и потоки
+## Cores and threads
 
-- **[чужое]** Ядро 2 на New 3DS доступно не всегда: P3P3DS пишет, что нужен флаг `0x2000` в exheader или память вида BASE. При отказе работать на ядре 0. `APT_SetAppCpuTimeLimit` открывает ядро 1, а не 2.
-- **[чужое]** На ядро 2 выносят звук, чтение файлов или подготовку команд чипа. Перенос не всегда ускоряет: в GTA SA разбор текстур на втором ядре сделал хуже на 0,8 мс.
-- **[наше]** Поток музыки – рангом выше главного. Уступать время настоящим сном.
-- **[наше]** Возвращать стек и номер каждого завершённого потока.
-- **[чужое]** Когда игру свернули кнопкой HOME, рабочие потоки тоже остановить: иначе чтение карты мешает системе.
+- **[others]** Core 2 on the New 3DS is not always available: P3P3DS writes that it needs the flag `0x2000` in the exheader or BASE-type memory. If refused, work on core 0. `APT_SetAppCpuTimeLimit` opens core 1, not core 2.
+- **[others]** Sound, file reading or preparing GPU commands are moved to core 2. Moving does not always speed things up: in GTA SA decoding textures on a second core made it 0.8 ms worse.
+- **[ours]** The music thread has a higher priority than the main one. Yield time with a real sleep.
+- **[ours]** Return the stack and the ID of every finished thread.
+- **[others]** When the game is suspended with HOME, stop the worker threads too: otherwise reading the card disturbs the system.
 
-## Карта
+## Card
 
-- **[чужое]** Дорог сам вызов чтения, а не объём: читать кусками, держать один общий файл вместо сотен открытий.
-- **[чужое]** Начинать загрузку следующего участка, когда экран гаснет.
-- **[чужое]** После копирования по FTP перезапустить консоль: меню HOME может упасть.
+- **[others]** The read call itself is expensive, not the amount: read in chunks, keep one shared file instead of hundreds of opens.
+- **[others]** Start loading the next section when the screen fades out.
+- **[others]** Restart the console after copying over FTP: the HOME menu may crash.
 
-## Скорость
+## Speed
 
-Порядок:
+The order:
 
-1. Снять журнал с консоли. Azahar не меряет ни чип, ни настоящий процессор.
-2. Понять, что держит кадр: если `C3D_FrameBegin` долго ждёт – видеочип, если нет – процессор.
-3. Одна сцена, одно начало, замер до и после, снимки должны совпасть.
-4. Прибавки нет – убрать правку и записать в таблицу ниже.
+1. Take a log from the console. Azahar measures neither the GPU nor the real CPU.
+2. Find out what holds the frame: if `C3D_FrameBegin` waits long, it is the GPU; if not, the CPU.
+3. One scene, one starting point, measure before and after; the screenshots must match.
+4. No gain: remove the change and add it to the table below.
 
-Что обычно помогает, от большего к меньшему:
+What usually helps, from most to least:
 
-- не рисовать невидимое и дальнее, реже считать дальних врагов **[наше]**;
-- не ждать лишнего обновления экрана (`C3D_FRAME_SYNCDRAW`) **[наше]**;
-- 3D в ноль: чип рисует один глаз вместо двух **[наше]**;
-- готовить следующий кадр, пока чип рисует прошлый **[чужое]**, у нас только оценка;
-- перенести преобразование точек с процессора в шейдер, точки держать готовыми **[чужое]**;
-- запечь свет в цвета точек заранее **[чужое]**;
-- туман ближе и короче даль, когда кадры опаздывают, и плавно назад **[чужое]**;
-- мелкие предметы прятать по размеру на экране **[чужое]**.
+- do not draw what is invisible or far away, update distant enemies less often **[ours]**;
+- do not wait for an extra screen refresh (`C3D_FRAME_SYNCDRAW`) **[ours]**;
+- 3D at zero: the GPU draws one eye instead of two **[ours]**;
+- prepare the next frame while the GPU draws the previous one **[others]**, we only have an estimate;
+- move vertex transformation from the CPU to the shader and keep vertices ready **[others]**;
+- bake lighting into vertex colours in advance **[others]**;
+- bring fog closer and shorten the view distance when frames are late, then ease back **[others]**;
+- hide small objects by their size on screen **[others]**.
 
-Плавность выше частоты самой игры получают промежуточными кадрами между двумя шагами логики. Просто ускорить логику нельзя: ускорится вся игра. Объекты сопоставлять по метке из игры, при резком скачке не смешивать **[чужое]**.
+Motion smoother than the game's own rate comes from in-between frames between two logic steps. You cannot simply speed up the logic: the whole game would speed up. Match objects by a tag from the game and do not blend across a sudden jump **[others]**.
 
-### Опыты, которые не повторять
+### Experiments not to repeat
 
-| Что пробовали | Итог | Где |
+| What was tried | Result | Where |
 |---|---|---|
-| Точная замена отдельной функции, которая не была главной | прибавки нет | наше, XXL |
-| Ограничение толпы с маленькой таблицей «уже видел» | почти не помогло, адреса сталкивались | наше, XXL |
-| Чтение файлов наперёд | хуже на 0,14 мс: подряд идут только 3,5 % чтений | чужое, GTA SA |
-| Разбор текстур на втором ядре | хуже на 0,8 мс | чужое, GTA SA |
+| Exact replacement of a single function that was not the main cost | no gain | ours, XXL |
+| Limiting a crowd with a small "already seen" table | almost no help, addresses collided | ours, XXL |
+| Reading files ahead | 0.14 ms worse: only 3.5 % of reads are sequential | others, GTA SA |
+| Decoding textures on a second core | 0.8 ms worse | others, GTA SA |
 
-## Картинка и 3D
+## Picture and 3D
 
-- **[наше]** После каждой смены цели заново ставить окно глаза.
-- **[наше]** Расстояние до плоскости экрана подбирать по глубине кадра, сдвиг дали – около 3 точек.
-- **[чужое]** Сдвиг дали задавать долей ширины экрана: тогда он не зависит от угла камеры. Знак сдвига для сцены и для надписей проверять отдельно, они часто противоположны.
-- **[чужое]** Если далеко от начала координат модели дрожат, вычитать место камеры на процессоре: у чипа числа короче.
+- **[ours]** Set the eye viewport again after every change of render target.
+- **[ours]** Choose the distance to the screen plane from the depth of the frame; the shift of the far distance is about 3 pixels.
+- **[others]** Set the far shift as a fraction of the screen width: then it does not depend on the camera angle. Check the sign of the shift for the scene and for the overlay separately, they are often opposite.
+- **[others]** If models shake far from the origin, subtract the camera position on the CPU: the GPU has shorter numbers.
 
-## Код
+## Code
 
-- **[наше]** Замену функции сверять со старой на одинаковых данных. **[чужое]** Брать миллионы случайных входов, среди них не-числа, бесконечности и перекрывающиеся куски памяти.
-- **[чужое]** libctru включает округление очень малых чисел до нуля. Если результат расходится с ПК в мелочах, проверить это первым.
-- **[чужое]** Большой переведённый код: `-Os` для всего, `-O2` только для горячих файлов.
-- **[чужое]** Каждое правило переводчика один раз нарочно сломать и убедиться, что проверка это видит.
+- **[ours]** Compare a replacement function with the old one on the same data. **[others]** Use millions of random inputs, including NaNs, infinities and overlapping memory blocks.
+- **[others]** libctru turns on rounding of very small numbers to zero. If a result differs from the PC in small details, check this first.
+- **[others]** For large translated code: `-Os` for everything, `-O2` only for hot files.
+- **[others]** Break each translator rule on purpose once and make sure the check notices.

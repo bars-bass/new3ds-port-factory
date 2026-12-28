@@ -1,79 +1,79 @@
-# Робот проходит всю игру
+# The robot plays the whole game
 
-Обязательный автономный шаг. Человек не нужен: робот играет, программа сама выносит вердикт, ошибки чинит тот, кто ведёт порт. Ни одна сборка не считается готовой, пока этот шаг не пройден.
+A mandatory autonomous step. No human is needed: the robot plays, the program gives the verdict itself, and whoever leads the port fixes the errors. No build counts as finished until this step is passed.
 
-## Команды (asterix-xxl)
+## Commands (asterix-xxl)
 
 ```bash
-python tools/robot.py              # каждый уровень по 60 с, около 3 минут: после каждой правки
-python tools/robot.py --full       # каждый уровень до конца: перед выдачей
-python tools/robot.py --marathon   # вся игра одним запуском, до 90 минут: утечки
-python tools/robot.py --mod caesar-bet --full        # то же для каждого мода и дополнения
-python tools/robot.py --check build/xxl2/full-auto.txt   # вердикт по готовому журналу любой игры
+python tools/robot.py              # 60 s per level, about 3 minutes: after every change
+python tools/robot.py --full       # every level to the end: before a release
+python tools/robot.py --marathon   # the whole game in one run, up to 90 minutes: leaks
+python tools/robot.py --mod caesar-bet --full        # the same for each mod and add-on
+python tools/robot.py --check build/xxl2/full-auto.txt   # verdict on a finished log of any game
 ```
 
-Питон брать из `tools/_venv/Scripts/`. Долгие прогоны запускать в фоне. Отчёт: `build/robot/report.md`, журналы и снимки – `build/robot/L*/`.
+Take Python from `tools/_venv/Scripts/`. Start long runs in the background. The report is `build/robot/report.md`, logs and screenshots are in `build/robot/L*/`.
 
-| Вердикт | Значит | Что делать |
+| Verdict | Means | What to do |
 |---|---|---|
-| DONE | игра сама засчитала уровень | смотреть снимки и число «помощи» |
-| TIME | время вышло, сбоев нет | для быстрого прогона норма; в полном – разобраться, где робот застрял |
-| STALL | кадры или робот встали | строки сторожа в журнале, адрес через `addr2line` |
-| FAIL | сбой, остановка, пустой адрес, нет журнала | чинить до всего остального |
-| УТЕЧКА | при повторном входе памяти занято больше | искать, что не освобождается |
+| DONE | the game itself counted the level | look at the screenshots and the number of "helps" |
+| TIME | time ran out, no failures | normal for a quick run; in a full one find out where the robot got stuck |
+| STALL | frames or the robot stopped | watchdog lines in the log, the address through `addr2line` |
+| FAIL | crash, stop, empty address, no log | fix before anything else |
+| LEAK (the tool prints this word in Russian) | more memory is in use on the second entry | find what is not freed |
 
-## Порядок шага
+## Order of the step
 
-1. Собрать робота. Защиту от пустого указателя в этой сборке выключить: такие чтения должен увидеть эмулятор.
-2. Быстрый прогон всех уровней. FAIL и STALL чинить сразу и повторять только этот уровень (`--levels 4`).
-3. Полный прогон всех уровней, потом марафон одним запуском. Утечку короткий прогон не видит: в XXL зависание наступало примерно через 400 подгрузок.
-4. Вся игра по кругу дважды: память на втором входе не должна вырасти.
-5. Тяжёлую сцену держать не меньше 5 минут.
-6. То же с 3D (`D3=50`), на каждом языке, для каждого мода.
-7. Посмотреть снимки глазами. Журнал не отличает чёрный экран от картинки.
-8. Записать в README игры: дата, что пройдено, сколько раз робот помогал себе, что не проверено.
-9. Исправил ошибку – повторить весь быстрый прогон, а не один уровень.
+1. Build the robot. Turn the null-pointer guard off in this build: the emulator must see such reads.
+2. A quick run of all levels. Fix FAIL and STALL at once and repeat only that level (`--levels 4`).
+3. A full run of all levels, then the marathon in one run. A short run does not see a leak: in XXL the freeze came after about 400 loads.
+4. The whole game in a loop twice: memory on the second entry must not grow.
+5. Hold a heavy scene for at least 5 minutes.
+6. The same with 3D (`D3=50`), in every language, for every mod.
+7. Look at the screenshots yourself. The log cannot tell a black screen from a picture.
+8. Write into the game's README: the date, what was passed, how many times the robot helped itself, what was not checked.
+9. After fixing an error repeat the whole quick run, not one level.
 
-## Робот для новой игры
+## A robot for a new game
 
-Строить по ступеням, каждая уже полезна:
+Build it in steps, each one is already useful:
 
-1. **Кнопки по времени.** Меню, язык, новая игра, первый бой. Адреса игры не нужны. Готово: ключи `AUTO_*` в `plat_3ds.c` и `ports/asterix-xxl2/cia_test.sh`.
-2. **Все уровни подряд.** Вход на уровень по номеру в обход меню (в XXL – `goto.txt`). Ловит сбои загрузки, память и текстуры каждого уровня.
-3. **Все переходы.** Каждая дверь и граница участка туда и обратно.
-4. **Прохождение.** Робот читает цели из памяти игры и ведёт к ним героя. Пример – `common/win32/test_walk.c`: зоны, отряды, рычаги, ворота, ролики.
-5. **Бои честными кнопками,** без бессмертия, на главных врагах.
+1. **Timed buttons.** Menu, language, new game, first battle. No game addresses are needed. Ready: the `AUTO_*` keys in `plat_3ds.c` and `ports/asterix-xxl2/cia_test.sh`.
+2. **All levels in a row.** Entering a level by number past the menu (in XXL, `goto.txt`). Catches loading failures, memory and textures of every level.
+3. **All transitions.** Every door and section border, there and back.
+4. **Playing through.** The robot reads goals from game memory and leads the heroes to them. Example: `common/win32/test_walk.c`: zones, squads, levers, gates, films.
+5. **Battles with honest buttons,** without invincibility, against the main enemies.
 
-Правила для робота:
+Rules for the robot:
 
-- Уровень засчитывает сама игра, а не робот.
-- Когда робот вмешался (перенёс героя, вызвал событие), писать «помощь» в журнал. Это не ошибка порта, но и не пройденное место: его проверить отдельно.
-- Писать прогресс в журнал не реже раза в 30 секунд. Иначе остановку не отличить от долгой сцены.
-- Один и тот же прогон должен повторяться: те же кнопки, то же начало. Иначе скорость до и после не сравнить.
-- Исправления переносить между играми на одном движке. После находки в одной игре сразу проверить, есть ли то же место в других, и прогнать там сверку «старая функция против новой» на тысячах вызовов.
-- **Герой обязан погибнуть хотя бы раз на каждом виде уровней.** Прогон, где робот только выживает, не увидит, что игра после гибели закрывается (так было в полной XXL 2).
-- **«Помощь» должна повторять условия игры,** а не только итог. Босс, убитый не на ловушке, оставляет дверь закрытой, и это выглядит как ошибка порта. Сначала прочитать сценарий уровня: `ports/asterix-xxl2/check/scenario.py`.
-- **Дойти до конца игры:** последний ролик, экран сохранения, что после него. У программы демо именно там стоял выход.
-- Команды для боя в `seq.txt` (`-DPAD_SEQ`): `F` – вперёд, `f` – вперёд и бить, `G` – назад и бить, `H` – бить на месте.
-- Уровни проверять сразу в нескольких эмуляторах, не больше трёх.
-- Настройки эмулятора и начальные файлы вернуть как были, даже если прогон оборвался.
-- Проверить сам вердикт: подсунуть журнал со сбоем и убедиться, что он назван FAIL.
+- The game itself counts a level, not the robot.
+- When the robot intervened (moved the hero, triggered an event), write "help" into the log. This is not a port error, but not a passed place either: check it separately.
+- Write progress to the log at least every 30 seconds. Otherwise you cannot tell a stop from a long scene.
+- The same run must be repeatable: the same buttons, the same start. Otherwise speed before and after cannot be compared.
+- Carry fixes over between games on one engine. After a find in one game check at once whether the same place exists in the others, and run the comparison "old function against new" there on thousands of calls.
+- **The hero must die at least once on every kind of level.** A run in which the robot only survives will not see that the game closes after a death (this happened in the full XXL 2).
+- **"Help" must repeat the game's conditions,** not only the result. A boss killed away from the trap leaves the door closed, and that looks like a port error. Read the level script first: `ports/asterix-xxl2/check/scenario.py`.
+- **Reach the end of the game:** the last film, the save screen, what comes after it. In a demo program that is exactly where the exit was.
+- Battle commands in `seq.txt` (`-DPAD_SEQ`): `F` – forward, `f` – forward and attack, `G` – back and attack, `H` – attack on the spot.
+- Test levels in several emulators at once, at most three.
+- Put the emulator settings and starting files back as they were, even if the run was cut short.
+- Test the verdict itself: feed it a log with a crash and make sure it is called FAIL.
 
-## Чего робот не доказывает
+## What the robot does not prove
 
-- Скорость и зависания настоящего видеочипа: эмулятор их не показывает.
-- Прыжки, верёвки и загадки, если робот летит сквозь стены.
-- Трудность боёв и удобство кнопок.
-- Звук: писать его в файл и сравнивать отдельно (проверка `sound`).
+- Speed and freezes of the real GPU: the emulator does not show them.
+- Jumps, ropes and puzzles, if the robot flies through walls.
+- The difficulty of battles and how comfortable the buttons are.
+- Sound: write it to a file and compare it separately (the `sound` check).
 
-Последние 5 минут на консоли всё равно играет человек.
+A human still plays the last 5 minutes on the console.
 
-## Состояние
+## State
 
-| Игра | Ступень | Проверено |
+| Game | Step | Checked |
 |---|---|---|
-| asterix-xxl | 4 | 26.12.2026 одним запуском уровни 1–6 и финал, 73 минуты; 27.12.2026 каждый уровень отдельно (`--full`): все шесть до конца; уровню 4 нужно 27 минут, поэтому для него `--sec 2700`, помощи 3 |
-| asterix-xxl2 (демо) | 1 | 27.12.2026: меню, Лас-Вегум, бой, 55 с |
-| asterix-xxl2 (полная) | 1 | 28.12.2026: «Новая игра», уровень 1, пределы времени демо сняты и перейдены; бои на уровнях 8–11 с «помощью», после них открываются уровни 2, 4, 6 и финал; целиком не пройдена |
-| asterix-olympic (демо) | 1 | 27.12.2026: меню, храм, разговоры, 62 с |
-| asterix-olympic (полная) | 1 | 28.12.2026: «Новая игра», уровень 1, кнопки на уровне и в паузе, пределы времени сняты и перейдены; целиком не пройдена |
+| asterix-xxl | 4 | 26.12.2026 levels 1–6 and the finale in one run, 73 minutes; 27.12.2026 each level separately (`--full`): all six to the end; level 4 needs 27 minutes, so it gets `--sec 2700`, 3 helps |
+| asterix-xxl2 (demo) | 1 | 27.12.2026: menu, Las Vegum, battle, 55 s |
+| asterix-xxl2 (full) | 1 | 28.12.2026: "New game", level 1, the demo's time limits removed and passed; battles on levels 8–11 with "help", after them levels 2, 4, 6 and the finale open; not played through as a whole |
+| asterix-olympic (demo) | 1 | 27.12.2026: menu, temple, conversations, 62 s |
+| asterix-olympic (full) | 1 | 28.12.2026: "New game", level 1, buttons in the level and in pause, time limits removed and passed; not played through as a whole |

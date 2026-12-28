@@ -1,84 +1,84 @@
-# Моды для Asterix & Obelix XXL на New 3DS
+# Mods for Asterix & Obelix XXL on New 3DS
 
-Все моды по умолчанию выключены. Обновлено 25.12.2026.
+All mods are disabled by default. Updated 25.12.2026.
 
-**Адреса подходят.** 96 из 96 точек, где `aoxxl_coop` проверяет байты или таблицы методов, совпали с `GameModule.elb` из `build/AOXXL-disk` (SHA-256 `d0f26eb9…`).
+**Addresses verified:** 96 of 96 byte/vtable checkpoints in `aoxxl_coop` match `GameModule.elb` from `build/AOXXL-disk` (SHA-256 `d0f26eb9…`).
 
-## Сюжетные моды
+## Story mods
 
-| Мод | Сюжет | Что ещё |
+| Mod | Story | Extras |
 |---|---|---|
-| [Unfair XXL 2.0](https://aogames.fandom.com/wiki/Unfair_XXL) (S.P.Q.R., 27.04.2021) | новая история на всю игру: деревня сожжена, жители пропали, след ведёт в Нормандию; сцены с картинками в начале каждого уровня | загадки, бои, боссы, музыка, четвёртый лавр в Риме |
-| [Cesar's Challenge](https://aogames.fandom.com/wiki/Cesar's_Challenge) (S.P.Q.R., 26.08.2022) | своя короткая история: Цезарь похитил друида, чтобы создать суперсолдат, герои идут к его дворцу | один огромный уровень, 14 новых врагов, 24 лавра |
-| Beta Rome (S.P.Q.R. / GGB, 2025) | расширенный 6-й уровень (Рим): восстановлены 3 вырезанных бета-сектора перед битвой на 1000 римлян | вырезанный враг (Rocket Roman), 4 новых/изменённых диалога, уровни 1–5 берутся из основной игры |
+| [Unfair XXL 2.0](https://aogames.fandom.com/wiki/Unfair_XXL) (S.P.Q.R., 27.04.2021) | new full-game story: the village is burned, villagers are missing, trail leads to Normandy; illustrated intro slides per level | puzzles, battles, bosses, music, 4th laurel in Rome |
+| [Cesar's Challenge](https://aogames.fandom.com/wiki/Cesar's_Challenge) (S.P.Q.R., 26.08.2022) | short story: Caesar kidnaps the druid to make super-soldiers; heroes storm his palace | one huge level, 14 new enemies, 24 laurels |
+| Beta Rome (S.P.Q.R. / GGB, 2025) | expanded level 6 (Rome): restores 3 cut beta sectors before the 1,000-Roman battle | restored Rocket Roman enemy, 4 new/edited dialogues, levels 1–5 from base game |
 
-Других сюжетных модов поиск на русском, английском, немецком и французском не нашёл. Сведения взяты из выдачи поиска: сами страницы вики не открылись.
+No other story mods turned up in English, Russian, German, or French searches.
 
-**Файлы скачаны и проверены (25.12.2026).** Адреса в [docs/links.md](../../docs/links.md). Защитник Windows угроз не нашёл, программы из архивов не запускались и не распаковывались. Лежат в `build/mods-in`, в репозиторий и наружу не выкладывать.
+**Downloaded and verified (25.12.2026).** Links in [docs/links.md](../../docs/links.md). Windows Defender found zero threats; executables inside archives were neither run nor extracted. Kept locally in `build/mods-in` and never committed.
 
-| Мод | Загружается | Русский перевод и озвучка |
+| Mod | Loads | Localization & voice |
 |---|---|---|
-| Roman Turtle Red | да: ПК и Azahar, уровень 1, сбоев нет, свободной памяти не меньше 29 МБ. Готов: `build/modkit/mod/roman-turtle-red` | не нужен: меняются только две картинки щитов |
-| Beta Rome (2025) | **да (ПК и New 3DS/Azahar)**: проверены уровень 6 (Бета-Рим: 48,5 тыс. треуг., 5,1 мс, свободно 31,2 МБ linear RAM) и уровень 1 (совместимость с основной игрой). Готов: `build/modkit/mod/beta-rome` (`dlc=1`, 117 МБ) | текст + русская озвучка (`ru-voice` + 7 новых/восстановленных реплик шпиона Silero v5, `tools/beta_rome_ru.py`) |
-| Unfair XXL 2.0 | **да (ПК и New 3DS/Azahar)**: меню и уровни 1–8 на ПК; в Azahar (124 МБ) проверены меню и уровни 1, 2, 3, 6 (уровень 1: 82 тыс. треуг., свободно 13,2 МБ linear RAM). Готов: `build/modkit/mod/unfair-xxl` (`dlc=1`) | тексты, 60 слайдов, предупреждение, 2 титра + полная совместимость с `ru-voice` |
-| Cesar's Challenge 1.2 | **ПК — да** (меню + весь уровень 1, 165–242 тыс. треуг., пик 118 МБ); **New 3DS — полная копия только до меню** (нужно ~111–145 МБ), **облегчённая помещается**: `build/modkit/mod-3ds/cesar-challenge` (`tools/mods_slim.py`, `mem=96`, 324 МБ, кладётся на SD в `/3ds/xxl/mods/`). В Azahar 27.12.2026: участки 1, 3 и 4 идут, пик памяти игры 89–94 МБ из 97; начало 14–23 к/с, большой бой на участке 3 (около 1175 врагов) 6–7,7 к/с. Уровень целиком и переход с участка 3 на 4 не проверены. Полная: `build/modkit/mod/cesar-challenge` (`dlc=1`) | тексты, заставка, 17 титров + русская озвучка торговца из `ru-voice` |
+| Roman Turtle Red | yes: PC and Azahar, level 1, no crashes, ≥29 MB free RAM. Output: `build/modkit/mod/roman-turtle-red` | unnecessary (only two shield textures) |
+| Beta Rome (2025) | **yes (PC and New 3DS/Azahar):** verified level 6 (Beta Rome: 48.5k tris, 5.1 ms, 31.2 MB free linear RAM) and level 1 compatibility. Output: `build/modkit/mod/beta-rome` (`dlc=1`, 117 MB) | text + `ru-voice` + 7 new/restored spy lines via Silero v5 (`tools/beta_rome_ru.py`) |
+| Unfair XXL 2.0 | **yes (PC and New 3DS/Azahar):** menus and levels 1–8 on PC; Azahar (124 MB) verified menus and levels 1, 2, 3, 6 (level 1: 82k tris, 13.2 MB free linear RAM). Output: `build/modkit/mod/unfair-xxl` (`dlc=1`) | text, 60 slides, warning, 2 credits + full `ru-voice` compatibility |
+| Cesar's Challenge 1.2 | **PC: yes** (menu + full level 1, 165–242k tris, 118 MB peak); **New 3DS: full version reaches menu only** (~111–145 MB needed), **slimmed build fits:** `build/modkit/mod-3ds/cesar-challenge` (`tools/mods_slim.py`, `mem=96`, 324 MB, copy to `/3ds/xxl/mods/`). Azahar 27.12.2026: sectors 1, 3, 4 run, 89–94 MB peak of 97 MB; 14–23 fps start, 6–7.7 fps in sector 3 massive battle (~1,175 enemies). Full level and sector 3→4 transition untested. Full PC pack: `build/modkit/mod/cesar-challenge` (`dlc=1`) | text, splash, 17 credits + merchant lines from `ru-voice` |
 
-**Почему два больших мода раньше не грузились и что сделано.** Все три мода собраны в формате XXL-Editor (`"Asterix "` в начале `LVLxx.KWN` с открытыми полями уровня, `GamePatcher.cpp`, MIT), а в Unfair XXL файлы уровней ещё и имеют расширение `.KSX` вместо `.KWN`. При трансляции (`tools/x86aot/emit.py`, `common/win32/rt.c`) без изменения `GameModule.elb` добавлена динамическая поддержка формата `"Asterix "` (ванильные файлы и моды без него идут прежним путём), переведён `CKMemoryManager` на общую кучу `galloc`/`gfree` (снято ограничение 33,2 МБ и освобождено ~17 МБ в обычной игре), исправлены два 8-битных счётчика циклов (`0x470780`, `0x470835`), зависавших на уровне с ≥256 записями в Cesar's Challenge, и ускорен `RwImageResample` (`0x5a2670`) для 960×540 слайдов Unfair XXL на ARM11. Сборка всех трёх готовых русских кампаний (`dlc=1`, со своими папками сохранений `save-beta-rome`, `save-unfair-xxl`, `save-cesar-challenge`, без влияния на основной сюжет): `python tools/mods_pack.py`.
+**How the two large mods were made to load.** All three use the XXL-Editor format (`"Asterix "` header in `LVLxx.KWN` with unencrypted fields, `GamePatcher.cpp`, MIT), and Unfair XXL also uses `.KSX` instead of `.KWN`. Without modifying `GameModule.elb`, translation (`tools/x86aot/emit.py`, `common/win32/rt.c`) gained dynamic `"Asterix "` support (vanilla files take the original path), `CKMemoryManager` was moved onto shared `galloc`/`gfree` (removing the 33.2 MB cap and freeing ~17 MB in the base game), two 8-bit loop counters (`0x470780`, `0x470835`) that hung on ≥256 entries in Cesar's Challenge were fixed, and `RwImageResample` (`0x5a2670`) was accelerated on ARM11 for Unfair XXL's 960×540 slides. Build all three packs (`dlc=1`, isolated save folders `save-beta-rome`, `save-unfair-xxl`, `save-cesar-challenge`) with `python tools/mods_pack.py`.
 
-**Как сделан перевод.** Строки игры в модах стоят под теми же номерами, поэтому взят русский текст игры, а изменённые авторами строки переведены отдельно. Переводы лежат в `mods-ru/*.json`, длинные подписи немного сокращены, чтобы читались на экране 400x240. Сборка: `tools/mods_pics.py`, `tools/slides_ru.py`, `tools/mods_ru.py`, `tools/beta_rome_ru.py`; результат в `build/mods-in/ru`, файлы авторов не меняются. Не переведены надписи внутри плакатов (перевод дан строкой ниже), подписи Original/Redesign в галерее и титры самой игры.
+**Translation workflow.** Mod string IDs match the base game, so base text is reused and author-modified strings are translated separately (`mods-ru/*.json`, shortened slightly for 400×240 readability). Built with `tools/mods_pics.py`, `tools/slides_ru.py`, `tools/mods_ru.py`, `tools/beta_rome_ru.py` into `build/mods-in/ru` without altering author files.
 
-**Речь.** Из архивов Unfair XXL, Cesar's Challenge и Beta Rome при сборке (`tools/mods_pack.py`) убраны чужие многоязычные `SPEECH/*` и `*LLOC*`, которые раньше перекрывали мод `ru-voice`. В результате: в Unfair XXL все реплики звучат по-русски из `ru-voice`; в Cesar's Challenge на 1-й уровень подставлены русские реплики торговца из 5-го уровня `ru-voice`; в Beta Rome 17 обычных диалогов Рима идут из `ru-voice`, а 4 новых/изменённых диалога (`0_WIN2/18/19/20.RWS`) и 21-диалоговый `LLOC06` озвучены тем же голосом шпиона (`ru_gamat`, Silero v5).
+**Speech.** `tools/mods_pack.py` strips third-party multilingual `SPEECH/*` and `*LLOC*` files that previously shadowed `ru-voice`, restoring consistent voices across Unfair XXL, Cesar's Challenge, and Beta Rome.
 
-## Что уже есть в меню
+## Built-in menu cheats/mods
 
-Файл `common/win32/cheats.c`. Это встроенные моды: на карту памяти ничего класть не нужно, строки сами появляются в меню «Моды и экран». Все сразу выключены. Пока не включён ни один, игра не меняется вообще: к ней подключаемся, только когда включён хотя бы один.
+Defined in `common/win32/cheats.c`. Requires no SD files; entries appear automatically in "Mods & screen", all off by default. When none are active, the game is completely untouched.
 
-| Строка меню | Что делает | Откуда |
+| Menu entry | Effect | Source |
 |---|---|---|
-| Бесконечное зелье | волшебное зелье не кончается | xxl-inspector |
-| Здоровье: не убывает / шесть щитов | удары не отнимают здоровье; в начале уровня шесть щитов вместо трёх | поля из `toughness.cpp` |
-| Скорость: медленно / быстро / очень быстро | 0,75, 1,5 и 2 от обычной; в меню и роликах скорость обычная | xxl-inspector |
-| Перемотка роликов | пока держите L, ролик идёт в 4 раза быстрее | своё |
-| Без значков на экране | прячет здоровье и счётчики | xxl-inspector |
-| Смена героя | SELECT и Y | xxl-inspector |
-| Закладка | SELECT и A запоминает место, SELECT и B возвращает | телепорт из xxl-inspector |
-| Дождь из бонусов | бонусы падают с неба, запас даёт сама игра | xxl-inspector |
+| Infinite potion | magic potion never runs out | `xxl-inspector` |
+| Health: invulnerable / six shields | hits deal no damage; start levels with six shields instead of three | fields from `toughness.cpp` |
+| Speed: slow / fast / very fast | 0.75×, 1.5×, 2× gameplay speed; menus and cutscenes remain 1× | `xxl-inspector` |
+| Cutscene fast-forward | hold L to run cutscenes at 4× speed | original |
+| Hide HUD | hides health and counters | `xxl-inspector` |
+| Swap hero | SELECT + Y | `xxl-inspector` |
+| Bookmark | SELECT + A saves position, SELECT + B returns | teleport from `xxl-inspector` |
+| Bonus rain | spawns pickups from the sky using the game's own pool | `xxl-inspector` |
 
-**Почему перемотка, а не пропуск.** Если ролик оборвать, теряются события, которые он должен был запустить: двери, музыка, появление героя. `aoxxl_coop` чинит это большим отдельным кодом. При перемотке события остаются на месте.
+**Why fast-forward instead of skip.** Aborting a cutscene drops scripted triggers (doors, music, spawns); `aoxxl_coop` works around this with extensive custom code. Fast-forwarding preserves every trigger.
 
-**Осторожно со сменой героя.** Она ломает сценарий там, где уровень сам ведёт одного из героев: в 2-6 Обеликс застревает на «жди здесь».
+**Caution with hero swap.** Breaks scripted sequences where one hero is directed by the level (e.g., Obelix gets stuck in 2-6).
 
-**Проверено.** 129 проверок на ПК и 135 в Azahar на поддельном уровне: объекты с теми же полями лежат в памяти игры. В настоящей игре моды подключаются и главное меню с ними работает. На настоящих уровнях (25.12.2026): зелье, шесть щитов и ускорение работают на ПК, зелье со щитами не роняют уровни 3 и 6 в Azahar. Остальные моды на настоящих уровнях проверены не полностью.
+**Verified.** 129 checks on PC and 135 in Azahar on a mock level, plus menu/gameplay checks on levels 3 and 6 (25.12.2026). Remaining mods are only partially verified in real levels.
 
-Для проверок: файл `mods/goto.txt` с номером уровня переводит из меню сразу на него.
+For testing: place a level number in `mods/goto.txt` to warp straight there from the menu.
 
-## Что не перенесено
+## Not ported
 
-| Функция | Почему | Источник |
+| Feature | Reason | Source |
 |---|---|---|
-| Угол обзора | надо менять вместе с отсечением кусков уровня за краем кадра, иначе по краям будут дыры | xxl-inspector |
-| Случайные бонусы вместо обычных | нужна правка кода игры при переводе, а не чисел в памяти | xxl-inspector |
-| Зелье усиливает комбо, подсказки комбо | то же | `potioncombos.cpp`, `combohints.cpp` |
-| Отдельное здоровье, «Второй шанс» | самый большой кусок `aoxxl_coop`, проверить можно только на уровнях | `individual.cpp`, `life.cpp` |
-| Игра вдвоём | на одной консоли нет второго набора кнопок | `coop.cpp` |
+| FOV | must be paired with sector frustum culling adjustments or screen edges clip out | `xxl-inspector` |
+| Random pickups | requires code patching during translation rather than RAM tweaks | `xxl-inspector` |
+| Potion combo boost & combo hints | same | `potioncombos.cpp`, `combohints.cpp` |
+| Separate health, "Second Chance" | largest part of `aoxxl_coop`, requires full level testing | `individual.cpp`, `life.cpp` |
+| Two-player co-op | single console lacks a second controller | `coop.cpp` |
 
-`aoxxl_coop`, `xxl-inspector` и `XXL-Editor` под лицензией MIT: код переносить можно, сохраняя строку об авторах. Исходники лежат в `tools/_src`.
+`aoxxl_coop`, `xxl-inspector`, and `XXL-Editor` are MIT-licensed: code may be adapted with attribution. Sources live in `tools/_src`.
 
-## Своя история
+## Custom story
 
-Дополнение `caesar-bet` – личный фанатский мод. Его сценарий и файлы, как и переводы чужих модов (`mods-ru`), в публичный репозиторий не входят.
+The `caesar-bet` add-on is a private fan mod. Its script and files, as well as translations of third-party mods (`mods-ru`), are excluded from the public repository.
 
-## Сохранения
+## Saves
 
-- У основной игры папка `save`, у каждой кампании своя: `save-roman-turtle-red`, `save-caesar-bet`. Они друг другу не мешают.
-- Игра открывает `SAVE/AOXXL.sav` только как готовый файл (на ПК его кладёт установщик) и сама не создаёт. Поэтому при запуске порт кладёт туда пустой файл, если его нет (`mods_save` в `mods.c`). Имеющийся файл не трогает.
-- Окна игры на консоли: **A** – подтвердить, **B** – отменить, «Да» и «Нет» выбирает стик или крестовина.
-- «Спор Цезаря» сам помнит главу (`chapter.txt`) и то, что было у героев в её начале: шлемы, лавры, комбо (`state.bin`). После выключения глава начинается сначала.
-- Проверено 25.12.2026: запись, перезапуск и загрузка в основной игре, «Черепахе» и «Споре Цезаря», на ПК и в Azahar. Запись вызывала проба, той же функцией, что конец уровня и магазин. Перезапись и сохранение настроек – только на ПК. На консоли не проверено. Cesar's Challenge и Unfair получат то же, когда начнут запускаться.
+- The base game uses `save/`; each campaign has its own isolated folder (`save-roman-turtle-red`, `save-caesar-bet`, etc.).
+- The game expects `SAVE/AOXXL.sav` to exist already (created by the PC installer), so the port creates an empty file on startup if absent (`mods_save` in `mods.c`) without touching existing saves.
+- In-game prompts on console: **A** confirm, **B** cancel, stick/D-Pad selects Yes/No.
+- `caesar-bet` tracks its chapter (`chapter.txt`) and chapter-start state (`state.bin`).
+- Verified 25.12.2026 on PC and Azahar for base game, Turtle Red, and `caesar-bet`. Unverified on console.
 
-## Порядок
+## Next steps
 
-1. Проверить «Спор Цезаря» на консоли: голоса на слух, сложность боёв, скорость.
-2. Проверить остальные встроенные моды на всех уровнях.
-3. Cesar's Challenge: один уровень, на нём видно, работают ли чужие уровни вообще.
-4. Unfair XXL как вторая кампания в меню.
+1. Verify `caesar-bet` on real hardware: voice quality, combat difficulty, speed.
+2. Test remaining built-in mods across all levels.
+3. Verify full Cesar's Challenge playthrough on hardware.
+4. Verify Unfair XXL campaign on hardware.

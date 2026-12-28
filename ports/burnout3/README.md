@@ -1,129 +1,114 @@
-# Burnout 3: Takedown на New 3DS
+# Burnout 3: Takedown for New 3DS
 
-Основа – [порт для PS Vita](https://github.com/gt5juanpiquer-star/Burnout-3-Takedown-Vita), коммит `059c32b`.
-**Общей лицензии у него нет**: код автора, файлы из него и готовые сборки не публикуем, пока автор не разрешит.
-Здесь только свои скрипты, слой 3DS и заметки. Исходник лежит в `tools/_src/burnout3-vita` (в git не попадает).
-В публичной копии нет `patch.py` и папки `routes`: в них есть строки из кода автора, поэтому без них собрать порт нельзя.
+Based on the [PS Vita port](https://github.com/gt5juanpiquer-star/Burnout-3-Takedown-Vita), commit `059c32b`.
+**It has no open-source licence:** the author's code, derivative files, and compiled builds are not published until the author grants permission.
+This repository holds only our own scripts, the 3DS platform layer, and notes. The upstream source sits locally in `tools/_src/burnout3-vita` (gitignored).
+The public copy excludes `patch.py` and `routes/` because they quote lines from the author's code, so the port cannot be built from this repo alone yet.
 
-## Где остановились (28.12.2026)
+## Current status (28.12.2026)
 
-**Игра работает в эмуляторе в обычных 124 МБ. На консоли не запускалась ни разу, звук никто не слушал.**
+**Runs in the emulator within standard 124 MB mode. Never run on real hardware; audio has not been listened to.**
 
-| Что | Состояние (эмулятор) |
+| Area | Status (emulator) |
 |---|---|
-| Меню, ролики, профиль, сохранение, гараж | работает |
-| Гонка, Road Rage, Crash, заезд на время | работает, водит пилот самой игры |
-| Все 18 трасс | проеханы по 55 секунд, ошибок памяти нет |
-| Карьера | два заезда подряд с итогами и картой; дальше не проверялась |
-| Музыка, диджей, звуки | данные идут, на слух не проверено |
-| Сеть, второй игрок, другие языки | не проверялось |
+| Menus, videos, profile, saves, garage | works |
+| Race, Road Rage, Crash, Time Attack | works, driven by the game's AI pilot |
+| All 18 tracks | driven for 55 s each, zero memory errors |
+| Career | two consecutive events with results and map; not tested further |
+| Music, DJ, SFX | audio streams run, not listened to yet |
+| Multiplayer, split-screen, other languages | untested |
 
-## Скорость
+## Performance
 
-Время кадра по часам эмулятора, пилот игры за рулём, 55 секунд на трассу. **О скорости консоли это не говорит**: эмулятор считает
-одну команду за один такт 268 МГц, а кэш и память не учитывает. Настоящий замер возможен только на консоли.
+Frame times measured by the emulator clock with the in-game AI driving, 55 s per track. **This does not reflect real console speed:** the emulator executes one instruction per 268 MHz cycle without cache or memory latency. Real numbers require hardware testing.
 
-| Трасса | В среднем, мс | Худшее, мс | Замеров хуже 33 мс |
+| Track | Avg, ms | Worst, ms | Samples > 33 ms |
 |---|---|---|---|
-| AS/C1 | 28,0 | 38,3 | 8 % |
-| AS/C2 | 31,9 | 57,0 | 42 % |
-| AS/C3 | 25,5 | 36,1 | 3 % |
-| AS/M1 | 33,6 | 46,3 | 31 % |
-| EU/C1 | 31,5 | 54,0 | 32 % |
-| EU/C2 | 33,1 | 47,0 | 33 % |
-| EU/C3 | 25,0 | 34,4 | 3 % |
-| EU/C4 | 29,1 | 44,7 | 22 % |
-| EU/M1 | 34,6 | 50,2 | 43 % |
-| EU/M2 | 23,6 | 41,0 | 2 % |
-| EU/P1 | 26,2 | 42,2 | 5 % |
-| EU/P2 | 33,9 | 42,1 | 52 % |
-| US/C1 | 27,4 | 36,3 | 3 % |
-| US/C2 | 34,4 | 53,7 | 40 % |
-| US/C3 | 26,0 | 55,0 | 19 % |
-| US/M1 | 29,7 | 44,2 | 20 % |
-| US/P1 | 30,8 | 42,0 | 23 % |
-| US/P2 | 31,6 | 50,4 | 26 % |
+| AS/C1 | 28.0 | 38.3 | 8% |
+| AS/C2 | 31.9 | 57.0 | 42% |
+| AS/C3 | 25.5 | 36.1 | 3% |
+| AS/M1 | 33.6 | 46.3 | 31% |
+| EU/C1 | 31.5 | 54.0 | 32% |
+| EU/C2 | 33.1 | 47.0 | 33% |
+| EU/C3 | 25.0 | 34.4 | 3% |
+| EU/C4 | 29.1 | 44.7 | 22% |
+| EU/M1 | 34.6 | 50.2 | 43% |
+| EU/M2 | 23.6 | 41.0 | 2% |
+| EU/P1 | 26.2 | 42.2 | 5% |
+| EU/P2 | 33.9 | 42.1 | 52% |
+| US/C1 | 27.4 | 36.3 | 3% |
+| US/C2 | 34.4 | 53.7 | 40% |
+| US/C3 | 26.0 | 55.0 | 19% |
+| US/M1 | 29.7 | 44.2 | 20% |
+| US/P1 | 30.8 | 42.0 | 23% |
+| US/P2 | 31.6 | 50.4 | 26% |
 
-Один замер – среднее за 30 кадров подряд, одиночные рывки могут быть длиннее. От прогона к прогону среднее гуляет на
-несколько миллисекунд: пилот едет каждый раз по-разному. Самые тяжёлые – EU/M1, US/C2, EU/P2, AS/M1 и EU/C2, около 29–30 кадров в секунду;
-в свалках с разбитыми машинами скорость на секунду-две падает до 20, а один раз на US/C2 около трёх секунд было 8–16:
-дорожают и физика, и подготовка кадра.
+Each sample is a 30-frame average; single-frame spikes can be longer. Run-to-run averages vary by a few ms since the AI drives differently each time. Heaviest tracks are EU/M1, US/C2, EU/P2, AS/M1, and EU/C2 (~29–30 fps); pile-ups briefly dip to ~20 fps, and one US/C2 pile-up dipped to 8–16 fps for ~3 s as both physics and draw prep spiked.
 
-Крупные картинки переводит в формат 3DS отдельный поток на ядре 1, сначала показан мелкий вариант. Раньше это делал поток графики, и кадр
-мог ждать до 70 мс. Среднее по всем трассам от этого не изменилось (29,5 и 29,8 мс), худший замер в среднем по трассам стал 45 мс вместо 56.
-Между двумя прогонами были и другие правки, отдельного сравнения «только поток» не делали.
+Large textures are converted to 3DS format asynchronously on core 1 while a smaller mip displays first. Previously the render thread converted them inline, stalling frames up to 70 ms. Overall average stayed ~29.5–29.8 ms, while average worst-case dropped from 56 ms to 45 ms (other edits also landed between the two sweeps).
 
-Журнал автора урезан: одинаковых строк не больше 40, полный – с файлом `log_total.on`. Среднее время кадра почти не изменилось (на шести
-тяжёлых трассах 33,5 и 32,8 мс, это в пределах разброса), зато игра больше не замирает на старте песни: было до 0,6 с, стало до 0,05 с в гонке.
+Upstream logging is capped at 40 identical lines (full log enabled via `log_total.on`). Average frame time barely changed (33.5 → 32.8 ms on the 6 heaviest tracks, within noise), while song-start hitches dropped from up to 0.6 s down to ≤0.05 s in races.
 
-## Как устроено
+## Architecture
 
-Машинный код Xbox переведён автором в C, часть функций переписана вручную. Слой Vita заменён своим:
+Xbox x86 code was lifted to C by the Vita port author, with some routines rewritten by hand. The Vita layer is replaced with our 3DS backend:
 
-| Файл | Что делает |
+| File | Role |
 |---|---|
-| `patch.py` | правила замены: из исходника автора получается дерево `build/tree` |
-| `source/gl.c`, `draw.inc`, `comb.c`, `shaders.pica` | графика на citro3d: вершины, смешивание, холсты |
-| `source/tex.c` | картинки Xbox -> ETC1/RGBA, кэш с вытеснением, перевод крупных в фоне |
-| `source/sys.c` | потоки, память, файлы, время, журнал |
-| `source/wma.c` | музыка: заранее перекодирована в IMA ADPCM |
-| `source/film.c` | ролики в своём формате `.etv` |
-| `source/fast.c` | быстрые варианты горячих функций |
-| `source/bigcall.S`, `bigcall.py` | вызовы с десятками аргументов |
-| `source/prof.c`, `watch.c` | отладочные сборки: замер по функциям, поиск зависаний |
+| `patch.py` | patch rules transforming upstream source into `build/tree` |
+| `source/gl.c`, `draw.inc`, `comb.c`, `shaders.pica` | citro3d renderer: vertices, TEV blending, render targets |
+| `source/tex.c` | Xbox textures → ETC1/RGBA, evicting cache, background conversion for large textures |
+| `source/sys.c` | threads, memory, files, timers, logging |
+| `source/wma.c` | music pre-transcoded to IMA ADPCM |
+| `source/film.c` | videos in custom `.etv` format |
+| `source/fast.c` | fast implementations of hot routines |
+| `source/bigcall.S`, `bigcall.py` | trampolines for calls with dozens of arguments |
+| `source/prof.c`, `watch.c` | debug builds: per-function profiler and hang watchdog |
 
-- Память Xbox – 64 МБ по постоянному адресу `0x14000000`, видеочип читает из неё вершины напрямую.
-- Ядро 0 – игра, ядро 2 – графика, звук и помощник физики, ядро 1 – чтение музыки, журнал и перевод крупных картинок.
-- Кольцо вершин – 1,5 МБ на кадр. Конец кольца оставлен под последний проход: если он не влезет, кадр чёрный.
+- Xbox memory: 64 MB mapped at fixed address `0x14000000`; PICA reads vertex data directly from it.
+- Core 0 = game logic; Core 2 = graphics, audio, physics helper; Core 1 = music streaming, log flushing, background texture conversion.
+- Vertex ring buffer: 1.5 MB per frame. Tail space is reserved for the final composite pass (if it overflows, the frame goes black).
 
-## Сборка и запуск
+## Building and running
 
-Нужны devkitPro, файлы своего диска Xbox (Europe: En, Es, Nl, Sv) в `build/disc` и ffmpeg для музыки и роликов.
-Пакеты [etcpak](https://pypi.org/project/etcpak/), [numpy](https://pypi.org/project/numpy/) и [capstone](https://pypi.org/project/capstone/)
-ставятся в отдельное окружение: `python -m venv build/venv`, затем `build/venv/Scripts/pip install etcpak numpy capstone`.
+Requires devkitPro, files from your Xbox disc (Europe: En, Es, Nl, Sv) in `build/disc`, and `ffmpeg` for music and videos.
+Install [etcpak](https://pypi.org/project/etcpak/), [numpy](https://pypi.org/project/numpy/), and [capstone](https://pypi.org/project/capstone/) in a dedicated venv: `python -m venv build/venv`, then `build/venv/Scripts/pip install etcpak numpy capstone`.
 
-Таблицы в `build/generated` (`tabla_fn.c`, `xbe_datos.c`, `xb_defsyms.*`, `faltan.c`) делают скрипты автора `tools/decomp/gen_*.py` из `default.xbe`
-своего диска; порядок – как в `CMakeLists.txt` автора. Своей команды для этого шага пока нет.
+Tables in `build/generated` (`tabla_fn.c`, `xbe_datos.c`, `xb_defsyms.*`, `faltan.c`) are generated by the upstream `tools/decomp/gen_*.py` scripts from your disc's `default.xbe` following the upstream `CMakeLists.txt`. No wrapper script exists for this step yet.
 
 ```
-python ports/burnout3/build.py                      # сборка, первый раз около 5 минут
-python ports/burnout3/cia.py 3ds                    # CXI для эмулятора; --cia – CIA, --178 – запасной режим памяти
-python ports/burnout3/music.py                      # музыка и диджей -> .ima
-build/venv/Scripts/python ports/burnout3/films.py   # ролики -> .etv
-AUTO=race FLAGS="video_falso.on" python ports/burnout3/play.py 60   # эмулятор без окна и звука, снимки в build/play.png
-python ports/burnout3/tracks.py 55                  # все трассы подряд
+python ports/burnout3/build.py                      # compile (~5 min on first build)
+python ports/burnout3/cia.py 3ds                    # CXI for emulator; --cia for CIA, --178 for backup RAM mode
+python ports/burnout3/music.py                      # music and DJ -> .ima
+build/venv/Scripts/python ports/burnout3/films.py   # videos -> .etv
+AUTO=race FLAGS="video_falso.on" python ports/burnout3/play.py 60   # headless muted emulator, shots in build/play.png
+python ports/burnout3/tracks.py 55                  # sweep all 18 tracks
 ```
 
-Данные игры лежат на карте в `/3ds/burnout3`. Туда же игра пишет `b3.log` (кадры, время, память) и `boot.log` (журнал автора).
+Game files live on SD in `/3ds/burnout3`, where the port also writes `b3.log` (frame/time/memory stats) and `boot.log` (upstream log).
 
-Полезные флаги: `piloto_ia.on` – за рулём пилот игры, `track.txt=EU/C2_V1` – трасса, `video_falso.on` – без роликов,
-`shots.txt=ШАГ+СКОЛЬКО+С_КАДРА` – снимки, `dump.txt=КАДР+ШАГ` – журнал рисования. `EMU=2` – второй эмулятор рядом.
+Useful flags: `piloto_ia.on` (AI driver), `track.txt=EU/C2_V1` (select track), `video_falso.on` (skip videos), `shots.txt=STEP+COUNT+START_FRAME` (screenshots), `dump.txt=FRAME+STEP` (draw dump), `EMU=2` (second emulator instance).
 
-## Найденные ошибки перевода
+## Translation bugs found
 
-Автор в комментариях пишет про «порчу памяти без известной причины»: дробные числа на месте указателей, зависания в гонке.
-В нашей сборке нашлись причины – потерянные регистры при переводе. Проявляются ли они на Vita, не проверялось.
+Upstream comments noted "unexplained memory corruption": floats where pointers belonged and mid-race hangs. In our build these traced back to dropped registers in lifted code (untested whether they affect Vita too):
 
-1. **Методы объектов с лишним `eax`** (`001217B0`, `0010A1E0`, `001A9C70` и ещё семь). Объект передают первым, а функция ждёт его вторым
-   и пишет по мусорному адресу. Так сброс машины трафика портил модель машины игрока: красные полосы на весь экран.
-2. **Рекорды по машинам** (`0001BB10`, `0001BC00`). Номер машины терялся, вместо него брался хэш, и рекорд писался в случайное место.
-   Тот же пропавший номер – в `00115530`.
-3. **Лишние `ebx`, `esi`, `edi`, `ebp`** в методах `0005A7D0`, `000521E0`, `000B4BD0`, `00028680`, `00355470`, `003554A0`: сдвигались аргументы.
+1. **Object methods with extra `eax`** (`001217B0`, `0010A1E0`, `001A9C70`, plus seven others): `this` was passed first while the callee expected it second, corrupting memory (traffic car resets corrupted the player car mesh, causing red bars across the screen).
+2. **Per-car records** (`0001BB10`, `0001BC00`, and `00115530`): car index was lost and replaced with a hash, writing records to random addresses.
+3. **Spurious `ebx`, `esi`, `edi`, `ebp`** in `0005A7D0`, `000521E0`, `000B4BD0`, `00028680`, `00355470`, `003554A0`, shifting arguments.
 
-До этих правок игра зависала в карьере в гонке или сразу после Road Rage. После них карьера прошла три прогона (370, 280 и 180 секунд)
-без зависаний и ошибок памяти. Не объяснено: в первом из них защита один раз пропустила испорченный звуковой объект (`GUARDA 1FBF00`),
-в двух других с проверкой списка звуков этого не было.
+Before these fixes, career mode hung mid-race or right after Road Rage. Afterward, three career runs (370 s, 280 s, 180 s) completed without hangs or memory errors (one unresolved guard trigger `GUARDA 1FBF00` occurred once in the first run and did not recur with sound-list checks).
 
-Искать такие места помогает сборка-журнал: она пишет каждый новый косвенный вызов, а `calls.py` сверяет его с объявлением.
+An instrumentation build logs every indirect call site and `calls.py` checks it against declarations:
 
 ```
 IND=1 python ports/burnout3/build.py; python ports/burnout3/cia.py 3ds-ind
 python ports/burnout3/calls.py build/run.txt
 ```
 
-## Дальше
+## Next steps
 
-1. Замер на консоли: скорость, звук, время загрузки. Для звука нужен `/3ds/dspfirm.cdc`.
-2. Рывки на городских трассах: подгрузка трассы и новые картинки.
-3. Карьера дальше первых заездов.
-4. Мелочи: на экранной клавиатуре тонкие буквы («f», «j») бледные, но видны; на части трасс слишком яркая разметка.
+1. Real hardware benchmark: speed, audio, load times (requires `/3ds/dspfirm.cdc`).
+2. Reduce city-track stutters during chunk streaming and texture uploads.
+3. Verify career mode beyond the first few events.
+4. Polish: thin letters ("f", "j") on the on-screen keyboard are faint; road markings are overly bright on a few tracks.

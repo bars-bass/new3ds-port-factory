@@ -1,6 +1,6 @@
-# level-view – мир уровня на 3DS
+# level-view — static level viewer on 3DS
 
-Показывает статичный мир уровня из файлов игры и даёт полетать камерой. **Это не игра:** героев, врагов, неба и логики нет. Нужен, чтобы заранее проверить отрисовку, память и скорость.
+Displays the static level geometry extracted from the game files and lets you fly the camera around. **This is not a game:** there are no characters, enemies, sky, or gameplay logic. It exists to check rendering, memory, and performance ahead of time.
 
 ```bash
 for l in 1 2 3 4 5 6; do python -X utf8 tools/kwn2xlv.py gamedata/asterix-xxl/game $l build/xxl/level/$l.xlv; done
@@ -8,19 +8,19 @@ bash tools/build.sh level-view
 python tools/emutest.py level-view levels.txt --data build/xxl/level
 ```
 
-На консоль: `level-view.3dsx` и `1.xlv`–`6.xlv` положить в `/3ds/level-view/` на SD. D-Pad влево и вправо меняет уровень. Файлы уровней получены из игры, в репозиторий не класть.
+On console: place `level-view.3dsx` and `1.xlv`–`6.xlv` in `/3ds/level-view/` on the SD card. D-Pad Left/Right switches levels. The `.xlv` level files are extracted from the game — do not commit them to the repository.
 
-Команды автотеста: `level N`, `cam X Y Z ПОВОРОТ НАКЛОН`, `state`, `shot`.
+Autotest commands: `level N`, `cam X Y Z YAW PITCH`, `state`, `shot`.
 
-| Уровень | Треугольников | Частей | Текстур | Свободно из 46 МБ |
+| Level | Triangles | Meshes | Textures | Free out of 46 MB |
 |---|---|---|---|---|
-| 1 Галлия | 149 038 | 663 | 165 | 31 МБ |
-| 2 Нормандия | 293 022 | 1 391 | 413 | 14 МБ |
-| 3 Греция | 241 602 | 1 075 | 251 | 22 МБ |
-| 4 Гельвеция | 386 890 | 1 205 | 331 | 18 МБ |
-| 5 Египет | 336 635 | 1 056 | 380 | 24 МБ |
-| 6 Рим | 73 550 | 350 | 90 | 38 МБ |
+| 1 Gaul | 149,038 | 663 | 165 | 31 MB |
+| 2 Normandy | 293,022 | 1,391 | 413 | 14 MB |
+| 3 Greece | 241,602 | 1,075 | 251 | 22 MB |
+| 4 Helvetia | 386,890 | 1,205 | 331 | 18 MB |
+| 5 Egypt | 336,635 | 1,056 | 380 | 24 MB |
+| 6 Rome | 73,550 | 350 | 90 | 38 MB |
 
-Уровень загружен целиком, со всеми участками. Самый тяжёлый замеренный кадр – Греция: 732 части и 175 тысяч треугольников. Для New 3DS это много: игра, вероятно, показывает не все участки сразу, это надо повторить. **На консоли не запускалось**, скорость неизвестна.
+The entire level is loaded at once with all sectors. The heaviest measured frame is Greece: 732 meshes and 175k triangles. That is a lot for a New 3DS: the game likely culls sectors instead of drawing everything at once, which needs to be replicated. **Never run on console**, real speed is unknown.
 
-Не сделано: небо, фигуры со скелетом (27 узлов), частицы, туман, анимация текстур, настоящие режимы смешивания.
+Not implemented: sky, skinned meshes (27 bones), particles, fog, animated textures, accurate blend modes.

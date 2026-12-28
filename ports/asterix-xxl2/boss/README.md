@@ -1,59 +1,59 @@
-# Боссы XXL 2 из программы PS2
+# XXL 2 bosses lifted from the PS2 executable
 
-В программе ПК-демо нет пяти классов: босс, сетка арены, клетка, последовательность ударов, пятно на земле. Они переведены с MIPS в C из программы диска PS2 и подключены к программе ПК. Рисование, звук, физика и память – от ПК.
+The PC demo binary omits five classes: boss, arena grid, cell, attack sequence, and ground decal. They are translated from PS2 MIPS to C and linked into the PC binary; rendering, audio, physics, and memory remain on the PC side.
 
 ```bash
-tools/_venv/Scripts/python ports/asterix-xxl2/boss/gen/make.py      # boss.c и boss_table.txt с нуля, около 16 секунд
+tools/_venv/Scripts/python ports/asterix-xxl2/boss/gen/make.py      # generates boss.c and boss_table.txt from scratch (~16 s)
 ```
 
-| Файл | Что в нём |
+| File | Role |
 |---|---|
-| `boss.c`, `boss_table.txt` | результат: 299 функций и 63 входа для программы ПК. Производное от игры, в публичную копию не идёт |
-| `boss_rt.h` | регистры и память PS2, вызов функций ПК, анимации панели босса |
-| `boss_run.h` | создание объектов, запись классов в игру, проба и «помощь» |
-| `gen/` | разбор программы PS2, пары функций, переводчик `mips2c.py`; `fptr.py` – каких функций не хватает, `fsig.py` – порядок дробных доводов |
+| `boss.c`, `boss_table.txt` | generated output: 299 functions and 63 PC entry points. Derived from the game binary, never published |
+| `boss_rt.h` | PS2 registers/memory bridge, PC calls, boss UI bar animations |
+| `boss_run.h` | spawning objects, class registration into the game, test harness and helper hooks |
+| `gen/` | PS2 ELF analysis, function pairing, `mips2c.py` lifter; `fptr.py` finds missing functions, `fsig.py` resolves float argument order |
 
-Без `boss.c` порт собирается как раньше: место боя заменяется местом после босса.
+Without `boss.c`, the port still builds as before and skips straight past boss arenas.
 
-## Бой
+## Boss mechanics
 
-Босс ходит по клеткам арены и бросается на героя. Его надо оглушить (состояние 15) и попасть снарядом в слабое место: жизнь меньше на одну, состояние 17. Жизней три, после третьего удара – состояние 19.
+The boss moves across arena tiles and charges the hero. You must stun it (state 15) and hit its weak spot with a projectile to remove 1 HP (state 17). It has 3 HP; the third hit enters state 19.
 
-| Поле босса | Смысл |
+| Boss field | Meaning |
 |---|---|
-| `+1824` | состояние, 0–20 |
-| `+1812` | жизни |
-| `+1820` | таблица состояний, по 12 байт |
+| `+1824` | state (0–20) |
+| `+1812` | remaining HP |
+| `+1820` | state table (12 bytes per entry) |
 
-## Проверка
+## Testing
 
-Ключи `-DKAL_TOUR -DPAD_SEQ`. `tour.txt`: `5 11:0 99:0` – через 5 секунд на уровень 11 и остаться. `boss.txt`: шаги `СЕКУНДА:ШАГ` от начала боя. Это помощь, а не пройденный бой.
+Flags: `-DKAL_TOUR -DPAD_SEQ`. `tour.txt`: `5 11:0 99:0` warps to level 11 after 5 s and stays. `boss.txt`: `SECOND:STEP` actions from fight start (test helper, not a manual clear).
 
-| Шаг | Что делает |
+| Step | Action |
 |---|---|
-| 0–20 | поставить боссу это состояние |
-| 99 | удар тем же кодом, каким его выполняет игра |
-| `97:x:y:z`, 95 | держать босса в этом месте, отпустить |
-| `96:x:y:z`, 94 | держать там героя, отпустить |
+| 0–20 | force boss state |
+| 99 | apply damage using the game's own hit code |
+| `97:x:y:z`, 95 | pin boss at position / release |
+| `96:x:y:z`, 94 | pin hero at position / release |
 
-**Последний удар нужен на ловушке.** Иначе условие уровня «босс погиб и стоит на ловушке» не выполнится, и дверь не откроется. Места и условия печатает `../check/scenario.py`:
+**The final blow must land on the trap.** Otherwise the level condition ("boss dead and standing on trap") never triggers and the exit door stays shut. Inspect conditions and coordinates with `../check/scenario.py`:
 
 ```bash
 tools/_venv/Scripts/python ports/asterix-xxl2/check/scenario.py 9 "mort|druide"
 tools/_venv/Scripts/python ports/asterix-xxl2/check/scenario.py 9 --places
 ```
 
-## Что проверено
+## Verified
 
-28.12.2026, эмулятор, **удары по боссу и места героя – с «помощью»**:
+28.12.2026, emulator, **boss hits and positioning triggered by the test helper**:
 
-| Уровень | Путь после победы |
+| Level | Post-victory progression |
 |---|---|
-| 8 | ролик, загружен уровень 2, место 6 |
-| 9 | ролики, загружен уровень 4, место 3 |
-| 10 | ролик и приём «Двойной торнадо», уровень 6 загружен, герои ходят |
-| 11 | финальные ролики, экран сохранения, вопрос о возврате в Лас-Вегум |
+| 8 | cutscene, loads level 2, sector 6 |
+| 9 | cutscenes, loads level 4, sector 3 |
+| 10 | cutscene and "Double Tornado" combo unlocked, loads level 6, heroes movable |
+| 11 | ending cutscenes, save screen, return-to-Las-Vegum prompt |
 
-Гибель героев: участок начинается заново, много раз подряд без сбоев. **Не проверено:** бой обычными ударами без «помощи», консоль.
+Hero death restarts the sector cleanly across repeated retries. **Untested:** beating bosses with manual combat without test assistance, and real hardware.
 
-После победы: ролик гибели, открывается дверь, герой подходит к друиду, ролик освобождения, загружается уровень 2, 4, 6. На уровне 11 – финальный ролик, экран сохранения и вопрос «Вернуться ко входу в Лас-Вегум?».
+After victory: defeat cutscene plays, door opens, hero reaches the druid, rescue cutscene plays, and level 2, 4, or 6 loads. Level 11 plays the ending cutscene, opens the save screen, and asks whether to return to the Las Vegum entrance.

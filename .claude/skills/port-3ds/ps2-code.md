@@ -1,68 +1,68 @@
-# Недостающий код из программы PS2
+# Missing code from the PS2 program
 
-Когда ПК-программа урезана (демо), а на диске PS2 лежит полная игра, недостающие классы можно перевести с MIPS в C и подключить к ПК-программе. Весь процессор PS2 для этого не нужен: переводится только логика, а рисование, звук, физика и память остаются от ПК. Сделано для боссов XXL 2: 5 классов, 295 функций, остальное взято из программы ПК.
+When the PC program is cut down (a demo) and the PS2 disc holds the full game, the missing classes can be translated from MIPS to C and connected to the PC program. You do not need the whole PS2 for this: only the logic is translated, while drawing, sound, physics and memory stay from the PC. Done for the bosses of XXL 2: 5 classes, 295 functions, the rest comes from the PC program.
 
-## Порядок
+## Order
 
-1. **Список классов.** Сравнить RTTI двух программ. Записать для каждого недостающего класса категорию, номер, размер, конструктор и таблицу функций.
-2. **Граница.** От таблиц функций этих классов обойти все вызовы. Функцию, у которой есть пара на ПК, не переводить, а звать ПК. Остальные переводить и обходить дальше, пока список не перестанет расти.
-3. **Пары функций PS2 – ПК.** Искать по таблицам функций общих классов (одинаковое место в таблице), по общим вызывающим, по постоянным и строкам. Пару, найденную только по похожести, проверять глазами: часть таких пар оказалась ложной.
-4. **Перевод.** Одна функция MIPS – одна функция C, регистры PS2 – общая структура, стек PS2 – свой кусок памяти игры.
-5. **Переходники** в обе стороны (раздел ниже).
-6. **Данные.** Скопировать нужные куски данных PS2 в память игры и заменить адреса при переводе.
-7. **Регистрация классов** тем же вызовом, которым игра записывает свои, сразу после соседнего класса.
-8. **Проверка** на каждом месте, где есть объект нового класса: загрузка, первый кадр, бой, победа, поражение, переход дальше.
+1. **List of classes.** Compare the RTTI of the two programs. For each missing class write down its category, number, size, constructor and function table.
+2. **The boundary.** Walk all calls starting from the function tables of these classes. If a function has a counterpart on the PC, do not translate it, call the PC one. Translate the others and walk on until the list stops growing.
+3. **PS2–PC function pairs.** Look for them by the function tables of shared classes (the same slot), by shared callers, by constants and strings. Check a pair found only by similarity with your own eyes: some of those pairs turned out to be false.
+4. **Translation.** One MIPS function is one C function, PS2 registers are a shared structure, the PS2 stack is its own block of game memory.
+5. **Adapters** in both directions (section below).
+6. **Data.** Copy the needed pieces of PS2 data into game memory and replace the addresses during translation.
+7. **Class registration** with the same call the game uses for its own, right after the neighbouring class.
+8. **Check** every place that has an object of the new class: loading, first frame, battle, victory, defeat, moving on.
 
-Готовый образец – `ports/asterix-xxl2/boss/`: `gen/make.py` собирает всё с нуля за 16 секунд, `boss_rt.h` и `boss_run.h` – среда и переходники. Готовый C-файл – производное от игры и в публичную копию не идёт.
+A finished example is `ports/asterix-xxl2/boss/`: `gen/make.py` builds everything from scratch in 16 seconds, `boss_rt.h` and `boss_run.h` are the runtime and the adapters. The finished C file is derived from the game and does not go into the public copy.
 
-## Чем отличаются две программы (gcc для PS2 и MSVC для ПК)
+## How the two programs differ (gcc for PS2 and MSVC for PC)
 
-| Что | PS2 | ПК | Как исправлять |
+| What | PS2 | PC | How to fix it |
 |---|---|---|---|
-| Место в таблице функций | первая функция со смещением 8 | со смещения 0 | вычитать 8 при чтении адреса из таблицы |
-| Деструктор | первый довод – признаки | признак 1 – освободить, 2 – массив | своя функция в месте 0 |
-| Массив объектов | 16 байт перед массивом | 4 байта с числом | создавать по правилам ПК |
-| Указатель на функцию класса | 12 байт: сдвиг, −1, функция | 4 байта | переводить каждую структуру, где он лежит: таблицы состояний, описания свойств |
-| `this` и доводы | регистры `a0`, `a1`… | `ecx` и стек | переходник |
-| Дробные доводы | отдельно, `f12`, `f13`… | вперемешку с целыми в стеке | порядок каждой функции записать вручную |
-| Логический ответ | весь регистр | только `al` | оставлять младший байт |
-| Дробный ответ | `f0` | вершина стека x87 | снять со стека, иначе он переполнится |
-| Деление на ноль | самое большое число | бесконечность | повторить поведение PS2 |
+| Slot in the function table | the first function is at offset 8 | from offset 0 | subtract 8 when reading an address from the table |
+| Destructor | the first argument is flags | flag 1 – free, 2 – array | your own function in slot 0 |
+| Array of objects | 16 bytes before the array | 4 bytes with the count | create it by PC rules |
+| Pointer to a member function | 12 bytes: shift, −1, function | 4 bytes | convert every structure that holds one: state tables, property descriptions |
+| `this` and arguments | registers `a0`, `a1`… | `ecx` and the stack | adapter |
+| Floating-point arguments | separate, `f12`, `f13`… | mixed with integers on the stack | write down the order for each function by hand |
+| Boolean result | the whole register | only `al` | keep the low byte |
+| Floating-point result | `f0` | top of the x87 stack | pop it, otherwise the stack overflows |
+| Division by zero | the largest number | infinity | reproduce the PS2 behaviour |
 
-## Признаки и починка
+## Symptoms and fixes
 
-| Признак | Причина | Что делать |
+| Symptom | Cause | What to do |
 |---|---|---|
-| Уровень загрузился и сразу «вызов по адресу 0» | описание свойства у PS2 длиннее, адрес функции лежит в другом поле | на время вызова дать коду PS2 свою структуру, ответ переложить в поля ПК |
-| Нужное чтение данных даёт мусор | адрес собран из двух команд, а разбор искал только 32-битные чтения | искать и `ld`, `lq`, `lwl`/`lwr`: любое чтение, где основание – `lui` |
-| Анимации не те или замирают | у функции есть дробный довод, а в списке порядка её нет | автоматически сверить: все функции ПК, перед вызовом которых пишутся `f12`–`f19`, обязаны быть в списке порядка |
-| Функция не найдена, хотя адрес верный | до неё доходят только через таблицу переходов или состояний | добавить функции, на которые указывают скопированные данные, и обойти их вызовы |
-| Лишняя «постоянная» в чужой функции | регистр после вызова уже хранит ответ, а не старый `lui` | вызов стирает `v0`, `v1`, `a0`–`a3`, `t0`–`t9` |
-| После гибели героя или выхода с уровня «вызов неизвестного адреса» | адреса функций уборки передаются **как доводы** (массивы вложенных объектов), прямых вызовов нет | собрать все адреса кода, которые грузятся в регистр, и проверить, что каждый есть в наборе (`gen/fptr.py` печатает недостающие) |
-| Нет пары для функции интерфейса | на ПК её встроили в другую или сдвинули поля | не ставить пустышку: найти соседние функции той же панели, сравнить поля и вызвать готовую функцию ПК |
-| Босс погиб, а следующий уровень не открывается | проверка нарушила сценарий: босса «убили» не на ловушке, и условие уровня не выполнилось | прочитать сценарий уровня (ниже) и повторить его шаги, а не искать ошибку в переводе |
-| Перевод встал на команде MMI | это `memset`/`memcpy` из библиотеки PS2 | написать одной строкой, а не переводить |
+| The level loads and immediately "call to address 0" | the property description is longer on the PS2, the function address is in another field | give the PS2 code its own structure during the call, move the answer into the PC fields |
+| A needed data read returns garbage | the address is assembled from two instructions, and the parser looked only for 32-bit reads | also look for `ld`, `lq`, `lwl`/`lwr`: any read whose base is a `lui` |
+| Wrong or frozen animations | the function has a floating-point argument but is not in the order list | compare automatically: every PC function whose calls are preceded by writes to `f12`–`f19` must be in the order list |
+| A function is not found although the address is right | it is reached only through a jump or state table | add the functions that the copied data points to and walk their calls |
+| An extra "constant" in another function | after a call the register already holds the answer, not the old `lui` | a call clears `v0`, `v1`, `a0`–`a3`, `t0`–`t9` |
+| "Call to an unknown address" after the hero dies or leaves the level | addresses of cleanup functions are passed **as arguments** (arrays of nested objects), there are no direct calls | collect every code address loaded into a register and check that each is in the set (`gen/fptr.py` prints the missing ones) |
+| No counterpart for an interface function | on the PC it was inlined into another one or the fields moved | do not put a stub: find the neighbouring functions of the same panel, compare the fields and call the existing PC function |
+| The boss is dead but the next level does not open | the test broke the script: the boss was "killed" away from the trap, so the level's condition was not met | read the level script (below) and repeat its steps instead of looking for a translation error |
+| The translation stopped at an MMI instruction | it is `memset`/`memcpy` from the PS2 library | write it as one line instead of translating it |
 
-## Сценарий уровня – в данных, а не в коде
+## The level script is in the data, not in the code
 
-Что должно случиться после боя, двери или рычага, у игр движка Kal записано в файле уровня: условия, списки событий и **имена всех объектов** (по-французски). Читать до того, как гадать:
+In games on the Kal engine, what must happen after a battle, a door or a lever is written in the level file: conditions, event lists and **the names of all objects** (in French). Read it before guessing:
 
 ```bash
-tools/_venv/Scripts/python ports/asterix-xxl2/check/scenario.py 9 "mort|druide"      # кто кому что посылает
-tools/_venv/Scripts/python ports/asterix-xxl2/check/scenario.py 9 --places           # где стоят датчики
+tools/_venv/Scripts/python ports/asterix-xxl2/check/scenario.py 9 "mort|druide"      # who sends what to whom
+tools/_venv/Scripts/python ports/asterix-xxl2/check/scenario.py 9 --places           # where the sensors are
 ```
 
-1. Найти событие, которого не хватает («босс побеждён», «перейти на точку»), и подняться от него к условию.
-2. Для каждого условия узнать, кто его выполняет: место, жизнь, конец ролика, счётчик.
-3. Повторить всю цепочку в эмуляторе и дождаться следующего уровня.
-4. Имена заодно проверяют перевод: свойство 104 босса подписано «Orientation X Positif», значит наша функция 104 должна давать именно это.
+1. Find the event that is missing ("boss defeated", "go to point") and climb from it to its condition.
+2. For each condition find out who fulfils it: a place, health, the end of a film, a counter.
+3. Repeat the whole chain in the emulator and wait for the next level.
+4. The names also check the translation: property 104 of the boss is labelled "Orientation X Positif", so our function 104 must return exactly that.
 
-Если имён в данных нет, искать таблицу ссылок «номер → строка» в конце файла: редакторы часто забывают её убрать.
+If the data has no names, look for a "number → string" reference table at the end of the file: editors often forget to remove it.
 
-## Правила
+## Rules
 
-- Замены и пустышки назвать в README игры и сказать о них человеку.
-- Проба пишет состояние нового объекта при каждой смене: без неё «стоит на месте» и «сломан» выглядят одинаково.
-- **Что робот не умеет сыграть, проверять «помощью».** Повторить в пробе ровно тот код, который игра выполняет при удачном ударе (жизнь, панель, смена состояния), и отдельно принудительно пройти все состояния объекта. В отчёте писать «с помощью», а не «пройдено».
-- Разовые команды, от которых зависит сборка, сразу превращать в скрипт. Проверка: собрать с нуля и сравнить файлы байт в байт.
-- «Не упало» – это не «работает». Засчитывать бой, только если босс ходит, бьёт, теряет жизни и после победы игра идёт дальше.
+- Name replacements and stubs in the game's README and tell the human about them.
+- The probe writes the state of a new object at every change: without it "stands still" and "broken" look the same.
+- **Check what the robot cannot play with "help".** In the probe, repeat exactly the code the game runs on a successful hit (health, panel, state change), and separately force the object through all its states. In the report write "with help", not "passed".
+- Turn one-off commands that the build depends on into a script at once. The check: build from scratch and compare the files byte by byte.
+- "Did not crash" is not "works". Count a battle only if the boss walks, hits, loses health, and the game goes on after the victory.

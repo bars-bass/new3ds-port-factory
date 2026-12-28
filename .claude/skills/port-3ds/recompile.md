@@ -1,70 +1,70 @@
-# Windows-игра на New 3DS
+# A Windows game on the New 3DS
 
-**Сначала прочитать [problems.md](problems.md)**: что сломалось в прошлом порте, признаки, причины и список дел до первого запуска на консоли. Новую проблему дописывать туда же.
+**Read [problems.md](problems.md) first**: what broke in the previous port, symptoms, causes and the list of things to do before the first run on the console. Add new problems there too.
 
-Опора: `tools/_src/3ds-d2` (в ней `aot.md`, `architecture.md`, `memory-budget.md` из папки `docs`). Сначала `python tools/fetch.py x86`.
+Base: `tools/_src/3ds-d2` (it has `aot.md`, `architecture.md`, `memory-budget.md` in its `docs` folder). Run `python tools/fetch.py x86` first.
 
-- **AOT, а не JIT.** Перевод на лету занимает у 3ds-d2 около 31 МБ из 124 МБ, перевод при сборке – около 19 МБ кода.
-- **Выход переводчика не коммитить.** Он получен из файла игры. В репозиторий идут только инструмент и правки.
-- **Память гостя** – один блок, адрес хоста = адрес игры + база. Адреса игры никогда не равны адресам консоли.
-- **Графика.** Перехватывать вызовы движка (RenderWare), а не Direct3D: у PICA200 нет пиксельных шейдеров.
-- **Сверяться с документацией видеочипа** (список – в [recon.md](recon.md), «Сверка с документацией железа»). Из-за этих правил XXL вставал на консоли, хотя в эмуляторе работал:
-  - каждый объявленный выход шейдера записать целиком (`xyzw`) и ровно один раз;
-  - описанные части вершины вместе дают ровно её шаг, лишние байты закрывать пропусками (типы C–F);
-  - не-числа (NaN) в команды не отправлять, две `mova` подряд не ставить.
-- **Сбой на консоли («СБОЙ типа 1: код …»):** адрес перевести через `arm-none-eabi-addr2line -f -i -e xxl.elf АДРЕС`. Файл `xxl.elf` хранить рядом с каждой отданной сборкой: от другой сборки адреса не подойдут.
-- **Потоки:** рабочие потоки игры (музыка, загрузка) ставить по рангу выше главного и не полагаться на `svcSleepThread(0)`: он не пускает младшие потоки, хотя Azahar пускает. Признак ошибки – звук «ту-ту-ту» и застывший ролик при живом кадре. В проверках главный поток не должен уступать совсем (`plat_sleep` в `plat_3ds.c`).
-- **Потоки игры:** при завершении возвращать стек, TEB и номер, даже если игра закрыла номер раньше, чем поток кончился. Проверять на десятках потоков подряд.
-- **Адрес 0 игры** – это база блока минус база файла (обычно 4 МБ). Держать там страницу нулей, иначе одно чтение через пустой указатель роняет консоль (`plat_guest` в `plat_3ds.c`).
-- **Кнопки:** как на Nintendo: в меню A – подтвердить, B – назад; на уровне B – прыжок, A – удар, Y и X – действия. Если у игры это одна кнопка, найти признак открытого меню и держать две раскладки (`pad_play`).
-- **citro3d:** перед `shaderProgramFree` подключить другой шейдер. `C3D_TexBind(1, 0)` и `C3D_TexBind(2, 0)` читают по нулевому адресу, пустую картинку туда не передавать.
-- **Правки на консоль без переустановки:** `cia.py --luma`, папка `/luma/titles/НОМЕР_ИГРЫ/`. Обновление отдельным CIA в XXL консоль поставила, но не запускала.
-- **Журнал для консоли сделать до первого запуска:** сторож зависания, проверка видеочипа по одному действию, причина на нижнем экране (`gfx_pica.c`, `plat_3ds.c`).
-- **Порядок:** перевести код → дойти до меню без картинки → картинка → первый уровень → скорость.
-- **Замены функций** сверять с оригиналом на одинаковых входных данных, по одной.
-- **Переводчик:** `tools/x86aot` (см. его README). Работает без релокаций. Порядок: `build.py` → `cc.py` → `diff.py`.
-- **После любой правки `emit.py` или `aot.h` запускать `diff.py`.** Экономия регистров дала 510 расхождений за раз, глазами их не видно.
-- **Расхождение сначала считать ошибкой перевода**, и только по трассе решать, что виноват стенд.
-- **Объём кода:** тип `packed` заставляет gcc собирать слово из байтов; без него и с точным сохранением регистров код XXL сократился с 18,7 до 7,8 МБ.
-- **Таблицы переходов** бывают без нулевого элемента и с отрицательным индексом (`memcpy`, `memmove` из MSVC).
-- Код в `3ds-d2/tools/aot` привязан к Diablo II 1.14d: адреса, список функций и импорты для новой игры нужно выделить в настройки.
+- **AOT, not JIT.** Translating on the fly takes about 31 MB of 124 MB in 3ds-d2, translating at build time takes about 19 MB of code.
+- **Do not commit the translator's output.** It is derived from the game file. Only the tool and the changes go into the repository.
+- **Guest memory** is one block, host address = game address + base. Game addresses are never equal to console addresses.
+- **Graphics.** Intercept engine calls (RenderWare), not Direct3D: the PICA200 has no pixel shaders.
+- **Compare with the GPU documentation** (the list is in [recon.md](recon.md), "Comparing with the hardware documentation"). Because of these rules XXL stopped on the console although it worked in the emulator:
+  - write every declared shader output completely (`xyzw`) and exactly once;
+  - the described vertex attributes together must equal its stride, cover extra bytes with padding (types C–F);
+  - do not put NaNs into commands, do not place two `mova` in a row.
+- **A crash on the console (the crash screen shows a type and a code address):** translate the address with `arm-none-eabi-addr2line -f -i -e xxl.elf ADDRESS`. Keep `xxl.elf` next to every build you hand over: addresses from another build will not match.
+- **Threads:** give the game's worker threads (music, loading) a higher priority than the main one and do not rely on `svcSleepThread(0)`: it does not let lower threads run, although Azahar does. The symptom is stuttering sound and a frozen film with a live frame. In tests the main thread must not yield at all (`plat_sleep` in `plat_3ds.c`).
+- **Game threads:** on exit return the stack, TEB and ID, even if the game closed the handle before the thread ended. Test with dozens of threads in a row.
+- **The game's address 0** is the base of the block minus the base of the file (usually 4 MB). Keep a page of zeros there, otherwise one read through a null pointer brings the console down (`plat_guest` in `plat_3ds.c`).
+- **Buttons:** as on Nintendo: in menus A confirms and B goes back; in a level B is jump, A is attack, Y and X are actions. If the game uses one button for both, find the "menu is open" flag and keep two layouts (`pad_play`).
+- **citro3d:** bind another shader before `shaderProgramFree`. `C3D_TexBind(1, 0)` and `C3D_TexBind(2, 0)` read address zero, do not pass an empty texture there.
+- **Changes on the console without reinstalling:** `cia.py --luma`, folder `/luma/titles/TITLE_ID/`. The console installed an XXL update as a separate CIA but did not start it.
+- **Make the console log before the first run:** a freeze watchdog, a GPU check one action at a time, the reason on the bottom screen (`gfx_pica.c`, `plat_3ds.c`).
+- **Order:** translate the code → reach the menu without a picture → picture → first level → speed.
+- **Compare function replacements** with the original on the same input, one at a time.
+- **Translator:** `tools/x86aot` (see its README). Works without relocations. Order: `build.py` → `cc.py` → `diff.py`.
+- **Run `diff.py` after any change to `emit.py` or `aot.h`.** Saving registers produced 510 mismatches at once; you cannot see them by eye.
+- **Treat a mismatch as a translation error first,** and only decide from a trace that the test bench is to blame.
+- **Code size:** the `packed` type makes gcc assemble a word from bytes; without it, and with exact register saving, the XXL code shrank from 18.7 to 7.8 MB.
+- **Jump tables** may lack a zero element or use a negative index (`memcpy`, `memmove` from MSVC).
+- The code in `3ds-d2/tools/aot` is tied to Diablo II 1.14d: addresses, the function list and imports must be moved into settings for a new game.
 
-- **Сначала запускать на ПК** (`common/win32`): сборка меньше минуты, сбой сразу показывает адрес игры.
-- **Проверить защиту диска до начала работы:** искать в файле игры `DeviceIoControl`, `hwpsgt`, `IDR_RCP`. Защиту не обходить, нужна копия без неё.
+- **Run on the PC first** (`common/win32`): the build takes less than a minute and a crash shows the game address at once.
+- **Check the disc protection before starting:** search the game file for `DeviceIoControl`, `hwpsgt`, `IDR_RCP`. Do not bypass the protection; you need a copy without it.
 
-Статус: код XXL переведён и на ПК доходит до загрузки меню, дальше останавливает защита TAGES. С копией без защиты в эмуляторе New 3DS идут уровни и моды. На консоли (26.12.2026) игра запускается, уровень 1 идёт, бои работают. Зависания видеочипа убрали полные выходы шейдера и точный шаг вершин. Скорость на консоли не измерена.
+Status: the XXL code is translated and on the PC reaches the loading of the menu, where the TAGES protection stops it. With a copy without protection, levels and mods run in the New 3DS emulator. On the console (26.12.2026) the game starts, level 1 runs, battles work. GPU freezes were removed by complete shader outputs and an exact vertex stride. Speed on the console has not been measured.
 
-## Скорость
+## Speed
 
-- Сначала замер (`-DPROF`), потом правка. Одну и ту же сцену мерь до и после. Правку без прибавки убирай.
-- Строки замера «всего» берутся со стека и бывают устаревшими. Проверяй счётчиком, что функция правда вызывается.
-- Функцию игры, написанную заново, сверяй с прежней на ходу, а не только на глаз. Старая функция может портить аргументы на стеке: перед второй попыткой верни их.
-- Подмена функции: список `NAT` в `n3ds.py`, код в `fast.c`. Обычный `--wrap` не действует, если вызов и функция лежат в одном объектном файле.
-- Порядок аргументов бери из кода вызова, а не по похожей соседней функции.
-- Больше всего даёт не быстрый код, а пропуск ненужного: невидимые и дальние фигуры.
-- Редкий расчёт дальних объектов: копи пропущенное время и не пропускай первый кадр нового объекта.
+- Measure first (`-DPROF`), then change. Measure the same scene before and after. Remove a change without a gain.
+- The "total" measurement lines come from the stack and may be stale. Use a counter to check that the function is really called.
+- Compare a rewritten game function with the previous one while running, not only by eye. The old function may spoil its arguments on the stack: restore them before the second attempt.
+- Replacing a function: the `NAT` list in `n3ds.py`, the code in `fast.c`. The usual `--wrap` has no effect if the call and the function are in one object file.
+- Take the order of arguments from the calling code, not from a similar neighbouring function.
+- The largest gain comes not from fast code but from skipping what is not needed: invisible and distant figures.
+- When updating distant objects rarely, accumulate the skipped time and do not skip the first frame of a new object.
 
-## Пределы игры и моды
+## Game limits and mods
 
-- В движке много списков на постоянное число мест, и переполнение часто не проверяется. Мод с сотнями врагов их переполняет. В XXL так нашлись список столкновений на 50 тел и запас частиц: первый портил память, второй замыкал список в кольцо, и игра висела.
-- Лишнее не добавляй, но поля объекта, которые функция должна была заполнить, обнуляй. Иначе мусор выстрелит в другом месте.
-- Сначала проверь, есть ли сбой без твоих правок. Ошибка самой игры и ошибка порта чинятся по-разному.
-- Мод не помещается в память: `mem=` в `mod.txt` и облегчение уровней (`tools/mods_slim.py`). Полную копию мода не трогай.
+- The engine has many lists with a fixed number of slots, and overflow is often not checked. A mod with hundreds of enemies overflows them. In XXL this uncovered a collision list for 50 bodies and a particle pool: the first corrupted memory, the second closed a list into a ring and the game hung.
+- Do not add anything beyond the limit, but zero the object fields that the function was supposed to fill. Otherwise the garbage will strike elsewhere.
+- First check whether the failure exists without your changes. An error of the game itself and an error of the port are fixed differently.
+- A mod does not fit in memory: `mem=` in `mod.txt` and lighter levels (`tools/mods_slim.py`). Do not touch the full copy of the mod.
 
-## Звук, кадр и выход
+## Sound, frame and exit
 
-- Щелчки ищи записью того, что ушло в динамики, и сравнением с исходным файлом. Скачки ровно на границах кусков – игра пишет в звучащую часть буфера.
-- `C3D_FRAME_SYNCDRAW` ждёт следующего обновления экрана, даже если кадр опоздал. Для тяжёлой игры это до 8 мс впустую на кадр.
-- Выход без `exit()`: после `aptExit` вызови `__system_retAddr`, потом `svcExitProcess`. Иначе «Закрыть» в меню HOME зависнет.
-- Отладочные режимы, включённые ради поиска зависания, выключай сразу после него.
+- Look for clicks by recording what went to the speakers and comparing it with the source file. Jumps exactly at chunk borders mean the game writes into the part of the buffer being played.
+- `C3D_FRAME_SYNCDRAW` waits for the next screen refresh even if the frame is late. For a heavy game that wastes up to 8 ms per frame.
+- Exit without `exit()`: after `aptExit` call `__system_retAddr`, then `svcExitProcess`. Otherwise "Close" in the HOME menu hangs.
+- Turn off debugging modes enabled to find a freeze right after you find it.
 
-## Чужой перевод x86 в C: потерянные регистры
+## Someone else's x86-to-C translation: lost registers
 
-Так было в Burnout 3. Признаки: испорченная модель, дробные числа на месте указателей, зависание каждый раз в новом месте.
+This happened in Burnout 3. Symptoms: a corrupted model, floating-point numbers in place of pointers, a freeze in a new place every time.
 
-- Функция объявлена с лишним первым регистром (`eax, ecx, …`), а зовут её через таблицу методов как `(this, …)`. Объект попадает в `eax`, в `ecx` – мусор, и запись идёт в чужую память.
-- Целый результат в `eax` принят за дробный в `xmm0`, или наоборот. Номер элемента остаётся старым значением регистра.
-- Дробный аргумент в `xmm0` не попал в объявление функции.
-- Ловушка на запись ловит только одно место, а порча кочует. Быстрее собрать версию, которая пишет в журнал каждый новый косвенный вызов (кто, кого, с каким видом), и сверить её с объявлениями скриптом. Образец – `ports/burnout3/calls.py`.
-- Прямые вызовы сверяй без запуска: вид в приведении против объявления, отдельно число аргументов, отдельно «целое или дробное».
-- После правки проходи дальше места, где раньше падало: зависание после заезда не видно, если проверять только гонку.
+- A function is declared with an extra first register (`eax, ecx, …`) but is called through a method table as `(this, …)`. The object lands in `eax`, `ecx` holds garbage, and the write goes into someone else's memory.
+- An integer result in `eax` was taken for a floating-point one in `xmm0`, or the other way round. The element number stays at the old register value.
+- A floating-point argument in `xmm0` is missing from the function declaration.
+- A write trap catches only one place, and the corruption wanders. It is faster to build a version that logs every new indirect call (who, whom, with which signature) and compare it with the declarations by script. Example: `ports/burnout3/calls.py`.
+- Compare direct calls without running: the signature in the cast against the declaration, separately the number of arguments, separately "integer or floating-point".
+- After a fix go past the place where it used to crash: a freeze after the event is invisible if you test only the race.

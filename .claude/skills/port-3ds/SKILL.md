@@ -1,69 +1,70 @@
 ---
 name: port-3ds
-description: Автономный перенос игры на New Nintendo 3DS от разведки до установки – выбор пути, защита копии, железо 3DS, перевод x86 в C, эмулятор без окон и звука, скорость, раскладка кнопок, выпуск CIA и обязательный шаг «робот проходит всю игру». Использовать для любой новой игры и для правок готовых портов в этом проекте (asterix-xxl, asterix-xxl2, asterix-olympic, gt4, burnout3).
+description: Autonomous porting of a game to the New Nintendo 3DS, from research to installation – choosing the route, copy protection, 3DS hardware, translating x86 to C, an emulator without windows or sound, speed, button layout, building the CIA and the mandatory step "the robot plays the whole game". Use it for any new game and for changes to the finished ports in this project (asterix-xxl, asterix-xxl2, asterix-olympic, gt4, burnout3).
 ---
-# Перенос игры на New 3DS
+# Porting a game to the New 3DS
 
-Один скил на весь порт. Здесь порядок работы и ворота между этапами. Подробности лежат в главах, читать их перед своим этапом:
+One skill for the whole port. This file holds the order of work and the gates between stages. The details are in the chapters; read each one before its stage:
 
-| Глава | Когда читать |
+| Chapter | When to read it |
 |---|---|
-| [problems.md](problems.md) | **до начала**, и при любом сбое: признак, причина, решение |
-| [risks.md](risks.md) | проблемы, которых ещё не было: сверка с pocketport-anything в начале, перед консолью, перед ускорением и перед выдачей |
-| [recon.md](recon.md) | новая игра: копия, движок, выбор пути, документация железа |
-| [hardware.md](hardware.md) | до кода рисования, памяти, звука и потоков; при работе над скоростью |
-| [recompile.md](recompile.md) | игра для Windows без исходников |
-| [ps2.md](ps2.md) | у игры есть диск PS2, а для ПК только демо или другое издание; **программа взята из демо** (пределы времени, гибель героя и конец игры закрывают игру) |
-| [ps2-code.md](ps2-code.md) | в программе ПК нет класса или врага, который есть в игре для PS2: перевод недостающего кода из MIPS |
-| [screen-controls.md](screen-controls.md) | **обязательно:** весь верхний экран, кнопки 3DS в текстах и роликах, направление второго джойстика |
-| [emutest.md](emutest.md) | после каждой правки |
-| [robot.md](robot.md) | **обязательный шаг** перед каждой выдачей сборки |
-| [source-port.md](source-port.md) | у игры есть открытый движок или чужой порт на другую приставку |
-| [artifacts.md](artifacts.md) | как снять все уровни и чинить огрехи картинки; до слов «порт играбелен» |
-| [landing.md](landing.md) | **порт добавлен или изменился:** карточка на странице проекта; форки чужих инструментов |
-| [sources.md](sources.md) | откуда взяты правила, чужие порты и лицензии |
+| [problems.md](problems.md) | **before you start**, and on any failure: symptom, cause, fix |
+| [risks.md](risks.md) | problems we have not had yet: compare with pocketport-anything at the start, before the console, before speed work and before a release |
+| [recon.md](recon.md) | a new game: your copy, the engine, choosing the route, hardware documentation |
+| [hardware.md](hardware.md) | before writing drawing, memory, sound or thread code; when working on speed |
+| [recompile.md](recompile.md) | a Windows game without source code |
+| [ps2.md](ps2.md) | the game has a PS2 disc, and on PC there is only a demo or another edition; **the program comes from a demo** (time limits; the hero's death and the end of the game close the game) |
+| [ps2-code.md](ps2-code.md) | the PC program lacks a class or an enemy that the PS2 game has: translating the missing code from MIPS |
+| [screen-controls.md](screen-controls.md) | **mandatory:** the whole top screen, 3DS buttons in texts and films, the direction of the second stick |
+| [emutest.md](emutest.md) | after every change |
+| [robot.md](robot.md) | **mandatory step** before every build you hand over |
+| [source-port.md](source-port.md) | the game has an open engine or someone's port to another console |
+| [artifacts.md](artifacts.md) | how to photograph every level and fix picture faults; before you say "the port is playable" |
+| [landing.md](landing.md) | **a port was added or changed:** its card on the project page; forks of other people's tools |
+| [sources.md](sources.md) | where the rules come from, other ports and licences |
 
-## Как работать без человека
+## Working without a human
 
-1. Сначала записать план этапов в `ports/<игра>/README.md`. После каждого этапа дописать туда, что сделано, чем проверено и что мешает.
-2. Обратимые решения принимать самому: выбрать обычный вариант и записать, почему.
-3. На каждом этапе есть ворота. Не прошёл – чинить, а не идти дальше.
-4. Одна правка – одна проверка. Не помогла – убрать и записать в таблицу опытов, чтобы не пробовать второй раз.
-5. Если две попытки подряд не помогли, сменить способ: снять журнал, сравнить с ПК, прочитать документацию.
-6. Каждое утверждение помечать: **проверено** (чем), **предположение** или **не проверено**. «Работает в эмуляторе» и «работает на консоли» – разные утверждения.
-7. Новую причину сбоя сразу дописать в `problems.md`.
-8. Сверяться с чужим опытом по порядку из [risks.md](risks.md), а не только когда уже сломалось.
-9. Закончил логическую задачу (этап, исправление, новая возможность) и она проверена – сразу коммит, не копить до конца работы. Коммитить только свои файлы, чужие незакоммиченные правки не трогать. Недоделанное не коммитить, кроме перерыва: тогда пометить в README, где остановился.
-10. На готовом этапе отправлять в оба репозитория (разрешено человеком 27.12.2026): в закрытый репозиторий – всё, вместе с собранной CIA, можно с игрой внутри; в публичный – только через `tools/public.py`, без CIA, файлов игр, личных данных и чужого кода без лицензии. Слияние веток – только с разрешения.
-11. Порт добавлен или его состояние изменилось – сразу обновить карточку на странице проекта ([landing.md](landing.md)).
+1. First write the plan of stages into `ports/<game>/README.md`. After each stage add what was done, how it was checked and what stands in the way.
+2. Make reversible decisions yourself: take the usual option and write down why.
+3. Every stage has a gate. If it does not pass, fix it instead of moving on.
+4. One change – one check. If it did not help, remove it and add it to the table of experiments so nobody tries it twice.
+5. If two attempts in a row did not help, change the method: take a log, compare with the PC, read the documentation.
+6. Mark every statement: **checked** (how), **assumption** or **not checked**. "Works in the emulator" and "works on the console" are different statements.
+7. Add a new cause of failure to `problems.md` at once.
+8. Compare with other people's experience in the order given in [risks.md](risks.md), not only when something is already broken.
+9. When a logical task (a stage, a fix, a new feature) is finished and checked, commit it at once; do not pile work up until the end. Commit only your own files and leave other people's uncommitted changes alone. Do not commit unfinished work, except before a break: then note in the README where you stopped.
+10. Push a finished stage to both repositories (allowed by the owner on 27.12.2026): everything goes to the private one, including the built CIA, which may have the game inside; the public one gets no CIA, game files, personal data or unlicensed third-party code. Merging branches needs permission.
+11. When a port is added or its state changes, update its card on the project page at once ([landing.md](landing.md)).
+12. All `.md` files in the public repository are in English. Translate a chapter before you publish it.
 
-### Что делать только с разрешения человека
+### Only with the human's permission
 
-- Писать на консоль или карту, кроме уже разрешённых папок.
-- Скачивать новые файлы, запускать чужие программы и установщики.
-- Сливать ветки, переписывать историю, публиковать где-либо, кроме двух своих репозиториев. Файлы игры в открытый доступ не выкладывать никогда.
-- Удалять или заменять чужие файлы и правки.
+- Writing to the console or its card, except the folders already allowed.
+- Downloading new files, running other people's programs and installers.
+- Merging branches, rewriting history, publishing anywhere except our two repositories. Game files are never published.
+- Deleting or replacing other people's files and changes.
 
-Защиту дисков не обходить. Взломанные копии не брать. Эмулятор и тесты запускать без окон и звука, не больше трёх сразу.
+Do not bypass disc protection. Do not use cracked copies. Run the emulator and tests without windows or sound, at most three at a time.
 
-## Этапы и ворота
+## Stages and gates
 
-| № | Этап | Ворота |
+| No. | Stage | Gate |
 |---|---|---|
-| 1 | **Разведка.** Копия игры, защита, движок, языки, готовые разборы | путь выбран, риски записаны, таблица `risks.md` пройдена для этой игры, человек решил про нижний экран и 3D, копия открывается без обхода защиты |
-| 2 | **Железо.** Пределы худшей сцены: память, точки, список команд | у каждого предела решено, что делает порт, когда место кончилось |
-| 3 | **Код игры на ПК.** Перевод или сборка, запуск без картинки | доходит до меню; расхождений перевода ноль |
-| 4 | **Картинка, звук, ввод** | меню и первый уровень на снимках, а не только в журнале; картинка на весь верхний экран ([screen-controls.md](screen-controls.md)) |
-| 5 | **Первый кадр на консоли.** Как можно раньше | человек видел кадр; журнал и адрес сбоя пишутся |
-| 6 | **Своя игра в системе.** Номер, имя, папка, значок; CIA с файлами внутри | работает из CIA при 124 МБ, соседние игры не задеты |
-| 7 | **Кнопки как на Nintendo.** В меню A – да, B – назад; на уровне B – прыжок, A – удар | каждая кнопка нажата и видна на снимке, пауза открывается и закрывается; второй джойстик проверен по обеим осям в каждом виде камеры; в текстах, буквах и роликах кнопки 3DS, комбинации из роликов повторены на нижнем экране |
-| 8 | **Скорость.** Сначала замер на консоли | прибавка измерена на одной и той же сцене |
-| 9 | **Робот проходит всю игру** ([robot.md](robot.md)) | нет FAIL, STALL и утечек на всех уровнях; у программы из демо проверены пределы времени, гибель героя и конец игры ([ps2.md](ps2.md)); открытые строки `risks.md` проверены или названы человеку |
-| 10 | **Выдача.** Чистая сборка без проверочных ключей, `xxl.elf` рядом, README | установлена и запущена в эмуляторе именно отдаваемая сборка |
-| 11 | **Консоль.** Человек играет, журнал читаем после | подтверждение человека записано с датой и номером сборки |
+| 1 | **Research.** Copy of the game, protection, engine, languages, existing reverse engineering | the route is chosen, the risks are written down, the `risks.md` table has been gone through for this game, the human has decided about the bottom screen and 3D, the copy opens without bypassing protection |
+| 2 | **Hardware.** Limits of the worst scene: memory, vertices, command list | for every limit it is decided what the port does when space runs out |
+| 3 | **Game code on the PC.** Translation or build, running without a picture | reaches the menu; zero translation mismatches |
+| 4 | **Picture, sound, input** | the menu and the first level are visible in screenshots, not only in the log; the picture fills the whole top screen ([screen-controls.md](screen-controls.md)) |
+| 5 | **First frame on the console.** As early as possible | the human has seen the frame; the log and the crash address are written |
+| 6 | **Its own title in the system.** ID, name, folder, icon; a CIA with the files inside | works from the CIA at 124 MB, neighbouring games are untouched |
+| 7 | **Buttons as on Nintendo.** In menus A is yes and B is back; in a level B is jump and A is attack | every button was pressed and is visible in a screenshot, pause opens and closes; the second stick is checked on both axes in every camera view; texts, letters and films show 3DS buttons, combos from films are repeated on the bottom screen |
+| 8 | **Speed.** Measure on the console first | the gain is measured on the same scene |
+| 9 | **The robot plays the whole game** ([robot.md](robot.md)) | no FAIL, STALL or leaks on any level; for a demo program the time limits, the hero's death and the end of the game are checked ([ps2.md](ps2.md)); open rows of `risks.md` are checked or named to the human |
+| 10 | **Release.** A clean build without test keys, `xxl.elf` next to it, README | exactly the build being handed over was installed and started in the emulator |
+| 11 | **Console.** A human plays, we read the log afterwards | the human's confirmation is recorded with the date and build number |
 
-Этап 9 повторять после каждой правки, которая попадает в общую сборку: быстрый прогон всегда, полный – перед выдачей.
+Repeat stage 9 after every change that gets into the shared build: the quick run always, the full run before a release.
 
-## Что говорить человеку
+## What to tell the human
 
-Простыми словами: что теперь работает, что проверено и где, чего не проверяли. Не обещать скорость на консоли по числам эмулятора.
+In plain words: what works now, what was checked and where, what was not checked. Do not promise console speed from emulator numbers.

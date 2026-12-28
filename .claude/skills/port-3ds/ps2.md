@@ -1,79 +1,79 @@
-# Данные с диска PS2
+# Data from a PS2 disc
 
-Процессор PS2 – MIPS R5900, переводчик `tools/x86aot` его не понимает. Но данные с PS2 подходят, если есть программа этой же игры для ПК, хотя бы демо. Проверено на Asterix & Obelix XXL 2: программа из ПК-демо и уровни с PS2 работают в эмуляторе 3DS.
+The PS2 CPU is a MIPS R5900, and the translator `tools/x86aot` does not understand it. But PS2 data is usable if there is a PC program of the same game, even a demo. Checked on Asterix & Obelix XXL 2: the program from the PC demo and levels from the PS2 work in the 3DS emulator.
 
-## Какой путь выбрать
+## Which route to choose
 
-1. **ПК-программа есть** (демо, другое издание той же игры): взять её, а с PS2 перевести уровни, картинки, модели и звук. Самый дешёвый путь.
-2. **ПК-программы нет, движок открыт или разобран:** собрать движок для 3DS и читать данные PS2.
-3. **Нет ни того, ни другого:** перевод MIPS в C (PS2Recomp и похожие). Команды VU, GS и DMA придётся заменять вручную. До начала доказать на одной сцене, что скорости 3DS хватит.
+1. **There is a PC program** (a demo, another edition of the same game): take it, and convert the levels, textures, models and sound from the PS2. The cheapest route.
+2. **There is no PC program, but the engine is open or reverse engineered:** build the engine for the 3DS and read the PS2 data.
+3. **Neither exists:** translate MIPS to C (PS2Recomp and similar). VU, GS and DMA commands will have to be replaced by hand. Before starting, prove on one scene that the 3DS is fast enough.
 
-До выбора сравнить списки классов обеих программ (имена RTTI лежат открытым текстом). Чего нет в ПК-программе, того само собой не будет и в порте: в демо XXL 2 нет логики боссов, хотя их уровни на диске есть. Не сдаваться и не обходить такие места молча: недостающий класс можно взять из программы PS2, см. [ps2-code.md](ps2-code.md).
+Before choosing, compare the class lists of both programs (RTTI names are in plain text). What the PC program lacks will not appear in the port by itself: the XXL 2 demo has no boss logic, although their levels are on the disc. Do not give up and do not pass over such places in silence: a missing class can be taken from the PS2 program, see [ps2-code.md](ps2-code.md).
 
-## Порядок работы
+## Order of work
 
-1. Прочитать оглавление образа без распаковки, вытащить только данные и программу. Образ не менять.
-2. Найти **уровни, которые есть в обоих изданиях**. Это эталон: свой результат сравнивать с настоящим ПК-файлом, а не на глаз.
-3. Сравнить один и тот же класс объектов по длине. Одинаковая – переносится как есть, разная – разбирать.
-4. Написать сборщик, который собирает файл заново и пересчитывает все смещения.
-5. **Проверочная сборка для ноутбука:** после чтения каждого объекта сверять место в файле с тем, что записано в самом файле. Она сразу называет класс и разницу в байтах. Без неё ошибка всплывает позже как испорченная память или зависание.
-6. Каждый уровень запускать первым пунктом меню, несколько сразу, без окна. Потом эмулятор 3DS и снимки.
+1. Read the table of contents of the image without unpacking it, extract only the data and the program. Do not change the image.
+2. Find **levels that exist in both editions**. This is the reference: compare your result with a real PC file, not by eye.
+3. Compare the same class of objects by length. The same length is copied as is, a different one has to be worked out.
+4. Write a builder that assembles the file again and recalculates all offsets.
+5. **A test build for the laptop:** after reading each object, compare the position in the file with the one recorded in the file itself. It names the class and the difference in bytes at once. Without it the error surfaces later as corrupted memory or a freeze.
+6. Start each level as the first menu item, several at once, without a window. Then the 3DS emulator and screenshots.
 
-Готовый пример: `ports/asterix-xxl2/ps2.py` (сборщик), `ps2rw.py` (картинки и модели), `ps2snd.py` (звук), `kal.py` (файлы движка), `check/` (проверки).
+A finished example: `ports/asterix-xxl2/ps2.py` (builder), `ps2rw.py` (textures and models), `ps2snd.py` (sound), `kal.py` (engine files), `check/` (checks).
 
-## Форматы
+## Formats
 
-| Что | На PS2 | Что делать |
+| What | On the PS2 | What to do |
 |---|---|---|
-| Картинки | 4 и 8 бит с палитрой, пиксели переставлены для быстрой записи (PSMT4 и PSMT8 как PSMCT) | вернуть обычный порядок; у палитры 256 цветов поменять местами тройки по 8; прозрачность 0–128 растянуть до 0–255 |
-| Модели RenderWare | кусок `0x510`: команды DMA и VIF для VU1, признак `0x01000000` в геометрии | собрать вершины и ленты обратно в обычный кусок `0x50E` |
-| Поля вершины | шаг задан в STCYCL; полей 3–5: место, развёртка, цвет, нормаль, веса | не считать, что их четыре: пятое поле затирает первое |
-| Лента | признак `0x8000` у вершины значит «не рисовать этот треугольник» | резать ленту; сторону брать по нормалям, PS2 рисует обе |
-| Кости | номер кости в младших 10 битах веса, счёт с 1 и шагом 4 | отделить номер от веса, сумма весов должна быть 1 |
-| Звук | PS-ADPCM, 28 отсчётов в 16 байтах | в IMA ADPCM; сверять длительность и шум |
+| Textures | 4 and 8 bits with a palette, pixels rearranged for fast upload (PSMT4 and PSMT8 as PSMCT) | restore the normal order; in a 256-colour palette swap the groups of 8; stretch alpha 0–128 to 0–255 |
+| RenderWare models | chunk `0x510`: DMA and VIF commands for VU1, flag `0x01000000` in the geometry | assemble vertices and strips back into the usual chunk `0x50E` |
+| Vertex fields | the stride is set in STCYCL; there are 3–5 fields: position, texture coordinates, colour, normal, weights | do not assume there are four: the fifth field overwrites the first |
+| Strip | flag `0x8000` on a vertex means "do not draw this triangle" | cut the strip; take the side from the normals, the PS2 draws both |
+| Bones | the bone number is in the low 10 bits of the weight, counted from 1 in steps of 4 | separate the number from the weight, the weights must add up to 1 |
+| Sound | PS-ADPCM, 28 samples in 16 bytes | convert to IMA ADPCM; compare duration and noise |
 
-## Ловушки
+## Traps
 
-- **Лишние нормали.** В данных PS2 нормали есть и тогда, когда признака «есть нормали» нет. Программа выделяет память по признаку, поэтому лишние портят её кучу, а сбой виден далеко от причины. Писать строго по признакам.
-- **Поля только для ПК:** кнопки мыши и клавиатуры, меню настроек, надписи демо. Пустая ссылка годится не всегда: если программа показывает или прячет объект без проверки, дать ей настоящий, но пустой объект.
-- **Таблицы разной длины** (16 кнопок на PS2, 18 на ПК) и списки, длина которых меняется от уровня к уровню. Разбирать по полям, а не вставлять байты в постоянное место.
-- **Смещения внутри объектов** («своё место + 5») тоже сдвигаются.
-- **Меню.** В демо оно урезано: нет «Новой игры» и загрузки. Меню с диска PS2 подошло целиком, потому что программа ищет в нём объекты по имени. Тексты – из ПК-издания, номера общих строк сверить.
-- **Демо запускает не те места.** Начала уровней лежат в общем файле игры, там же их порядок.
-- **Ролики Bink** читает ffmpeg, дорожек бывает несколько: первая – фон, дальше речь по языкам, их надо смешать. Для 3DS хватает MPEG-1 400x176, 25 кадров/с, около 1 Мбит/с, разбор `pl_mpeg`. Сюжетный ролик показывает сам порт, пока игра стоит. Ролики внутри игровых окон (меню, загрузка, обучение) заменять одним кадром. Имена на ПК и PS2 разные, сопоставлять по номеру объекта, а не по имени файла.
-- **Нет файла ролика** – игра может просить его снова каждый кадр. Заглушка должна быть всегда.
-- **Неподвижный ролик** (фон меню) нельзя перегонять каждый кадр: меню падает до 4 к/с. Отдать два-три кадра на всю длину; с одним или двумя игра может открывать его заново.
-- **Память под ролик.** Ролик посреди уровня просит большой сплошной кусок, когда куча уже раздроблена. Держать запас, взятый самым первым, и проверять ролик именно на уровне, а не в начале игры.
-- **Ролики с кнопками PS2** (комбинации, обучение): перекрасить кнопки и повторить их на нижнем экране, см. [screen-controls.md](screen-controls.md).
-- **Программа демо и полные данные.** Искать поля, которые в демо заполнены, а на диске пустые (например, начало «Новой игры»). Ограничения по времени – отдельный раздел ниже.
-- **Проба должна повторять действия игры целиком.** Сохранение, вызванное одной отметкой без точки, записалось, но загрузка вела в меню. Удача – это не «файл появился», а «загрузился тот же уровень».
+- **Extra normals.** PS2 data has normals even when the "has normals" flag is not set. The program allocates memory by the flag, so extra ones corrupt its heap and the failure shows far from its cause. Write strictly by the flags.
+- **PC-only fields:** mouse and keyboard buttons, the settings menu, demo captions. An empty reference is not always good enough: if the program shows or hides an object without a check, give it a real but empty object.
+- **Tables of different length** (16 buttons on the PS2, 18 on the PC) and lists whose length changes from level to level. Parse by fields, do not insert bytes at a fixed position.
+- **Offsets inside objects** ("own position + 5") move too.
+- **Menu.** The demo menu is cut down: no "New game" and no loading. The menu from the PS2 disc fitted as a whole, because the program looks up its objects by name. Texts come from the PC edition; compare the numbers of shared strings.
+- **The demo starts in the wrong places.** The starting points of levels are in the common game file, and so is their order.
+- **Bink films** are read by ffmpeg; there may be several tracks: the first is the background, then speech by language, and they must be mixed. For the 3DS, MPEG-1 400x176 at 25 frames/s and about 1 Mbit/s is enough, decoded by `pl_mpeg`. The port itself shows a story film while the game stands still. Replace films inside game windows (menu, loading, training) with a single frame. Names differ between PC and PS2; match them by object number, not by file name.
+- **A missing film file:** the game may ask for it again every frame. There must always be a stub.
+- **A still film** (menu background) must not be converted every frame: the menu drops to 4 fps. Give it two or three frames for the whole length; with one or two the game may keep reopening it.
+- **Memory for a film.** A film in the middle of a level asks for a large contiguous block when the heap is already fragmented. Keep a reserve taken at the very beginning, and test the film inside a level, not at the start of the game.
+- **Films with PS2 buttons** (combos, training): recolour the buttons and repeat them on the bottom screen, see [screen-controls.md](screen-controls.md).
+- **Demo program and full data.** Look for fields that are filled in the demo and empty on the disc (for example the start of a "New game"). Time limits have their own section below.
+- **A probe must repeat the game's actions completely.** A save triggered by one flag without a location was written, but loading led to the menu. Success is not "the file appeared" but "the same level loaded".
 
-## Программа демо: пределы времени
+## Demo program: time limits
 
-Программа из демо сама уходит в меню, даже если данные полные. Искать это **до** первой сборки полной игры, а не после: короткие прогоны предел не достигают, и порт кажется готовым.
+A demo program goes back to the menu by itself even with full data. Look for this **before** the first build of the full game, not after: short runs do not reach the limit, and the port seems finished.
 
-1. **Разрешение.** Это условие издателя демо, а не поломка. Снимать только у того, у кого есть своя полная игра, и только после его ответа «да» (28.12.2026 получено для XXL 2 и «Олимпийских игр»). Защиту дисков это не касается: её не обходим никогда.
-2. **Где искать.** Функция кадра менеджера игры: сложение времени кадра со счётчиком и сравнение с числом из данных. Обычно пределов несколько: без нажатий, на сеанс, на одно сохранение. Проверить все места, где читается каждое число, и все вызовы перехода «в меню», иначе один предел останется.
-3. **Как снимать.** Отодвинуть сами числа (1e6 с), код игры не менять. Сначала сверить, что в памяти лежит ожидаемое число: в другой сборке по этому адресу может быть иное. Выключатель в программе, который «отключает всё», не трогать, если он заодно меняет переходы меню.
-4. **Как проверить быстро.** Не ждать восемь минут: на уровне поставить счётчики за 5 секунд до предела и дать им его перейти. Рядом тот же прогон со старыми пределами – он обязан уйти в меню, иначе проверка ничего не доказывает. Ключ `-DLIMIT_TEST`, файл `limit.txt` на карте оставляет старые пределы.
-5. **Публичная копия.** Код снятия лежит отдельно и туда не идёт.
+1. **Permission.** This is a condition of the demo's publisher, not a defect. Remove it only for someone who owns the full game, and only after they say yes (given on 28.12.2026 for XXL 2 and Olympic Games). This does not concern disc protection: we never bypass that.
+2. **Where to look.** The frame function of the game manager: adding the frame time to a counter and comparing it with a number from the data. There are usually several limits: without input, per session, per save. Check every place that reads each number and every call of the transition "to the menu", otherwise one limit will remain.
+3. **How to remove it.** Move the numbers themselves (1e6 s), do not change the game code. First check that memory holds the expected number: another build may have something else at this address. Do not touch a switch in the program that "turns everything off" if it also changes menu transitions.
+4. **How to check quickly.** Do not wait eight minutes: in a level, set the counters 5 seconds before the limit and let them pass it. Run the same thing with the old limits next to it: it must go to the menu, otherwise the check proves nothing. The key is `-DLIMIT_TEST`; the file `limit.txt` on the card keeps the old limits.
+5. **Public copy.** The removal code is kept separately and does not go there.
 
-| Игра | Пределы |
+| Game | Limits |
 |---|---|
-| XXL 2 | 20 с без нажатий, 480 с сеанса, 3600 с в одном сохранении |
-| «Олимпийские игры» | 30 с без нажатий, 360 с сеанса |
+| XXL 2 | 20 s without input, 480 s per session, 3600 s in one save |
+| Olympic Games | 30 s without input, 360 s per session |
 
-## Программа демо: гибель и конец игры
+## Demo program: death and the end of the game
 
-Кроме времени, демо подменяет **переходы**: там, где полная игра начинает участок заново или предлагает сохраниться, демо показывает прощальный экран и закрывает игру. Прогон без гибели этого не покажет: полная XXL 2 успела собраться с такой ошибкой.
+Besides time, a demo replaces **transitions**: where the full game restarts a section or offers to save, the demo shows a farewell screen and closes the game. A run without a death will not show this: the full XXL 2 had already been built with this error.
 
-1. Записать в пробу состояние менеджера игры при каждой смене и **обязательно убить героя**: упасть, проиграть бой, проиграть состязание.
-2. Найти все входы в прощальное состояние и все вызовы «закрыть игру». У каждого выписать условие.
-3. Настоящий переход взять из программы PS2: та же функция кадра менеджера, та же смена состояний.
-4. Повторить его своей обёрткой вокруг функции кадра. Готовые куски обычно остались в программе ПК, просто их никто не зовёт.
+1. Make the probe write the state of the game manager at every change, and **be sure to kill the hero**: fall, lose a battle, lose an event.
+2. Find every entry into the farewell state and every "close the game" call. Write down the condition of each.
+3. Take the real transition from the PS2 program: the same frame function of the manager, the same change of state.
+4. Repeat it with your own wrapper around the frame function. The ready pieces usually remain in the PC program, it is just that nobody calls them.
 
-| Игра | Что было | Как стало |
+| Game | Before | After |
 |---|---|---|
-| XXL 2 | гибель обоих героев (9 → 12): прощальный экран и выход | участок загружается заново от точки сохранения, около 6 секунд |
-| XXL 2 | «игра пройдена» (флаг `+50:2000000`): прощальный экран и выход | состояние 10: предложить сохранение и игру дальше |
-| «Олимпийские игры» | прощальный экран – только по времени или сообщению `0x266A`, его шлёт лишь уровень демо | менять нечего |
+| XXL 2 | both heroes die (9 → 12): farewell screen and exit | the section reloads from the save point, about 6 seconds |
+| XXL 2 | "game finished" (flag `+50:2000000`): farewell screen and exit | state 10: offer to save and play on |
+| Olympic Games | the farewell screen comes only by time or by message `0x266A`, which only the demo level sends | nothing to change |

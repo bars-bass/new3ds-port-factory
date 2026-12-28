@@ -1,46 +1,46 @@
-# Сборка и проверка
+# Building and testing
 
 ```bash
 bash tools/build.sh platform-test
 python tools/emutest.py platform-test mods.txt
 ```
 
-- Программа читает `autotest.txt` с SD, сама нажимает кнопки, пишет журнал и снимки. Формат: `common/platform-test/tests/README.md`.
-- Каждое изменение закрывать строкой `#! поле знак число`. Снимки смотреть глазами: автопроверка не видит спрятанный текст и героя за стеной.
-- Эмулятор – отдельная копия в `build/azahar`. Настройки и сохранения пользователя не трогать.
+- The program reads `autotest.txt` from the SD card, presses the buttons itself, writes a log and screenshots. Format: `common/platform-test/tests/README.md`.
+- Close every change with a line `#! field sign number`. Look at the screenshots yourself: the automatic check does not see hidden text or a hero behind a wall.
+- The emulator is a separate copy in `build/azahar`. Do not touch the user's settings and saves.
 
-## Игра для ПК (common/win32)
+## PC game (common/win32)
 
-- Обычная сборка: проверки `mods`, `targets`, `tiles`, `stereo`, `sound`, `input`. Запуск: `emu.py ПАПКА СЕКУНДЫ 0 ПРОВЕРКА`. Все шесть нужны после каждой правки, которая попадает в общую сборку.
-- Робот проходит уровни: `CC_EXTRA=-DWALK`, запуск с `play` или `play КАМПАНИЯ`. Уровень задаёт `goto.txt`, участок – `sect.txt`.
-- Замер – `-DPROF`, сверка переписанных функций – `-DSKINTEST`. Подробности в `common/win32/README.md`.
-- Эмулятор запускать только скриптом: без окна и без звука. Одновременно – не больше трёх копий, у каждой своя папка. Закрывать только свои, по полному пути к файлу.
-- Моды проверять наравне с игрой: они выходят за пределы, на которые рассчитан движок, и находят ошибки, которых в самой игре не видно.
+- Normal build: the checks `mods`, `targets`, `tiles`, `stereo`, `sound`, `input`. Run: `emu.py FOLDER SECONDS 0 CHECK`. All six are needed after every change that gets into the shared build.
+- The robot walks the levels: `CC_EXTRA=-DWALK`, run with `play` or `play CAMPAIGN`. The level is set by `goto.txt`, the section by `sect.txt`.
+- Measuring is `-DPROF`, comparing rewritten functions is `-DSKINTEST`. Details are in `common/win32/README.md`.
+- Start the emulator only through the script: no window, no sound. At most three copies at a time, each with its own folder. Close only your own, by the full path to the file.
+- Test mods as thoroughly as the game: they go beyond the limits the engine was designed for and find errors the game itself does not show.
 
-## Грабли
+## Pitfalls
 
-Полная таблица «признак – причина – решение»: [problems.md](problems.md).
+The full table "symptom – cause – fix": [problems.md](problems.md).
 
-- Стандартный Makefile devkitPro ломается, если запускать его из Git Bash: переменные окружения теряются между оболочками. Поэтому `tools/port.mk` в один уровень и с полными путями.
-- `DEVKITPRO` в системе указывает на несуществующий `/opt/devkitpro`.
-- Без `TMP` gcc пишет временные файлы в `C:\WINDOWS` и падает.
-- Python на этой машине печатает в cp1252: вывод переключать на UTF-8.
-- В заменённом шрифте Azahar нет «ё». На консоли шрифт свой.
-- Время кадра в Azahar не говорит о скорости консоли. Годится только сравнение до и после на одной сцене.
-- Azahar считает одну команду процессора за один такт и не учитывает кэш, память и работу видеочипа. «30 кадров в эмуляторе» – не обещание для консоли, человеку так и говорить.
-- **Перед прогоном убедиться, что сборка новая:** время `.elf` позже правки, в журнале сборки нет ошибок. Иначе проверяется старая программа.
-- Два эмулятора рядом – две свои папки (в Burnout 3 ключ `EMU=2`). У них разные сохранения: прогон без профиля крутится в меню и за проверку не считается.
-- **После каждого прогона искать `unmapped` в `user/log/azahar_log.txt` эмулятора.** Чтение или запись по пустому адресу эмулятор пропускает, а консоль на нём падает. В норме таких строк ноль; адрес `PC` перевести в строку кода через `arm-none-eabi-addr2line`. `common/win32/emu.py` ищет их сам и пишет «ОШИБКА».
-- **Короткие прогоны не видят утечек.** До выдачи сборки нужен проход всей игры одним запуском: робот ведёт героя по уровням, журнал пишет занятую память. Пример – `common/win32/test_walk.c`. Так в XXL нашлись утечка потоков (зависание через ~400 подгрузок) и чтение через пустой указатель.
-- **Помощь робота ещё не ошибка порта.** Сначала посмотреть снимки этого места. В XXL робот «стоял» на спуске, хотя герой ехал: место героя в памяти на это время застывает.
-- **Одного чистого прогона мало.** Зависание в толпе Cesar's Challenge нашлось только на третьей минуте боя. Тяжёлую сцену держать не меньше 5 минут.
-- **При зависании** в журнале есть строки сторожа: регистры и адреса возврата. Если регистр указывает сам на себя, искать замкнутый список.
-- **Защиту от пустого указателя в сборке для робота выключать,** иначе она спрячет ошибку от эмулятора.
-- Azahar прощает ошибки, на которых настоящий видеочип зависает. Код рисования сверять с документацией железа ([recon.md](recon.md)) и проверять на консоли.
+- The standard devkitPro Makefile breaks when run from Git Bash: environment variables get lost between shells. That is why `tools/port.mk` has one level and full paths.
+- `DEVKITPRO` in the system points to `/opt/devkitpro`, which does not exist.
+- Without `TMP`, gcc writes temporary files to `C:\WINDOWS` and fails.
+- Python on this machine prints in cp1252: switch the output to UTF-8.
+- Azahar's replacement font lacks one Russian letter (U+0451). The console has its own font.
+- Frame time in Azahar says nothing about console speed. Only a before-and-after comparison on one scene is useful.
+- Azahar counts one CPU instruction as one cycle and ignores the cache, memory and GPU work. "30 frames in the emulator" is not a promise for the console; tell the human exactly that.
+- **Before a run make sure the build is new:** the `.elf` is newer than the change and the build log has no errors. Otherwise you are testing the old program.
+- Two emulators side by side need two folders of their own (in Burnout 3 the key `EMU=2`). Their saves differ: a run without a profile loops in the menu and does not count as a check.
+- **After every run search for `unmapped` in the emulator's `user/log/azahar_log.txt`.** The emulator lets a read or write at an empty address pass, the console crashes on it. Normally there are zero such lines; turn the `PC` address into a source line with `arm-none-eabi-addr2line`. `common/win32/emu.py` looks for them itself and reports an error.
+- **Short runs do not see leaks.** Before a build is handed over, the whole game must be played in one run: the robot leads the hero through the levels, the log records the memory in use. Example: `common/win32/test_walk.c`. In XXL this found a thread leak (a freeze after ~400 loads) and a read through a null pointer.
+- **The robot helping itself is not yet a port error.** Look at the screenshots of that spot first. In XXL the robot "stood still" on a slide although the hero was moving: the hero's position in memory freezes during it.
+- **One clean run is not enough.** The freeze in the crowd of Cesar's Challenge appeared only in the third minute of battle. Hold a heavy scene for at least 5 minutes.
+- **On a freeze** the log has watchdog lines: registers and return addresses. If a register points to itself, look for a list closed into a loop.
+- **Turn the null-pointer guard off in the robot's build,** otherwise it hides the error from the emulator.
+- Azahar forgives errors on which the real GPU hangs. Compare drawing code with the hardware documentation ([recon.md](recon.md)) and check it on the console.
 
-## Проверка не должна читать чужой результат
+## A check must not read someone else's result
 
-- Перед установкой CIA в тестовый эмулятор удалить прежнюю установку этой же игры. Иначе в папке копятся `.app`, и запускается старая программа (было 27.12.2026).
-- «Установлено» считать по папке именно этой игры (`title/00040000/НОМЕР`). Если считать все `.app` в эмуляторе, соседняя игра выдаёт себя за новую, и установка обрывается (было 28.12.2026).
-- Перед прогоном удалять прежний `run.txt`. Если прогон прервали по времени, старый журнал выглядит как новый.
-- Журнал без строки `done` не считается пройденным. Повторить в одиночку с `WAIT=60` и выяснить: зависание это или нехватка времени.
+- Before installing a CIA into the test emulator, delete the previous installation of the same game. Otherwise `.app` files pile up in the folder and the old program starts (happened on 27.12.2026).
+- Decide "installed" by the folder of exactly this game (`title/00040000/ID`). If you count every `.app` in the emulator, a neighbouring game passes for the new one and the installation is cut short (happened on 28.12.2026).
+- Delete the previous `run.txt` before a run. If a run was stopped by timeout, the old log looks like a new one.
+- A log without the line `done` does not count as passed. Repeat it alone with `WAIT=60` and find out whether it is a freeze or a lack of time.

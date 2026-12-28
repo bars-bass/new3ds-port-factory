@@ -1,18 +1,18 @@
 <!doctype html>
-<html lang="ru" data-lang="ru">
+<html lang="en" data-lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>New 3DS Port Factory</title>
-<meta name="description" content="Игры, которые ИИ-агенты переносят на New Nintendo 3DS: состояние каждого порта и как собрать его из своей копии.">
+<meta name="description" content="Games that AI agents port to the New Nintendo 3DS: current status of every port and how to build one from your own copy.">
 <meta property="og:title" content="New 3DS Port Factory">
 <meta property="og:image" content="https://bars-bass.github.io/new3ds-port-factory/img/burnout3-2.webp">
-<!-- Страница собрана из docs/landing: править ports.json или template.html, затем python docs/landing/build.py -->
+<!-- Generated from docs/landing: edit ports.json or template.html, then run python docs/landing/build.py -->
 <style>
 @font-face{font-family:Rounded;font-weight:400;font-display:swap;src:url(fonts/rounded-Medium.woff2) format("woff2")}
 @font-face{font-family:Rounded;font-weight:700;font-display:swap;src:url(fonts/rounded-Bold.woff2) format("woff2")}
 @font-face{font-family:Rounded;font-weight:800;font-display:swap;src:url(fonts/rounded-ExtraBold.woff2) format("woff2")}
-/* Цвета – кнопки New 3DS: A красная, B жёлтая, X синяя, Y зелёная */
+/* Palette: New 3DS face buttons — A red, B yellow, X blue, Y green */
 :root{--bg:#eceef2;--card:#fff;--ink:#1b1d24;--soft:#565b69;--line:#d5d9e1;--link:#1f4fc4;
 --a:#d8343f;--b:#e8a800;--x:#2f6be0;--y:#1f9a57;--shell:#fbfbfd;--shell2:#dfe2e9;--bezel:#16171c;--focus:#2f6be0;color-scheme:light}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#15161b;--card:#20222a;--ink:#eef0f5;--soft:#a9afbf;--line:#343845;--link:#8fb2ff;
@@ -22,7 +22,7 @@
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.55 Rounded,"Segoe UI",system-ui,sans-serif}
-html[data-lang=ru] .en,html[data-lang=en] .ru{display:none}
+html[data-lang=en] .uk,html[data-lang=en] .ru,html[data-lang=uk] .en,html[data-lang=uk] .ru,html[data-lang=ru] .en,html[data-lang=ru] .uk{display:none}
 a{color:var(--link);text-underline-offset:3px}
 :focus-visible{outline:3px solid var(--focus);outline-offset:3px;border-radius:6px}
 .wrap{max-width:1160px;margin:0 auto;padding:0 24px}
@@ -37,7 +37,7 @@ p{margin:0}
 .lang button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .lang button:focus-visible{outline-offset:-4px}
 
-/* Первый экран: консоль, где нижний экран переключает верхний */
+/* Hero: console where bottom screen switches top screen */
 .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,520px);gap:56px;align-items:center;padding:32px 0 72px}
 .hero>*{min-width:0}
 .hero .lead{font-size:19px;color:var(--soft);margin:22px 0 28px;max-width:34em}
@@ -65,7 +65,7 @@ font:700 15px/1.15 Rounded,sans-serif;padding:0 10px;cursor:pointer;text-align:l
 section{padding:56px 0}
 .sub{color:var(--soft);max-width:44em;margin-top:12px}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:40px 32px;margin-top:44px}
-/* Карточка игры: выступ справа, как у картриджа 3DS */
+/* Port card with 3DS cartridge tab on top right */
 .card{position:relative;background:var(--card);border-radius:16px 0 16px 16px;padding:16px;display:flex;flex-direction:column;scroll-margin-top:32px;min-width:0}
 .card::before{content:"";position:absolute;right:0;top:-12px;width:26%;height:13px;background:var(--card);border-radius:7px 7px 0 0}
 .shot{display:block;width:100%;height:auto;aspect-ratio:400/240;object-fit:cover;border-radius:8px;background:#0d1420}
@@ -102,7 +102,7 @@ ol li::before{content:counter(n);position:absolute;left:0;top:-1px;width:32px;he
 footer{border-top:1px solid var(--line);padding:32px 0 56px;color:var(--soft);font-size:15px}
 footer p{max-width:52em}footer p+p{margin-top:10px}
 @media (max-width:900px){.hero{grid-template-columns:minmax(0,1fr);gap:40px;padding:20px 0 48px}.steps,.tools{grid-template-columns:minmax(0,1fr);gap:36px}}
-@media (max-width:480px){.wrap{padding:0 16px}.top{gap:12px}.top .gh{display:none}.low button{font-size:13px;padding:0 7px}.low small{font-size:11px}.lid{padding:16px 9% 20px}
+@media (max-width:480px){.wrap{padding:0 16px}.top{gap:12px}.top .gh{display:none}.lang button{padding:9px 11px}.low button{font-size:13px;padding:0 7px}.low small{font-size:11px}.lid{padding:16px 9% 20px}
 .base{grid-template-columns:1fr 64% 1fr}.abxy i{font-size:8px}dl{grid-template-columns:6.2em 1fr;gap:0 10px}.card{padding:12px}.body{padding:16px 4px 6px}section{padding:40px 0}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
@@ -112,27 +112,27 @@ footer p{max-width:52em}footer p+p{margin-top:10px}
 <header class="top">
   <b>New 3DS Port Factory</b>
   <a class="gh" href="{{repo}}">GitHub</a>
-  <div class="lang" role="group" aria-label="Язык / Language"><button type="button" data-set="ru" aria-pressed="true">RU</button><button type="button" data-set="en" aria-pressed="false">EN</button></div>
+  <div class="lang" role="group" aria-label="Language / Мова / Язык"><button type="button" data-set="en" aria-pressed="true">EN</button><button type="button" data-set="uk" aria-pressed="false">UA</button><button type="button" data-set="ru" aria-pressed="false">RU</button></div>
 </header>
 <main>
 <div class="hero">
   <div>
-    <h1>{{t:ИИ-агенты переносят игры на New Nintendo 3DS|AI agents port games to the New Nintendo 3DS}}</h1>
-    <p class="lead">{{t:Это эксперимент, а не готовый продукт. Здесь видно, что уже играется, что проверено только в эмуляторе и чего в каждом порте не хватает.|This is an experiment, not a finished product. See what is playable, what has only run in an emulator and what each port still lacks.}}</p>
-    <a class="go" href="#ports">{{t:Смотреть порты|See the ports}}</a>
-    <a href="#build">{{t:Как собрать|How to build}}</a>
+    <h1>{{t:AI agents port games to the New Nintendo 3DS|ШІ-агенти портують ігри на New Nintendo 3DS|ИИ-агенты переносят игры на New Nintendo 3DS}}</h1>
+    <p class="lead">{{t:This is an experiment, not a finished product. See what is playable, what has only run in an emulator and what each port still lacks.|Це експеримент, а не готовий продукт. Тут видно, що вже працює, що перевірено лише в емуляторі та чого бракує кожному порту.|Это эксперимент, а не готовый продукт. Здесь видно, что уже играется, что проверено только в эмуляторе и чего в каждом порте не хватает.}}</p>
+    <a class="go" href="#ports">{{t:See the ports|Дивитися порти|Смотреть порты}}</a>
+    <a href="#build">{{t:How to build|Як зібрати|Как собрать}}</a>
   </div>
   <div class="ds">
     <div class="lid"><div class="scr"><div class="up" id="up">{{hero_top}}</div></div></div>
     <div class="base"><span class="pad"></span>
-      <div class="scr"><div class="low" id="low" role="group" aria-label="Игра на верхнем экране / Game on the top screen">{{hero_low}}</div></div>
+      <div class="scr"><div class="low" id="low" role="group" aria-label="Game on the top screen / Гра на верхньому екрані / Игра на верхнем экране">{{hero_low}}</div></div>
       <span class="abxy" aria-hidden="true"><i class="kx">X</i><i class="ky">Y</i><i class="ka">A</i><i class="kb">B</i></span></div>
   </div>
 </div>
 
 <section id="ports">
-  <h2>{{t:Порты|Ports}}</h2>
-  <p class="sub">{{t:Состояние на {{updated}}. Все кадры сняты с верхнего экрана в эмуляторе Azahar. О скорости на консоли они не говорят.|As of {{updated}}. Every picture is the top screen in the Azahar emulator. They say nothing about speed on the console.}}</p>
+  <h2>{{t:Ports|Порти|Порты}}</h2>
+  <p class="sub">{{t:As of {{updated}}. Every picture is the top screen in the Azahar emulator. They say nothing about speed on the console.|Станом на {{updated}}. Усі кадри знято з верхнього екрана в емуляторі Azahar. Про швидкість на консолі вони не свідчать.|Состояние на {{updated}}. Все кадры сняты с верхнего экрана в эмуляторе Azahar. О скорости на консоли они не говорят.}}</p>
   <div class="key">{{key}}</div>
   <div class="cards">
 {{cards}}
@@ -141,44 +141,44 @@ footer p{max-width:52em}footer p+p{margin-top:10px}
 
 <section id="build" class="steps">
   <div>
-    <h2>{{t:Собрать порт для себя|Build a port for yourself}}</h2>
+    <h2>{{t:Build a port for yourself|Зібрати порт для себе|Собрать порт для себя}}</h2>
     <ol>
-      <li>{{t:Возьми свою копию игры. Файлов игр, образов и готовых CIA в проекте нет.|Take your own copy of the game. The project holds no game files, images or ready CIA.}}</li>
-      <li>{{t:Нужна New 3DS или New 2DS с Luma3DS и FBI. Обычной 3DS не хватит памяти.|You need a New 3DS or New 2DS with Luma3DS and FBI. The original 3DS lacks memory.}}</li>
-      <li>{{t:Поставь Python и devkitPro, скачай репозиторий и открой инструкцию в карточке игры.|Install Python and devkitPro, download the repository and open the guide on the game’s card.}}</li>
-      <li>{{t:Скопируй CIA на карту и установи через FBI. Для звука нужен файл dspfirm.cdc, его создаёт сама консоль.|Copy the CIA to the card and install it with FBI. Sound needs dspfirm.cdc, which the console itself creates.}}</li>
+      <li>{{t:Take your own copy of the game. The project holds no game files, images or ready CIA.|Візьми власну копію гри. Файлів ігор, образів і готових CIA у проєкті немає.|Возьми свою копию игры. Файлов игр, образов и готовых CIA в проекте нет.}}</li>
+      <li>{{t:You need a New 3DS or New 2DS with Luma3DS and FBI. The original 3DS lacks memory.|Потрібна New 3DS або New 2DS із Luma3DS та FBI. Звичайній 3DS не вистачить пам’яті.|Нужна New 3DS или New 2DS с Luma3DS и FBI. Обычной 3DS не хватит памяти.}}</li>
+      <li>{{t:Install Python and devkitPro, download the repository and open the guide on the game’s card.|Встанови Python і devkitPro, завантаж репозиторій та відкрий інструкцію на картці гри.|Поставь Python и devkitPro, скачай репозиторий и открой инструкцию в карточке игры.}}</li>
+      <li>{{t:Copy the CIA to the card and install it with FBI. Sound needs dspfirm.cdc, which the console itself creates.|Скопіюй CIA на картку пам’яті та встанови через FBI. Для звуку потрібен файл dspfirm.cdc, який створює сама консоль.|Скопируй CIA на карту и установи через FBI. Для звука нужен файл dspfirm.cdc, его создаёт сама консоль.}}</li>
     </ol>
-    <a class="more" href="{{blob}}ports/asterix-xxl/BUILD.md">{{t:Самая подробная инструкция – у XXL|The most detailed guide is for XXL (Russian)}}</a>
+    <a class="more" href="{{blob}}ports/asterix-xxl/BUILD.md">{{t:The most detailed guide is for XXL|Найдокладніша інструкція — для XXL|Самая подробная инструкция – у XXL}}</a>
   </div>
   <div>
-    <h2>{{t:Перенести свою игру|Port another game}}</h2>
+    <h2>{{t:Port another game|Портувати іншу гру|Перенести свою игру}}</h2>
     <ol>
-      <li>{{t:Дай агенту скил port-3ds: в нём порядок работы, пределы консоли и список прошлых ошибок.|Give your agent the port-3ds skill: the order of work, console limits and past mistakes.}}</li>
-      <li>{{t:Начни с разведки: своя копия, движок, память, защита, открытые разборы кода.|Start with research: your copy, engine, memory, protection, open reverse-engineering work.}}</li>
-      <li>{{t:Доведи игру до первого уровня в эмуляторе, затем пусти робота по всей игре.|Reach the first level in the emulator, then let the robot run through the whole game.}}</li>
-      <li>{{t:Проверь на настоящей консоли и пришли pull request с карточкой для этой страницы.|Check it on a real console and send a pull request with a card for this page.}}</li>
+      <li>{{t:Give your agent the port-3ds skill: the order of work, console limits and past mistakes.|Дай агенту скіл port-3ds: у ньому порядок роботи, обмеження консолі та список минулих помилок.|Дай агенту скил port-3ds: в нём порядок работы, пределы консоли и список прошлых ошибок.}}</li>
+      <li>{{t:Start with research: your copy, engine, memory, protection, open reverse-engineering work.|Почни з розвідки: власна копія, рушій, пам’ять, захист, відкриті розбори коду.|Начни с разведки: своя копия, движок, память, защита, открытые разборы кода.}}</li>
+      <li>{{t:Reach the first level in the emulator, then let the robot run through the whole game.|Доведи гру до першого рівня в емуляторі, а потім запусти робота по всій грі.|Доведи игру до первого уровня в эмуляторе, затем пусти робота по всей игре.}}</li>
+      <li>{{t:Check it on a real console and send a pull request with a card for this page.|Перевір на справжній консолі та надішли pull request із карткою для цієї сторінки.|Проверь на настоящей консоли и пришли pull request с карточкой для этой страницы.}}</li>
     </ol>
-    <a class="more" href="{{blob}}.claude/skills/port-3ds/SKILL.md">{{t:Открыть скил port-3ds|Open the port-3ds skill (Russian)}}</a>
+    <a class="more" href="{{blob}}.claude/skills/port-3ds/SKILL.md">{{t:Open the port-3ds skill|Відкрити скіл port-3ds|Открыть скил port-3ds}}</a>
   </div>
 </section>
 
 <section id="tools">
-  <h2>{{t:Чужие инструменты|Tools by others}}</h2>
-  <p class="sub">{{t:Три «Астерикса», Gran Turismo 4 и Burnout 3 перенесены без этих двух проектов. Потом мы разобрали похожие репозитории, увидели, что лицензия MIT это позволяет, и сделали форки. Они подключены для следующих портов.|The three Asterix games, Gran Turismo 4 and Burnout 3 were ported without these two projects. Later we studied similar repositories, saw that the MIT licence allows it, and forked them. They are connected for the next ports.}}</p>
+  <h2>{{t:Tools by others|Сторонні інструменти|Чужие инструменты}}</h2>
+  <p class="sub">{{t:The three Asterix games, Gran Turismo 4 and Burnout 3 were ported without these two projects. Later we studied similar repositories, saw that the MIT licence allows it, and forked them. They are connected for the next ports.|Три частини Asterix, Gran Turismo 4 та Burnout 3 портовано без цих двох проєктів. Згодом ми вивчили схожі репозиторії, переконалися, що ліцензія MIT це дозволяє, і зробили форки. Вони підключені для наступних портів.|Три «Астерикса», Gran Turismo 4 и Burnout 3 перенесены без этих двух проектов. Потом мы разобрали похожие репозитории, увидели, что лицензия MIT это позволяет, и сделали форки. Они подключены для следующих портов.}}</p>
   <div class="tools">
     <div><h3><a href="https://github.com/Alexispher/pocketport-anything">pocketport-anything</a></h3>
-      <p>{{t:Набор для переноса игр на 3DS силами ИИ: перевод ARM64, x86-64 и MIPS32 в C, правила для железа и проверки в Azahar.|An AI toolkit for 3DS ports: ARM64, x86-64 and MIPS32 to C, hardware rules and checks in Azahar.}}</p>
-      <p class="by">{{t:Автор|By}} <a href="https://github.com/Alexispher">Alexispher</a> · MIT · <a href="https://github.com/bars-bass/pocketport-anything">{{t:наш форк|our fork}}</a></p></div>
+      <p>{{t:An AI toolkit for 3DS ports: ARM64, x86-64 and MIPS32 to C, hardware rules and checks in Azahar.|Набір для портування ігор на 3DS за допомогою ШІ: переклад ARM64, x86-64 і MIPS32 у C, правила заліза та перевірки в Azahar.|Набор для переноса игр на 3DS силами ИИ: перевод ARM64, x86-64 и MIPS32 в C, правила для железа и проверки в Azahar.}}</p>
+      <p class="by">{{t:By|Автор|Автор}} <a href="https://github.com/Alexispher">Alexispher</a> · MIT · <a href="https://github.com/bars-bass/pocketport-anything">{{t:our fork|наш форк|наш форк}}</a></p></div>
     <div><h3><a href="https://github.com/GeneralAtrox/PortPipeline">PortPipeline</a></h3>
-      <p>{{t:Переводит код Dreamcast, Saturn, GameCube, Xbox, Xbox 360, N64, Mega Drive и GBA в C по одной функции и сверяет каждую с оригиналом в эмуляторе.|Turns Dreamcast, Saturn, GameCube, Xbox, Xbox 360, N64, Mega Drive and GBA code into C one function at a time and checks each against the original in an emulator.}}</p>
-      <p class="by">{{t:Автор|By}} <a href="https://github.com/GeneralAtrox">GeneralAtrox</a> · MIT · <a href="https://github.com/bars-bass/PortPipeline">{{t:наш форк|our fork}}</a></p></div>
+      <p>{{t:Turns Dreamcast, Saturn, GameCube, Xbox, Xbox 360, N64, Mega Drive and GBA code into C one function at a time and checks each against the original in an emulator.|Перекладає код Dreamcast, Saturn, GameCube, Xbox, Xbox 360, N64, Mega Drive та GBA в C по одній функції й звіряє кожну з оригіналом в емуляторі.|Переводит код Dreamcast, Saturn, GameCube, Xbox, Xbox 360, N64, Mega Drive и GBA в C по одной функции и сверяет каждую с оригиналом в эмуляторе.}}</p>
+      <p class="by">{{t:By|Автор|Автор}} <a href="https://github.com/GeneralAtrox">GeneralAtrox</a> · MIT · <a href="https://github.com/bars-bass/PortPipeline">{{t:our fork|наш форк|наш форк}}</a></p></div>
   </div>
-  <p class="sub">{{t:Остальные проекты, на которые мы опираемся, перечислены|Other projects we rely on are listed}} <a href="{{repo}}#другие-публичные-репозитории">{{t:в README|in the README}}</a>.</p>
+  <p class="sub">{{t:Other projects we rely on are listed|Інші проєкти, на які ми спираємося, перелічені|Остальные проекты, на которые мы опираемся, перечислены}} <a href="{{repo}}#other-public-repositories">{{t:in the README|у README|в README}}</a>.</p>
 </section>
 </main>
 <footer>
-  <p>{{t:Неофициальный фанатский проект. Он не связан с Nintendo, издателями и разработчиками игр. Названия, товарные знаки и изображения из игр принадлежат их владельцам.|Unofficial fan project, not affiliated with Nintendo or the publishers and developers of these games. Names, trademarks and in-game images belong to their owners.}}</p>
-  <p>{{t:Шрифт|Font}} <a href="https://fonts.google.com/specimen/M+PLUS+Rounded+1c">M PLUS Rounded 1c</a>, <a href="{{blob}}docs/fonts/OFL.txt">OFL</a>.</p>
+  <p>{{t:Unofficial fan project, not affiliated with Nintendo or the publishers and developers of these games. Names, trademarks and in-game images belong to their owners.|Неофіційний фанатський проєкт, не пов’язаний із Nintendo, видавцями та розробниками ігор. Назви, торгові марки та зображення з ігор належать їхнім власникам.|Неофициальный фанатский проект. Он не связан с Nintendo, издателями и разработчиками игр. Названия, товарные знаки и изображения из игр принадлежат их владельцам.}}</p>
+  <p>{{t:Font|Шрифт|Шрифт}} <a href="https://fonts.google.com/specimen/M+PLUS+Rounded+1c">M PLUS Rounded 1c</a>, <a href="{{blob}}docs/fonts/OFL.txt">OFL</a>.</p>
 </footer>
 </div>
 <script>
@@ -187,7 +187,8 @@ footer p{max-width:52em}footer p+p{margin-top:10px}
   function press(list,on){list.forEach(function(b){b.setAttribute('aria-pressed',b===on)})}
   function lang(l){root.dataset.lang=l;root.lang=l;press([].slice.call(document.querySelectorAll('[data-set]')),document.querySelector('[data-set='+l+']'))}
   var saved=null;try{saved=localStorage.getItem('lang')}catch(e){}
-  lang(saved==='ru'||saved==='en'?saved:/^(ru|uk|be|kk)/i.test(navigator.language||'ru')?'ru':'en');
+  var nav=(navigator.language||'en').toLowerCase();
+  lang(saved==='en'||saved==='uk'||saved==='ru'?saved:/^uk/i.test(nav)?'uk':/^(ru|be|kk)/i.test(nav)?'ru':'en');
   document.addEventListener('click',function(e){
     var b=e.target.closest('button');if(!b)return;
     if(b.dataset.set){lang(b.dataset.set);try{localStorage.setItem('lang',b.dataset.set)}catch(x){}}

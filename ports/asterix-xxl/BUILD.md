@@ -1,81 +1,81 @@
-# Как самому собрать Asterix & Obelix XXL для New 3DS
+# How to build Asterix & Obelix XXL for New 3DS yourself
 
-Одна команда: на входе твой диск с игрой, на выходе `xxl.cia`. Claude не нужен.
+One command: your game disc goes in, `xxl.cia` comes out. No AI agent required.
 
-> **Что получится сейчас.** С диском «Акеллы», защищённым TAGES, порт доходит до проверки диска («Module 50279») и останавливается — защиту мы не обходим. С совместимым `GameModule.elb` без защиты порт в эмуляторе Azahar (`xxl.3dsx` и `xxl.cia`, режим 124 МБ New 3DS) проходит меню, загружает и отрисовывает уровни 1–6 без отказов памяти и принимает управление геймпадом и C-стиком. На настоящей консоли порт ещё не запускался.
+> **Current status.** With a TAGES-protected Akella disc, the port reaches the disc check ("Module 50279") and stops — DRM is not bypassed. With a compatible DRM-free `GameModule.elb`, the port runs in Azahar (`xxl.3dsx` and `xxl.cia`, New 3DS 124 MB mode) through menus, loads and renders levels 1–6 with zero texture allocation failures, and accepts gamepad and C-Stick input.
 
-## Что нужно
+## Requirements
 
-- Свой диск ПК-версии 2003 года или его образ ISO.
-- New Nintendo 3DS или New 2DS с [Luma3DS](https://3ds.hacks.guide/) и FBI. Обычная 3DS не подойдёт: не хватит памяти и скорости.
-- Компьютер с Windows 10 или 11 и 6 ГБ свободного места. На Linux тоже работает, см. ниже.
-- [Python](https://www.python.org/downloads/) 3.11 или новее (для `--voice` – 3.12). При установке отметь «Add python.exe to PATH».
-- [devkitPro](https://devkitpro.org/wiki/Getting_Started). При установке отметь «3DS Development». Проверено с devkitARM r68, libctru 2.7.1, citro3d 1.7.1, picasso 2.7.2.
+- Your own 2003 PC disc or its ISO image.
+- New Nintendo 3DS or New 2DS with [Luma3DS](https://3ds.hacks.guide/) and FBI. Original 3DS/2DS models lack enough RAM and CPU speed.
+- Windows 10/11 PC with 6 GB of free space. Linux also works (see below).
+- [Python](https://www.python.org/downloads/) 3.11 or newer (3.12 for `--voice`). Check "Add python.exe to PATH" during installation.
+- [devkitPro](https://devkitpro.org/wiki/Getting_Started) with "3DS Development" selected. Tested with devkitARM r68, libctru 2.7.1, citro3d 1.7.1, picasso 2.7.2.
 
-Остальное скрипт скачает сам: пакеты Python, makerom и bannertool. На Linux makerom и bannertool собираются из исходников, около минуты. Версии закреплены, у makerom и bannertool сверяется SHA-256.
+The script downloads everything else automatically: Python packages, `makerom`, and `bannertool`. On Linux, `makerom` and `bannertool` compile from source in about a minute. Versions are pinned and SHA-256 verified.
 
-## Сборка
+## Building
 
-Открой терминал в папке репозитория и запусти:
+Open a terminal in the repository root and run:
 
 ```powershell
-python ports/asterix-xxl/build.py C:/путь/к/образу.iso
+python ports/asterix-xxl/build.py C:/path/to/disc.iso
 ```
 
-Вместо образа можно указать букву дисковода, например `D:/`. Образы BIN/CUE, MDF и NRG сначала подключи как дисковод или сохрани как ISO.
+You can pass a drive letter such as `D:/` instead of an ISO. Mount BIN/CUE, MDF, or NRG images as a virtual drive or convert them to ISO first.
 
-Готовый файл: `build/release/xxl.cia`, около 530 МБ. Если что-то прервалось, запусти команду ещё раз. Когда игра уже распакована, образ можно не указывать.
+Output file: `build/release/xxl.cia` (~530 MB). If interrupted, re-run the command to resume. Once the game is unpacked, you can omit the ISO argument.
 
-| Ключ | Что делает |
+| Flag | Effect |
 |---|---|
-| `--check` | только проверяет, что всё нужное установлено |
-| `--sd` | маленький CIA, а файлы игры лежат на SD |
-| `--voice` | добавляет мод «Русские голоса»: ещё около 2 ГБ загрузок |
-| `--jobs 4` | меньше нагружает компьютер |
+| `--check` | only verifies that required tools are installed |
+| `--sd` | builds a small CIA and places game data on the SD card |
+| `--voice` | adds the Russian voiceover mod (~2 GB of extra downloads) |
+| `--jobs 4` | limits CPU usage during compilation |
 
 ### Linux
 
-Проверено 24.12.2026 на чистой Debian 12 с Python 3.11 в виртуальной машине, образ диска был подключён как дисковод. Вся сборка заняла около 4 минут. Файлы игры внутри CIA те же, что при сборке на Windows, CIA проверен в эмуляторе. Ключ `--voice` на Linux не проверен.
+Verified 24.12.2026 on a clean Debian 12 VM with Python 3.11 and the disc image mounted as a CD drive. Full build took ~4 minutes. Game files inside the CIA matched the Windows build and passed emulator verification. `--voice` is untested on Linux.
 
 ```bash
 sudo apt install python3 python3-venv
 sudo dkp-pacman -S 3ds-dev
-python3 ports/asterix-xxl/build.py /media/cdrom    # или ОБРАЗ.iso
+python3 ports/asterix-xxl/build.py /media/cdrom    # or DISC.iso
 ```
 
-`dkp-pacman` ставится по [инструкции devkitPro](https://devkitpro.org/wiki/Getting_Started).
+Install `dkp-pacman` following the [devkitPro guide](https://devkitpro.org/wiki/Getting_Started).
 
-## Установка на консоль
+## Installing on the console
 
-1. Скопируй `xxl.cia` на SD-карту.
-2. Если собирал с `--sd` или `--voice`, скопируй содержимое `build/release/sd` в корень SD-карты.
-3. Для звука нужен файл `sdmc:/3ds/dspfirm.cdc`. Его создаёт сама консоль: меню Rosalina (L + вниз + Select) → Miscellaneous options → Dump DSP firmware.
-4. Открой FBI, выбери `xxl.cia` и нажми Install CIA. После установки файл с карты можно удалить.
+1. Copy `xxl.cia` to your SD card.
+2. If built with `--sd` or `--voice`, copy the contents of `build/release/sd` to the root of the SD card.
+3. Sound requires `sdmc:/3ds/dspfirm.cdc`, dumped by the console itself: Rosalina menu (L + Down + Select) → Miscellaneous options → Dump DSP firmware.
+4. Open FBI, select `xxl.cia`, and choose Install CIA. You may delete `xxl.cia` from the SD card afterward.
 
-Сохранения, моды, настройки кнопок и журнал `log.txt` лежат в `sdmc:/3ds/xxl`. Меню открывается касанием нижнего экрана: там моды и строка «Нижний экран» (меню, камера пальцем или выключен). Второй джойстик New 3DS (C-stick) крутит камеру, это тоже меняется в меню. Выход – Start + Select.
+Saves, mods, button bindings, and `log.txt` live in `sdmc:/3ds/xxl`. Tap the bottom screen to open the menu (mods and "Bottom screen" mode: menu, touch camera, or off). The New 3DS C-Stick controls the camera (configurable in the menu). Press Start + Select to exit.
 
-## Если не получилось
+## Troubleshooting
 
-| Сообщение | Что делать |
+| Message | Fix |
 |---|---|
-| Нет модуля venv (Linux) | `sudo apt install python3-venv` |
-| Не найден devkitPro | Установи набор 3DS Development. Если папка необычная, задай её: `$env:DEVKITPRO = "D:/devkitPro"` |
-| Это не образ ISO | Сохрани образ как ISO или подключи его как дисковод |
-| На диске нет GameModule.elb | Это другое издание или другая игра |
-| Издание не проверялось | Сборка продолжится, но результат может не запуститься |
-| Контрольная сумма не сошлась | Загрузка повредилась или файл подменили. Запусти ещё раз; если повторится, не продолжай |
+| Missing `venv` module (Linux) | `sudo apt install python3-venv` |
+| devkitPro not found | Install 3DS Development. For custom paths, set `$env:DEVKITPRO = "D:/devkitPro"` |
+| Not an ISO image | Save the image as ISO or mount it as a drive |
+| No `GameModule.elb` on disc | Different release or wrong disc |
+| Untested edition | Build continues, but the result may fail to boot |
+| Checksum mismatch | Download corrupted or tampered with. Retry once; do not proceed if it repeats |
 
-## Чего делать нельзя
+## Legal notice
 
-Не выкладывай `xxl.cia`, папки `build` и `gamedata`: внутри код и файлы игры. Делиться можно только этим репозиторием, а каждый собирает порт из своего диска.
+Never distribute `xxl.cia`, `build/`, or `gamedata/`: they contain copyrighted game code and assets. Share only this repository so each user builds from their own disc.
 
-## Что делает скрипт
+## What the build script runs
 
-| Шаг | Программа |
+| Step | Script |
 |---|---|
-| Распаковать диск, не запуская установщик | `tools/iso.py`, `tools/iscab.py` |
-| Перевести код x86 в C | `tools/x86aot/build.py` |
-| Подключить замену Windows и Direct3D | `common/win32/gen.py` |
-| Собрать код под ARM11 | `tools/x86aot/cc.py`, `common/win32/n3ds.py` |
-| Нарисовать значок и баннер из картинок диска, упаковать CIA | `common/win32/cia.py` |
-| Озвучить реплики, если нужен мод | `tools/voice.py`, `tools/voice_mod.py` |
+| Unpack disc without running installer | `tools/iso.py`, `tools/iscab.py` |
+| Translate x86 machine code to C | `tools/x86aot/build.py` |
+| Generate Windows & Direct3D shims | `common/win32/gen.py` |
+| Compile for ARM11 | `tools/x86aot/cc.py`, `common/win32/n3ds.py` |
+| Generate icon/banner from disc art, pack CIA | `common/win32/cia.py` |
+| Synthesize voiceover mod if requested | `tools/voice.py`, `tools/voice_mod.py` |

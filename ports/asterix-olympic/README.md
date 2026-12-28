@@ -1,14 +1,14 @@
-# Asterix at the Olympic Games (2007) для New 3DS
+# Asterix at the Olympic Games (2007) for New 3DS
 
-**Состояние (27.12.2026): демоверсия работает в эмуляторе от меню до уровня.** На консоли не запускали. Полная игра (уровни своего диска + программа демо) в работе: меню и все 12 уровней загружаются.
+**Status (27.12.2026): the demo runs in the emulator from menu into gameplay.** Never run on console. The full game (levels from your disc + demo executable) is in progress: the menu and all 12 levels load.
 
-- Демо 2007 года (`gamedata/asterix-olympic-demo`), не защищено, 19 496 функций. Установщик не запускали.
-- Отдельная игра: `build/release/olympic-demo.cia`, 638 МБ, номер 000400000FB3A300, папка `/3ds/olympic`.
-- В Azahar из установленного CIA: язык, меню, храм, разговоры, 13–16 к/с, 75 с без сбоев.
-- **Память тесная.** Обычных 60 МБ и даже 72 МБ не хватило: 40 текстур не поместились, игра остановилась. Работает бережливый режим на 90 МБ (`LEAN` в `common/win32/games.py`). Нужен именно CIA: программа `.3dsx` получает 96 МБ, а не 124. При 98 МБ видеочипу и звуку уже не остаётся места.
-- Игра читает файлы в фоне: чтение нужно завершать позже, а не сразу (`h_ReadFile2` в `more.c`), иначе загрузка уровня висла.
-- Надпись «Press ENTER» – нажать A.
-- **Полная игра.** По PCGamingWiki, европейский диск с TAGES 5.5 и Solidshield, русский со StarForce 5.5. Издания без защиты не нашли, защиту не обходим. Без него дальше демо не продвинуться.
+- 2007 demo (`gamedata/asterix-olympic-demo`), DRM-free, 19,496 functions. Installer was not executed.
+- Separate title: `build/release/olympic-demo.cia`, 638 MB, Title ID `000400000FB3A300`, directory `/3ds/olympic`.
+- In Azahar from the installed CIA: language select, menu, temple, dialogue, 13–16 fps, 75 s with no crashes.
+- **Tight memory.** Standard 60 MB and even 72 MB were insufficient: 40 textures failed to allocate and the game halted. Works in 90 MB low-memory mode (`LEAN` in `common/win32/games.py`). Requires a CIA: `.3dsx` only receives 96 MB rather than 124 MB. At 98 MB, GPU and audio run out of space.
+- The game reads files asynchronously: reads must complete asynchronously rather than immediately (`h_ReadFile2` in `more.c`), otherwise level loading hangs.
+- "Press ENTER" prompt: press A.
+- **Full game.** Per PCGamingWiki, the European disc uses TAGES 5.5 + Solidshield, and the Russian disc uses StarForce 5.5. No DRM-free release was found; DRM is not bypassed.
 
 ```bash
 P=tools/_venv/Scripts/python; D=gamedata/asterix-olympic-demo
@@ -18,41 +18,41 @@ python -X utf8 tools/x86aot/cc.py build/olympic 6
 bash ports/asterix-xxl2/cia_test.sh olympic asterix-olympic-demo GameModule.elb 62 "-DAUTO_A=40000 -DAUTO_GO=40000 -DAUTO_STEP=1 -DAUTO_DIR=11500"
 ```
 
-## Свой диск (проверен 27.12.2026, ничего не запускали)
+## Own disc (inspected 27.12.2026, nothing executed)
 
-3,95 ГБ, европейский диск 2007 года: английский, немецкий, испанский, итальянский, нидерландский; русского нет. Защитник угроз не нашёл (проверены программы и распакованный пакет).
+3.95 GB European 2007 disc: English, German, Spanish, Italian, Dutch; no Russian. Windows Defender found no threats (executables and unpacked package scanned).
 
-- **Данные годятся.** `InstallModule.elb` – архив NSIS, 7-Zip читает его без установки: все 12 уровней (`LVL000`–`LVL011`), тексты. Озвучка, музыка и ролики лежат на диске открыто. Начало файлов уровней 0, 2 и 11 совпадает с демо байт в байт, формат тот же. Номера языков сдвинуты: 0 на диске = 1 в демо.
-- **Программа на диске не годится.** Оба `GameModule.elb` зашифрованы (TAGES 5.5.2.8 и Solidshield, `tdvm.dll`). Защиту не обходим.
-- **`AsterixJO_game.exe` рядом с образом не берём.** Код открыт, но подпись Atari не сходится, а секции выглядят как снимок из памяти: похоже на программу со снятой защитой. На диске такого файла нет, сборка другая (09.01.2008).
-- **Программа из демо + уровни диска: по файлам подходит.** Пользователь подтвердил, что диск его. Проверено только чтением файлов (`build/olycheck/reg.py`), игру не запускали:
-  - в таблицах всех 12 уровней 1543 типа объектов, как в демо; уровни используют 382 типа, все они есть в программе демо, включая 17, которых нет в уровнях демо;
-  - загрузчик берёт любой номер уровня (`40AC50`), отказа по номеру в нём нет; весь остальной код на ограничения не просмотрен;
-  - самый тяжёлый набор (уровень 2: сам уровень, язык и участок) – 26,3 МБ в файлах против 25,4 МБ у демо, у остальных меньше.
-  - Плюс: адреса и перевод кода из демо остаются прежними.
-  - Не проверено: переходы между уровнями, меню и сохранения с `GAME.KWN` диска, память на деле.
-- Уровни и тексты распакованы в `gamedata/asterix-olympic` (454 МБ); озвучка, музыка и ролики пока только в образе.
+- **Data is usable.** `InstallModule.elb` is an NSIS archive readable by 7-Zip without running the installer: all 12 levels (`LVL000`–`LVL011`) and text. Voices, music, and videos sit unencrypted on the disc. Headers of levels 0, 2, and 11 match the demo byte-for-byte with the same format. Language IDs are shifted: 0 on disc = 1 in demo.
+- **Disc executable is unusable.** Both `GameModule.elb` binaries are encrypted (TAGES 5.5.2.8 and Solidshield, `tdvm.dll`). DRM is not bypassed.
+- **Side-by-side `AsterixJO_game.exe` is rejected.** Its code is unencrypted, but its Atari signature is invalid and sections look like a memory dump (likely cracked). No such file exists on the disc and the build date differs (09.01.2008).
+- **Demo executable + disc levels: files are compatible.** Owner confirmed ownership of the disc. Checked statically (`build/olycheck/reg.py`) without running the game:
+  - all 12 level tables declare 1,543 object classes, matching the demo; levels use 382 classes, all present in the demo executable including 17 unused by demo levels;
+  - the loader accepts any level index (`40AC50`) with no range rejection; the rest of the binary has not been audited for limits;
+  - heaviest bundle (level 2: level, language, sector) is 26.3 MB on disk vs 25.4 MB in the demo; all others are smaller;
+  - advantage: addresses and translated demo code stay unchanged;
+  - unverified at that step: inter-level transitions, menus/saves with disc `GAME.KWN`, real runtime memory.
+- Levels and text unpacked to `gamedata/asterix-olympic` (454 MB); voices, music, and videos remain in the disc image for now.
 
-## Полная игра в эмуляторе (27.12.2026)
+## Full game in the emulator (27.12.2026)
 
-`python ports/asterix-olympic/full.py gamedata/asterix-olympic gamedata/asterix-olympic-port` готовит уровни диска для программы демо: добавляет менеджеру игры одно поле и правит смещения. Подробности в самом файле.
+`python ports/asterix-olympic/full.py gamedata/asterix-olympic gamedata/asterix-olympic-port` adapts disc levels for the demo binary by adding one field to the game manager and fixing offsets. See the script for details.
 
-- Загружаются меню и все уровни 0–11, памяти игры хватает (пик 75 МБ из 90).
-- Уровни 1, 2, 3, 6, 8, 9 и 10 открываются, картинка есть. Переходы 7→3 и 9→3 игра сделала сама. Пройдены уровни не были, только открыты.
-- **Уровни 4, 5 и 11 – решено (28.12.2026).** Ошибка была в проверочном входе, а не в уровнях: он прыгал без точки старта, без состояния сюжета и с чужим номером состязания. Теперь вход делает те же вызовы, что «Новая игра» и сюжет, и все три уровня открываются без сбоев.
-- **Прощальный экран демо** включается только по времени (снято) и по сообщению `0x266A`; уровни с диска его не посылают.
-- **«Новая игра».** Программа демо берёт начало из данных кнопки, а в меню с диска это поле пустое, и игра возвращалась в меню. Порт в этом случае начинает с точки, которую игра уже выбрала сама: уровень 1, участок 1 (`f_00555880` в `kal2.c`). Проверено: вступление, лес, бег, второй герой, подсказки обучения, пауза, около 32 к/с в эмуляторе.
-- **Ролики с диска:** `vid.py` готовит 87 роликов (49 сюжетных), 310 МБ. Неподвижный фон меню отдаётся тремя кадрами на всю длину: раньше он перегонялся каждый кадр и меню шло 4 к/с, теперь 52.
-- **Пределы времени программы демо** (30 с без нажатий и 360 с сеанса) сняты 28.12.2026 по решению владельца диска: `ports/asterix-xxl2/limits.c` (сюда не выложен), проверка та же, что у XXL 2.
-- Проверка: сборка с `-DKAL_TOUR`, список в `/3ds/olympic/tour.txt`: «секунд уровень», «уровень:участок» или «уровень*100 + точка старта»; `9999` – дождаться «Новой игры», `10000 + N` – состояние сюжета N, `9998` – остаться на месте.
-- Устройство: менеджер игры `+6C` – структура; в ней `+8` нынешняя точка старта, `+C` уровни, `+18` состояния. Уровень: `+1C` номер, `+3C` точки старта, `+44` их число. Переход делает `525560(точка)`. Участки считаются с 1, файл `STRxx_` – с 0.
+- Menus and all levels 0–11 load within the memory budget (peak 75 MB of 90 MB).
+- Levels 1, 2, 3, 6, 8, 9, and 10 open and render. The game performed transitions 7→3 and 9→3 on its own. Levels were opened, not played through.
+- **Levels 4, 5, and 11 — resolved (28.12.2026).** The bug was in the test jump harness, not the levels: it jumped without a spawn point, story state, or valid event ID. Now it uses the same calls as "New Game" and story progression, and all three open cleanly.
+- **Demo farewell screen** triggers only via timer (disabled) or message `0x266A`; disc levels never send it.
+- **"New Game".** The demo executable reads the start target from button metadata, which is empty in the disc menu, causing a bounce back to the menu. The port falls back to the start point already chosen by the game: level 1, sector 1 (`f_00555880` in `kal2.c`). Verified: intro, forest, running, second hero, tutorial hints, pause, ~32 fps in emulator.
+- **Disc videos:** `vid.py` converts 87 videos (49 story), 310 MB. The static menu backdrop is encoded as 3 frames spanning the full duration: previously it re-converted every frame and ran at 4 fps; now 52 fps.
+- **Demo timers** (30 s idle and 360 s session limit) were lifted on 28.12.2026 at the disc owner's request via `ports/asterix-xxl2/limits.c` (not published here), verified the same way as XXL 2.
+- Verification: build with `-DKAL_TOUR`, list in `/3ds/olympic/tour.txt`: `seconds level`, `level:sector`, or `level*100 + spawn`; `9999` waits for "New Game", `10000 + N` sets story state N, `9998` stays put.
+- Internals: game manager `+6C` points to a struct (`+8` current spawn, `+C` levels, `+18` states). Level struct: `+1C` ID, `+3C` spawns, `+44` count. `525560(spawn)` triggers transitions. Sectors are 1-based; `STRxx_` filenames are 0-based.
 
-## Экран, подписи кнопок и камера (28.12.2026)
+## Screen, button prompts, and camera (28.12.2026)
 
-- Мир, меню и ролики 4:3 занимают весь верхний экран. Надписи на уровне стоят посередине без растяжения (`wide_2d` в `kal2.c`).
-- **Подписи кнопок 3DS:** `python ports/asterix-olympic/keys.py gamedata/asterix-olympic gamedata/asterix-olympic-port` перерисовывает кнопки в шрифтах-картинках и меняет тексты на пяти языках. Запускать после `full.py`.
-- **Второй джойстик:** игра крутит камеру наоборот только вбок, порт это исправляет. Менять можно в меню нижнего экрана, строка «Камера».
+- 4:3 world, menus, and videos fill the entire top screen. In-level HUD stays centered without stretching (`wide_2d` in `kal2.c`).
+- **3DS button icons:** `python ports/asterix-olympic/keys.py gamedata/asterix-olympic gamedata/asterix-olympic-port` redraws button glyphs in bitmap fonts and updates prompt text across five languages. Run after `full.py`.
+- **C-Stick:** the game inverts horizontal camera rotation only; the port corrects this. Toggleable via the "Camera" option in the bottom-screen menu.
 
-## Кнопки
+## Controls
 
-Раскладка как в первой XXL (27.12.2026): на уровне B – прыжок, A – удар, Y и X – действия; в меню и на паузе A – подтвердить, B – назад. На сборке для ПК прыжок и удар видны на снимках, пауза открывается на START и закрывается на A и B. Что игра сейчас показывает, меню или уровень, определяет `pad_play` в `ports/asterix-xxl2/kal2.c`: состояние менеджера игры 6 и нет паузы; «назад» здесь кнопка 2, а не 3. **Исправлено 28.12.2026:** прежний признак на уровнях с диска всегда давал «меню», и там работала раскладка меню. Проверено снимками полной игры: прыжок, удар, пауза, «назад», «подтвердить». На консоли не проверено.
+Layout matches XXL 1 (27.12.2026): in-level B = jump, A = attack, Y/X = actions; in menus/pause A = confirm, B = back. PC builds confirm jump and attack visually, pause opens with START and closes with A/B. Menu vs gameplay state is detected by `pad_play` in `ports/asterix-xxl2/kal2.c` (game manager state 6 and not paused; "back" is button 2 rather than 3). **Fixed 28.12.2026:** the earlier check always returned "menu" on disc levels, leaving menu bindings active. Verified via full-game screenshots: jump, attack, pause, back, confirm. Untested on console.

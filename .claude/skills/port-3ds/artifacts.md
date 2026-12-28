@@ -1,32 +1,32 @@
-# Огрехи картинки: проверить все уровни и починить
+# Picture faults: check every level and fix them
 
-Правило: играбельным порт считается, когда снят и просмотрен **каждый** уровень, а не один удачный. На 95 трассах GT4 так нашлись огрехи, которых не было видно на первых четырнадцати.
+Rule: a port counts as playable when **every** level has been photographed and looked at, not one lucky level. On the 95 tracks of GT4 this found faults that were not visible on the first fourteen.
 
-## Как проверять
+## How to check
 
-1. Один запуск проходит все уровни подряд и делает снимок каждого после нескольких секунд игры, а не на старте. Образцы: `SWEEP=трасса,трасса` в `ports/gt4/play.py`, `ports/burnout3/tracks.py`.
-2. Журнал отвечает за память и ошибки, снимок – за картинку. Нужны оба: «ошибок 0» бывает и в прогоне, который застрял в меню.
-3. Снимки складывать листом с номером и именем уровня, подозрительные открывать крупно.
-4. Каждое место сначала объяснить, потом чинить. Не всё странное – ошибка: серый прямоугольник оказался обратной стороной знака, чёрный купол – крышей соперника, белая трасса – снегом. Сверять с формулой в исходнике игры.
-5. После правки снять то же место и ещё несколько уровней: правка общая для всех.
-6. Правка не помогла – записать это, а не считать место починенным.
+1. One run goes through all levels in a row and takes a picture of each after a few seconds of play, not at the start. Examples: `SWEEP=track,track` in `ports/gt4/play.py`, `ports/burnout3/tracks.py`.
+2. The log answers for memory and errors, the picture for the image. You need both: "0 errors" also happens in a run that got stuck in a menu.
+3. Put the pictures on a sheet with the number and name of the level; open suspicious ones at full size.
+4. Explain each spot first, then fix it. Not everything strange is a fault: a grey rectangle turned out to be the back of a road sign, a black dome was a rival's roof, a white track was snow. Compare with the formula in the game's source.
+5. After a fix, photograph the same spot and several more levels: the change affects all of them.
+6. If the fix did not help, write that down; do not count the spot as fixed.
 
-Долгий прогон запускать в фоне, а рядом чинить уже найденное. Запущенный эмулятор читает файлы игры: не подменять их, пока он не закончил.
+Run a long sweep in the background and fix what is already found meanwhile. A running emulator reads the game files: do not replace them until it has finished.
 
-## Признак, причина, решение
+## Symptom, cause, fix
 
-Проверено на снимках эмулятора, на консоли – нет.
+Checked on emulator screenshots, not on the console.
 
-| Признак | Причина | Что делать |
+| Symptom | Cause | What to do |
 |---|---|---|
-| Небо в квадратах, зелёные и лиловые пятна, шов | ETC1 рвёт плавные переходы | небо хранить в RGB565 с узором дизеринга; файлов мало, места уходит немного |
-| Дальняя гора видна «наизнанку» | фон рисуется без глубины и с двух сторон, порядок частей случайный | фон рисовать с глубиной, затем сбросить глубину прямоугольником на весь экран и рисовать мир поверх |
-| Дальние холмы почти чёрные | фон рисуется отдельно и без дымки | дымку считать и для фона; если фон уменьшен ближе к камере, плотность дымки пересчитать на тот же масштаб |
-| У мелких букв нет палочек, «i» не видна | текст сделан под 640×480, у картинки один размер, узкая буква не попадает ни на одну точку экрана | края буквы ставить на целые точки, самая узкая – одна точка; добавить картинке половинный размер |
-| От мачт, проводов и деревьев остались отдельные точки, лес рваный | у игры порог прозрачности 254 вместе со смешиванием: точки ниже порога PS2 всё равно рисует, но без глубины. Порт принял порог за вырез | для таких частей смешивание, низкий порог (32), порядок от дальних к ближним |
-| Листва и сетки вдали редеют | при уменьшении падает доля непрозрачных точек | для каждого размера поднимать прозрачность, пока доля не станет как у исходной картинки |
-| Модель растянута на весь экран | испорчена её матрица или точки, часто чужой записью в память | искать, кто пишет, а не прятать модель |
+| Sky in squares, green and purple spots, a seam | ETC1 breaks smooth gradients | store the sky in RGB565 with a dithering pattern; there are few such files, so it costs little space |
+| A distant mountain looks "inside out" | the background is drawn without depth and two-sided, the order of parts is random | draw the background with depth, then reset depth with a full-screen rectangle and draw the world on top |
+| Distant hills are almost black | the background is drawn separately and without fog | compute fog for the background too; if the background was shrunk towards the camera, rescale the fog density by the same factor |
+| Small letters lose their strokes, "i" is invisible | the text is made for 640×480, the texture has one size, and a narrow letter falls between screen pixels | place letter edges on whole pixels, the narrowest letter is one pixel wide; add a half-size texture |
+| Masts, wires and trees are reduced to single dots, forests look torn | the game uses an alpha threshold of 254 together with blending: the PS2 still draws pixels below the threshold, but without depth. The port treated the threshold as a cut-out | for such parts use blending, a low threshold (32) and far-to-near order |
+| Foliage and fences thin out with distance | the share of opaque pixels drops when the texture is shrunk | for each size raise the alpha until the share matches the original texture |
+| A model is stretched across the screen | its matrix or vertices are corrupted, often by a stray memory write | find who writes there instead of hiding the model |
 
-Если фон стоит дальше дальней плоскости, его уменьшают вместе с расстоянием в одно число раз: на экране то же самое. Так делает движок самой GT.
+If the background is beyond the far plane, it is shrunk together with its distance by the same factor: the screen shows the same thing. The GT engine itself does this.
 
-Сначала искать общую причину, а не чинить одно место. В Suzuka я принял точки в небе за остатки колеса обозрения и сделал для него особое правило. Оно не помогло: это была мачта, а тот же потерянный признак портил деревья на всех трассах.
+Look for the common cause first instead of fixing one spot. At Suzuka I took dots in the sky for the remains of the Ferris wheel and made a special rule for it. It did not help: it was a mast, and the same lost flag was spoiling trees on every track.

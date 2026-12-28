@@ -1,39 +1,39 @@
-# Экран, кнопки и второй джойстик
+# Screen, buttons and the second stick
 
-Обязательно для каждого порта: просьба пользователя от 27.12.2026. Проверять на снимках до выдачи.
+Mandatory for every port: the owner's request of 27.12.2026. Check on screenshots before a release.
 
-## Верхний экран целиком: 400×240, без чёрных полос
+## The whole top screen: 400×240, no black bars
 
-- **Мир:** расширить обзор камеры с 4:3 до 5:3, а не растягивать картинку. Включать сразу, а не галочкой «потом». В RenderWare это половина обзора камеры (`+68`, обратное `+70`): менять перед `_rwCameraSync` и возвращать после.
-- **Надписи и шкалы на уровне** рисует отдельная камера. Их не тянуть, держать посередине 4:3. Камеру надписей узнавать по обзору 1:1: признак «перспектива или нет» в Asterix одинаковый у всех камер.
-- **Меню, заставка, экран загрузки** – на всю ширину. Там чёрные полосы заметнее, чем лёгкое растяжение.
-- **Ролики 4:3:** если по краям рамка или пустое место, обрезать сверху и снизу до 5:3, иначе растянуть. Широкие ролики (2,35:1) не резать: у них полосы сверху и снизу свои.
-- Обзор шире – предметов в кадре больше. Замерить скорость на одной сцене с обзором 4:3 и 5:3 и сказать человеку разницу. В «Олимпийских играх» вышло 22,1 и 20,7 к/с в эмуляторе. Снимком убедиться, что в прогоне 4:3 полосы правда есть: настройка из `screen.txt` читается только в режиме `play`.
-- Проверить края кадра: игра могла не рисовать то, что в 4:3 было за экраном.
+- **World:** widen the camera view from 4:3 to 5:3 instead of stretching the picture. Do it at once, not as an option "for later". In RenderWare this is half of the camera view (`+68`, its inverse at `+70`): change it before `_rwCameraSync` and restore it after.
+- **Texts and gauges in a level** are drawn by a separate camera. Do not stretch them, keep them in the middle 4:3. Recognise the overlay camera by its 1:1 view: the "perspective or not" flag is the same for all cameras in Asterix.
+- **Menu, title and loading screens** use the full width. Black bars are more noticeable there than a slight stretch.
+- **4:3 films:** if there is a frame or empty space at the edges, crop the top and bottom to 5:3, otherwise stretch. Do not crop wide films (2.35:1): they have their own bars at the top and bottom.
+- A wider view means more objects in the frame. Measure the speed on one scene with a 4:3 and a 5:3 view and tell the human the difference. In Olympic Games it was 22.1 and 20.7 fps in the emulator. Confirm with a screenshot that the 4:3 run really has bars: the setting in `screen.txt` is read only in `play` mode.
+- Check the edges of the frame: the game may not draw what was off screen in 4:3.
 
-## Кнопки 3DS везде, где игра говорит о кнопках
+## 3DS buttons wherever the game mentions buttons
 
-Искать во всех четырёх местах, а не только в тексте:
+Search in all four places, not only in the text:
 
-1. **Тексты:** «Press ENTER», «нажмите ✕», имена клавиш в настройках.
-2. **Метки в тексте**, которые игра заменяет значком (`#£_…_#`, U+E00n). Какой значок какой кнопке отвечает, проверять нажатием, а не по порядку номеров.
-3. **Шрифты-картинки:** кнопки чужого геймпада нарисованы прямо в буквах. Перерисовать буквы, размеры не менять.
-4. **Ролики:** кнопки PS2 внутри видео. Перекрасить в кадре и **повторить крупно на нижнем экране**, пока ролик идёт: рядом с роликом лежит `.txt` – название, кнопки по порядку, что нажать потом. Игра сама ничего об этом не знает, поэтому просмотреть все ролики листом кадров.
+1. **Texts:** "Press ENTER", "press ✕", key names in the settings.
+2. **Tags in the text** that the game replaces with an icon (`#£_…_#`, U+E00n). Check which icon belongs to which button by pressing it, not by the order of numbers.
+3. **Picture fonts:** another gamepad's buttons are drawn right in the letters. Redraw the letters, do not change their size.
+4. **Films:** PS2 buttons inside the video. Recolour them in the frame and **repeat them large on the bottom screen** while the film runs: next to the film lies a `.txt` with the title, the buttons in order and what to press afterwards. The game itself knows nothing about this, so look through all films as sheets of frames.
 
-Переводить по действию, а не по месту кнопки: □ «удар» на PS2 – это A у нас, ✕ «прыжок» – B, ○ – Y, △ – X. Комбинацию из ролика сверить с текстом той же игры и с раскладкой порта.
+Convert by action, not by the position of the button: □ "attack" on the PS2 is A for us, ✕ "jump" is B, ○ is Y, △ is X. Compare a combo from a film with the text of the same game and with the port's layout.
 
-## Меню или уровень
+## Menu or level
 
-Раскладок две, поэтому порт должен знать, что сейчас на экране. От этого же признака зависят надписи на уровне.
+There are two layouts, so the port must know what is on screen now. The overlay in a level depends on the same flag.
 
-- Признак брать из состояния менеджера игры и часов паузы, а не из случайного поля, которое «сменилось вовремя» в пробе. В «Олимпийских играх» поле, найденное на демо, на уровнях с диска всегда было 0, и на уровне молча работала раскладка меню.
-- **После смены данных или программы проверить признак заново:** журнал на уровне, в паузе, в меню и в сценке, затем снимок через 0,35 с после B и после A (`-DPAD_SEQ` делает их сам: `hit_NN`).
+- Take the flag from the state of the game manager and the pause clock, not from a random field that "changed at the right time" in a probe. In Olympic Games a field found on the demo was always 0 on levels from the disc, and the menu layout silently worked in the level.
+- **After changing the data or the program check the flag again:** a log in a level, in pause, in the menu and in a cutscene, then a screenshot 0.35 s after B and after A (`-DPAD_SEQ` takes them itself: `hit_NN`).
 
-## Второй джойстик (C-stick)
+## The second stick (C-stick)
 
-- Правило: джойстик вправо – смотрим вправо, вверх – смотрим вверх.
-- **Проверять обе оси отдельно и в каждом виде камеры** (обычный, из глаз, прицел). Направление бывает разным: в XXL 2 обычная камера крутится наоборот по обеим осям, а вид из глаз – правильно; в первой XXL и в «Олимпийских играх» наоборот только вбок. Общий знак на всю игру ломает один из видов.
-- Направление задаёт одна функция на игру: `cam_flip()` – 1 вбок, 2 вверх и вниз.
-- В меню нижнего экрана есть строка «Камера»: обычная, перевёрнута вверх – вниз, как в оригинале. Вкусы разные, пусть человек выберет.
-- Проверка: `-DPAD_SEQ` и знаки `> < ^ v` в `seq.txt`, между ними паузы; сравнить снимки до и после. **Стоящая на месте картинка – не «верно», а «не проверено»**: камера может быть закреплена, джойстик не выбран или в `screen.txt` стоит режим «клавиши».
-- Если на уровень прыгнули мимо меню, кнопки могут молчать: игра выбирает джойстик на заставке. Сначала нажать там кнопку, потом прыгать.
+- Rule: stick right means look right, stick up means look up.
+- **Check both axes separately and in every camera view** (normal, first person, aiming). The direction may differ: in XXL 2 the normal camera turns the wrong way on both axes while first person is right; in the first XXL and in Olympic Games only sideways is wrong. One sign for the whole game breaks one of the views.
+- One function per game sets the direction: `cam_flip()` – 1 sideways, 2 up and down.
+- The bottom-screen menu has a "Camera" entry: normal, inverted up/down, as in the original. Tastes differ, let the human choose.
+- The check: `-DPAD_SEQ` and the signs `> < ^ v` in `seq.txt` with pauses between them; compare the screenshots before and after. **A picture that stands still is not "right" but "not checked"**: the camera may be fixed, no gamepad may be chosen, or `screen.txt` may be set to the "keys" mode.
+- If you jumped into a level past the menu, the buttons may be silent: the game picks the gamepad on the title screen. Press a button there first, then jump.
