@@ -2,7 +2,7 @@
 
 ## Страница обновляется вместе с портом
 
-Страница лежит в публичном репозитории: `docs/index.html`. Руками её не править, она собирается:
+Страница: https://bars-bass.github.io/new3ds-port-factory/, файл `docs/index.html` в публичном репозитории, выходит сама через GitHub Pages после push в `main`. Руками её не править, она собирается:
 
 ```bash
 python docs/landing/build.py            # собрать

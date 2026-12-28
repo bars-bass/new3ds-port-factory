@@ -1,5 +1,7 @@
 # New 3DS Port Factory
 
+**[Project page with every port / Страница проекта с карточками портов](https://bars-bass.github.io/new3ds-port-factory/)**
+
 **An experiment: can AI agents port games to the New Nintendo 3DS on their own?**
 This is only an attempt at an "AI factory" for autonomous ports, not a finished product. Things break, and most results are checked in an emulator first.
 
@@ -30,7 +32,7 @@ New ports and improvements are very welcome: open a pull request. See [CONTRIBUT
 
 ## Порты
 
-Карточки с картинками, состоянием и инструкциями – на [странице проекта](docs/index.html). Она собирается из [docs/landing/ports.json](docs/landing/ports.json).
+Карточки с картинками, состоянием и инструкциями – на [странице проекта](https://bars-bass.github.io/new3ds-port-factory/). Она собирается из [docs/landing/ports.json](docs/landing/ports.json).
 
 **Уже портированы**
 
