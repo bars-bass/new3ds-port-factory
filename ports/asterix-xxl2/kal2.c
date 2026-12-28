@@ -73,7 +73,11 @@ static int play_(void) {
 #ifdef KAL_XXL2
   int r = at(at(at(y, 8), 0x70), 0x64) == 1;               // окно: 1 – игра, 3 – меню и пауза
 #else
-  int r = at(at(at(y, 4), 0x198), 0x24) != 0 && !at(at(at(y, 8), 0xC4), 0x10);      // герой в игре и нет паузы
+  // менеджер игры (+8C): +208 состояние, 6 – герой на уровне; часы игры +48 > +4 > +30 – пауза. Прежние поля (+4 > +198 > +24) годились только для данных демо: на уровнях с диска там всегда 0
+  u32 g = at(YP2, 0x8C); int r = OK_(g) && (R32(g + 0x208) & 255) == 6 && !at(at(at(YP2, 0x48), 4), 0x30);
+#ifdef LIMIT_TEST
+  { static int wr = -1; int ol = at(at(at(y, 4), 0x198), 0x24) != 0 && !at(at(at(y, 8), 0xC4), 0x10), q = r | ol << 1 | (OK_(g) ? R32(g + 0x208) & 255 : 0) << 2 | (at(at(at(YP2, 0x48), 4), 0x30) != 0) << 10; if (q != wr) { wr = q; LOG("игра %d, прежний способ %d, состояние %d, пауза %d", r, ol, q >> 2 & 255, q >> 10); } }
+#endif
 #endif
 #ifdef KAL_PROBE
   static int was = -1; if (r != was) { was = r; LOG("проба: %s", r ? "игра" : "меню"); }
@@ -111,7 +115,17 @@ void vars(void) {                                  // проверка: каки
   static int w[K], once; char b[400]; int n = 0, c = !once; once = 1; for (int i = 0; i < K; i++) { int v = var(N[i]); c |= v != w[i]; w[i] = v; n += snprintf(b + n, sizeof b - n, " %s=%d", N[i] + 3, v); } if (c) LOG("числа:%s", b); }
 #endif
 #endif
-int pad_play(void) { return kal_play = play_(); }
+// пределы времени программы демо снимает limits.c; файла нет – остаются как были
+#if __has_include("limits.c")
+#include "limits.c"
+#else
+static void limits(void) {}
+#endif
+int pad_play(void) { if (g_mem) limits(); kal_play = play_();
+#ifdef LIMIT_TEST
+  if (g_mem && OK_(R32(YP2))) limit_test(kal_play);
+#endif
+  return kal_play; }
 // ---- кадр на весь экран 400x240. Камера RenderWare: +14 вид (1 – перспектива), +60 картинка (ширина +C), +68/+6C половина обзора, +70/+74 обратные к ним.
 // Функция, которая считает обзор (_rwCameraSync), общая для всех камер: перед ней раздвигаем обзор 4:3 до 5:3. Надписи рисует другая камера – её оставляем 4:3 посередине
 #ifdef KAL_XXL2
