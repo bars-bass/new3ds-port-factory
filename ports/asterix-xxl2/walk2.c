@@ -77,29 +77,68 @@ static void help2(void) {                                 // дел нет, а �
   int best = -1, bs = 1 << 30; static u32 dry_; u32 now = plat_us() / 1000; for (int j = 0; j < nact_; j++) { int i = act_[j]; Tr* t = tr_ + i; if (t->pr || fired_[wlv_][i]) continue; int bad = 0, s = state_(i); for (int k = 0; k < t->cnt; k++) { Nd* q = nd_ + t->at + k; if (q->k == 'L' && !live_(q)) bad += q->a == 'U' ? 1 : q->a == 'W' ? 30 : tries_[wlv_][i] >= 2 ? 2 : 9; } if (s == 2) continue; if (bad < bs) { bs = bad; best = i; } }
   if (best < 0) { if (now - alive_ > 8000) jump_("дел нет"); return; } if ( bs >= 30 && now - dry_ < 12000) { static int k; if (k++ < 12) for (int j = 0, n = 0; j < nact_ && n < 14; j++) { Tr* t = tr_ + act_[j]; if (t->pr || fired_[wlv_][act_[j]]) continue; char b[160]; int l = 0; b[0] = 0; for (int k = 0; k < t->cnt && l < 120; k++) { Nd* q = nd_ + t->at + k; if (q->k == 'L' && !live_(q)) l += snprintf(b + l, 160 - l, " %c %d:%d:%d", q->a, q->cat, q->cls, q->idx); } n++; LOG("робот: стоит #%d %s –%s", act_[j], t->nm, b); } return; }
   dry_ = now; sum_.help++; LOG("робот: ПОМОЩЬ #%d %s", best, tr_[best].nm); u32 t = wobj(12, 142, best); note_(t); fire_(t); }
+static int boss_alive(void);
 static void pick_(const float* me) {
-  nact_ = 0; u32 root = at(at(YP2, 0x90), 0xC); acts_(root); nears_(); { static u32 was; u32 h = wlv_; for (u32 i = 0; OK_(root) && i < R32(root + 0x18); i++) h = h * 2 + (R8(R32(R32(root + 0x10) + 4 * i) + 0x24) & 1); if (h != was) { was = h; memset(tries_[wlv_], 0, 800); char b[80]; int n = 0; for (u32 i = 0; OK_(root) && i < R32(root + 0x18) && n < 70; i++) if (R8(R32(R32(root + 0x10) + 4 * i) + 0x24) & 1) n += snprintf(b + n, 80 - n, " %u", i); LOG("робот: включены участки%s, условий %d, герой %.0f %.0f %.0f", b, nact_, me[0], me[1], me[2]); } } int best = -1; float bs = 1e9f; for (int j = 0; j < nact_; j++) { int i = act_[j], pr = tr_[i].pr, f = fired_[wlv_][i], t = tries_[wlv_][i]; if (pr == 9 || pr == 2 || t >= 2 || f >= (pr == 0 ? 1 : pr == 1 ? 3 : 2)) continue; if (state_(i) != 1 || !todo_) continue; float p[3], s = pr * 100 + t * 40 + f * 70; if (!where_to(todo_, p)) { if (todo_->a != 'Q') continue; } else if (!strncmp(tr_[i].nm, "S00", 3) && !near_ok(p)) continue; else s += fminf(sqrtf(d2(p, me)), 80) * .5f; if (s < bs) { bs = s; best = i; } }
+  nact_ = 0; u32 root = at(at(YP2, 0x90), 0xC); acts_(root); nears_(); { static u32 was; u32 h = wlv_; for (u32 i = 0; OK_(root) && i < R32(root + 0x18); i++) h = h * 2 + (R8(R32(R32(root + 0x10) + 4 * i) + 0x24) & 1); if (h != was) { was = h; memset(tries_[wlv_], 0, 800); char b[80]; int n = 0; for (u32 i = 0; OK_(root) && i < R32(root + 0x18) && n < 70; i++) if (R8(R32(R32(root + 0x10) + 4 * i) + 0x24) & 1) n += snprintf(b + n, 80 - n, " %u", i); LOG("робот: включены участки%s, условий %d, герой %.0f %.0f %.0f", b, nact_, me[0], me[1], me[2]); } } int best = -1; float bs = 1e9f; int ba = boss_alive(); for (int j = 0; j < nact_; j++) { int i = act_[j], pr = tr_[i].pr, f = fired_[wlv_][i], t = tries_[wlv_][i]; if (pr == 9 || pr == 2 || t >= 2 || f >= (pr == 0 ? 1 : pr == 1 ? 3 : 2)) continue; if (ba && (strstr(tr_[i].nm, "video") || strstr(tr_[i].nm, "Niveau") || strstr(tr_[i].nm, "sortie") || strstr(tr_[i].nm, "telepherique"))) continue; if (state_(i) != 1 || !todo_) continue; float p[3], s = pr * 100 + t * 40 + f * 70; if (!where_to(todo_, p)) { if (todo_->a != 'Q') continue; } else if (!strncmp(tr_[i].nm, "S00", 3) && !near_ok(p)) continue; else s += fminf(sqrtf(d2(p, me)), 80) * .5f; if (s < bs) { bs = s; best = i; } }
   u32 ms = plat_us() / 1000; if (best < 0) { if (!idle_) { idle_ = ms; LOG("робот: дел нет, жду (включено условий %d)", nact_); } if (ms - idle_ > 10000) { idle_ = ms - 5000; help2(); } return; }
   idle_ = 0; cur_ = best; clv_ = wlv_; ct_ = st_t = ms; cact_ = 0; memcpy(home_, me, 12); state_(best); LOG("робот: цель #%d %s – %c %d:%d:%d", best, tr_[best].nm, todo_->a, todo_->cat, todo_->cls, todo_->idx); }
 static void done_(const char* w) { if (w) { if (tries_[clv_][cur_] < 250) tries_[clv_][cur_]++; LOG("робот: не вышло #%d %s – %s", cur_, tr_[cur_].nm, w); } cur_ = -1; st_t = plat_us() / 1000; }
 // ---- босс: рычаг включает ловушку, герой стоит на ней приманкой, босс падает (состояние 12), герой запрыгивает (13…) и бьёт
-u32 boss_obj(void); static u32 btm_, bst_; static int lure_, bwas_ = -1;
+u32 boss_obj(void); static u32 btm_, bst_, bhit_, bdead_; static int lure_, bwas_ = -1, bhp_ = 9;
+static int boss_alive(void) { u32 b = boss_obj(); if (wlv_ < 8 || !OK_(b) || !OK_(R32(b + 64))) return 0; int st = R8(b + 1824), hp = R8(b + 1812); return st != 255 && st != 19 && hp > 0 && hp <= 9; }
 static int boss_fight(const float* me) {
-  u32 b = boss_obj(), ms = plat_us() / 1000; if (wlv_ < 8 || !OK_(b) || !OK_(R32(b + 64))) return 0; int st = R8(b + 1824), hp = R8(b + 1812); if (st == 255 || st == 0 || st == 19 || !hp || hp > 9) { bwas_ = -1; return 0; }
-  float q[3], L[12][3], e[3]; int nl = 0; u32 f = R32(R32(b + 64) + 4); memcpy(q, M + f + 64, 12); tsec_ = ms;
+  u32 b = boss_obj(), ms = plat_us() / 1000; if (!boss_alive()) { bwas_ = -1; bdead_ = 0; bhp_ = 9; bhit_ = 0; return 0; }
+  int st = R8(b + 1824), hp = R8(b + 1812);
+  if (hp < bhp_) { if (bhp_ < 9) bdead_ |= 1u << lure_; bhp_ = hp; } else if (hp > bhp_) { bdead_ = 0; bhp_ = hp; }
+  float q[3], L[12][3], W[8][3], e[3]; int nl = 0, nw = 0; u32 f = R32(R32(b + 64) + 4); memcpy(q, M + f + 64, 12); tsec_ = ms;
   for (int i = 0; i < 6; i++) if (wpos(wobj(2, 261, i), L[nl])) nl++; if (wlv_ == 9) for (int i = 0; i < 4; i++) if (wpos(wobj(2, 233, i), L[nl])) nl++;
+  u32 Kl = wcls(2, 52), zl = Kl ? R16(Kl + 0x12) : 0; for (u32 i = 0; i < zl && nw < 8; i++) { float p[3]; if (wpos(wobj(2, 52, i), p) && p[1] > q[1] - 1.5f && p[1] < q[1] + 5.f) memcpy(W[nw++], p, 12); }
   if (d2(q, me) > 60 * 60) return 0;      // ещё не в арене: ведут обычные цели
-  if (st != bwas_) { LOG("робот: босс состояние %d (было %d), жизнь %d, место %.1f %.1f %.1f, герой %.1f %.1f %.1f, ловушек %d", st, bwas_, hp, q[0], q[1], q[2], me[0], me[1], me[2], nl); bwas_ = st; bst_ = ms; }
+  if (st != bwas_) { u32 hn = R32(b + 76), hf = OK_(hn) ? R32(hn + 4) : 0; float g[3] = {0}; if (OK_(hf)) memcpy(g, M + hf + 128, 12); LOG("робот: босс состояние %d (было %d), жизнь %d, место %.1f %.1f %.1f, захват %.1f %.1f %.1f (r=%.1f), герой %.1f %.1f %.1f, рычагов %d", st, bwas_, hp, q[0], q[1], q[2], g[0], g[1], g[2], gw(b + 568), me[0], me[1], me[2], nw); bwas_ = st; bst_ = ms; if (st >= 11) bhit_ = 0; }
   u32 t = ms - bst_; float d = d2(q, me), l = sqrtf(d) + .01f;
-  if (st >= 12 && st <= 16) {      // упал: к нему, «схватить», потом бить
-    if (st == 12 && (d > 9 || t % 3000 < 60)) { static const float A[4][2] = {{2, 0}, {-2, 0}, {0, 2}, {0, -2}}; int k = t / 3000 & 3; memcpy(e, q, 12); e[0] += A[k][0]; e[2] += A[k][1]; e[1] = me[1] > q[1] + 3 ? q[1] + .5f : me[1] + .2f; wput(e); }
-    wface(me, q); if (st == 12) { u32 c = t / 250 % 4; wp_.b = c == 0 ? PB_X : c == 2 ? PB_Y : 0; } else { wp_.x = wp_.y = 0; wp_.b = ms / 130 & 1 ? PB_A : 0; } return 1; }
-  if (st == 11 || st >= 17) return 1; if (!nl) { nudge_(t); return 1; }
-  u32 c = ms - btm_; if (!btm_ || c > 14000) { btm_ = ms; c = 0; lure_ = (lure_ + 1) % nl; LOG("робот: приманка у ловушки %d: %.1f %.1f %.1f, босс в %.1f, состояние %d", lure_, L[lure_][0], L[lure_][1], L[lure_][2], l, st); }
-  if (c < 3000) {      // ближайший к ловушке рычаг
-    u32 K = wcls(2, 52), z = K ? R16(K + 0x12) : 0; float bd = 1e9f, p[3], w[3]; int k = -1; for (u32 i = 0; i < z && i < 8; i++) if (wpos(wobj(2, 52, i), p)) { float x = d2(p, L[lure_]); if (x < bd) { bd = x; k = i; memcpy(w, p, 12); } }
-    if (k >= 0) { u32 a = c / 1500; memcpy(e, w, 12); e[a ? 0 : 2] += a ? 1.3f : -1.3f; e[1] += .3f; if (c % 1500 < 150) wput(e); else { if (c % 1500 < 500) wface(me, w); if (c % 1500 > 350) wp_.b = c / 150 & 1 ? PB_A : 0; } return 1; } }
-  if (d2(L[lure_], me) > 4 || c < 3100) { memcpy(e, L[lure_], 12); e[1] += .5f; wput(e); } nudge_(t); return 1; }
+  if (st >= 12 && st <= 16) {      // упал: к точке захвата (b+76), пробуем захват; если держит – меняем героя и бьём слабое место
+    u32 hn = R32(b + 76), hf = OK_(hn) ? R32(hn + 4) : 0, wn = R32(b + 132), wf = OK_(wn) ? R32(wn + 4) : 0;
+    float g[3], wp[3]; if (OK_(hf)) memcpy(g, M + hf + 128, 12); else memcpy(g, q, 12);
+    if (OK_(wf)) memcpy(wp, M + wf + 128, 12); else memcpy(wp, q, 12);
+    if (st == 12) {
+      if (R32(b + 100)) return 1;      // герой уже зацепился и прыгает на босса – не мешаем wput/кнопками!
+      if (d2(g, me) > 1.5f || t % 1200 < 60) { memcpy(e, g, 12); e[1] = (t / 2400 & 1) ? g[1] : q[1] + .3f; wput(e); }
+      wface(me, q); static const u32 B[4] = {PB_X, PB_B, PB_Y, PB_A}; wp_.b = (t / 150 & 1) ? B[t / 1200 & 3] : 0;
+    } else if (st == 15) {
+      if (R32(b + 100) == wh_ && t % 1500 < 150) wp_.b = 1 << 7;
+      else {
+        float dx = wp[0] - q[0], dz = wp[2] - q[2], dl = sqrtf(dx * dx + dz * dz) + .01f;
+        float aim[3] = {wp[0] + dx / dl * 1.1f, q[1] + .3f, wp[2] + dz / dl * 1.1f};
+        if (d2(aim, me) > 2.2f || t < 150) wput(aim);
+        wface(me, wp);
+        u32 cyc = t % 900;
+        if (wp[1] > q[1] + 1.6f && (t / 2700 & 1)) wp_.b = cyc < 140 ? PB_B : (cyc > 220 && cyc < 450 ? PB_A : 0);
+        else wp_.b = ms / 130 & 1 ? (ms / 520 & 1 ? PB_Y : PB_A) : 0;
+      }
+    } else { wp_.x = wp_.y = 0; wp_.b = ms / 130 & 1 ? PB_A : 0; } return 1; }
+  if (st == 11 || st >= 17) return 1;
+  if (wlv_ != 9 && !nw) return 0;      // рычаги ещё не подняты – даём сработать обычным целям арены
+  if (!nl) { nudge_(t); return 1; }
+  if (bdead_ == (1u << nl) - 1) bdead_ = 0;
+  // если босс уже под целой ловушкой – бьём ближайший поднятый рычаг, потом отходим ждать падения
+  int on = -1; for (int i = 0; i < nl; i++) if (!(bdead_ >> i & 1) && d2(q, L[i]) < 3.5f * 3.5f) { on = i; break; }
+  if (on >= 0 && !bhit_) { lure_ = on; bhit_ = ms; LOG("робот: босс под ловушкой %d (%.1f м) – бьём рычаг", on, sqrtf(d2(q, L[on]))); }
+  if (bhit_) {
+    u32 hc = ms - bhit_;
+    if (hc < 2200 && nw) {
+      float bd = 1e9f, w[3]; int k = -1; for (int i = 0; i < nw; i++) { float x = d2(W[i], L[lure_]); if (x < bd) { bd = x; k = i; memcpy(w, W[i], 12); } }
+      if (k >= 0) {
+        float dx = q[0] - w[0], dz = q[2] - w[2], dl = sqrtf(dx * dx + dz * dz) + .01f;
+        memcpy(e, w, 12); e[0] += dx / dl * .6f; e[2] += dz / dl * .6f; e[1] = w[1] + .35f;
+        if (hc < 140 || fabsf(me[1] - w[1]) > 1.5f || d2(e, me) > 1.2f) wput(e); else { wface(me, w); wp_.b = hc / 140 & 1 ? PB_A : 0; }
+        return 1; } }
+    if (hc < 5500) {
+      if (hc < 2350 || me[1] < q[1] - 1.f) { int safe = (lure_ + 1) % nl; memcpy(e, L[safe], 12); e[1] = q[1] + .5f; wput(e); }
+      nudge_(t); return 1; }
+    bhit_ = 0; btm_ = ms; bdead_ |= 1u << lure_; if (bdead_ == (1u << nl) - 1) bdead_ = 0;
+    for (int s = 0; s < nl; s++) { lure_ = (lure_ + 1) % nl; if (!(bdead_ >> lure_ & 1)) break; } }
+  u32 c = ms - btm_; if (!btm_ || c > 20000 || (bdead_ >> lure_ & 1)) { btm_ = ms; c = 0; for (int s = 0; s < nl; s++) { lure_ = (lure_ + 1) % nl; if (!(bdead_ >> lure_ & 1)) break; } LOG("робот: приманка у ловушки %d: %.1f %.1f %.1f, босс в %.1f, состояние %d", lure_, L[lure_][0], L[lure_][1], L[lure_][2], l, st); }
+  if (d2(L[lure_], me) > 4 || fabsf(me[1] - q[1]) > 3 || c < 200) { memcpy(e, L[lure_], 12); e[1] = e[1] > q[1] + 4.f ? q[1] + .5f : e[1] + .5f; wput(e); } nudge_(t); return 1; }
 static void walk2(int play) {
   static u32 t0, tsnap, tlv, tsum; static int nsnap, frame; u32 ms = plat_us() / 1000; frame++; pad_fake = &wp_; memset(&wp_, 0, sizeof wp_); wp_.pov = -1; if (!t0) t0 = ms;
   if (ms - tsnap > 12000 && nsnap < 300) { tsnap = ms; char nm[24]; snprintf(nm, sizeof nm, "walk_%03d", nsnap++); film_snap(nm); }
@@ -115,14 +154,20 @@ static void walk2(int play) {
   { static u32 fw; if (sum_.first != fw) { fw = sum_.first; tsec_ = ms; } } if (ms - alive_ > 8000 && (ms - tsec_ > 240000 || ms - tcap_ > 900000)) { tcap_ = ms; jump_("вышло время"); return; } if (boss_fight(me)) { cur_ = -1; st_t = ms; return; } if (cur_ < 0) { if (ms - st_t > 700) pick_(me); return; }
   if (clv_ != wlv_) { cur_ = -1; return; } static int f0; if (st_t == ct_ && !cact_) f0 = fired_[wlv_][cur_]; if (fired_[wlv_][cur_] > f0) { done_(0); return; }
   int s = state_(cur_); Nd* m = todo_; if (s == 2) { if (ms - ct_ > 8000) done_("верно, но не срабатывает"); return; } static u32 tb; if (s == 0 || !m) { if (ms - tb > 6000) { LOG("робот: отложено #%d %s – ждёт другого", cur_, tr_[cur_].nm); if (tries_[clv_][cur_] < 250) tries_[clv_][cur_]++; done_(0); } return; } tb = ms;
-  u32 key = (u32)(m - nd_) + 1; if (key != cact_) { cact_ = key; st_t = ms; if (ms == ct_) st_t++; } u32 t = ms - st_t, lim = m->a == 'K' || m->a == 'E' ? 60000 : m->a == 'H' ? 12000 : 5500; float p[3], e[3];
+  u32 key = (u32)(m - nd_) + 1; if (key != cact_) { cact_ = key; st_t = ms; if (ms == ct_) st_t++; } u32 t = ms - st_t, lim = m->a == 'K' || m->a == 'E' ? 60000 : m->a == 'R' ? 25000 : m->a == 'B' ? 14000 : m->a == 'H' || m->a == 'C' ? 12000 : m->a == 'D' ? 8000 : 5500; float p[3], e[3];
   if (t > lim) { done_("время вышло"); return; } if (m->a == 'Q') { if (t % 2000 < 200) { e[0] = home_[0]; e[1] = home_[1] + .3f; e[2] = home_[2]; wput(e); } return; } if (!where_to(m, p)) { done_("нет места"); return; }
   switch (m->a) {
     case 'I': case 'O': { u32 c = t % 1800; memcpy(e, p, 12); if (m->kind & 3 && (m->kind & 3) == 2) { static const float S[6][3] = {{-.8f}, {.8f}, {0, 0, -.8f}, {0, 0, .8f}, {0, .8f, 0}, {0, -.8f, 0}}; if (c < 1200) { const float* o = S[c / 100 % 6]; for (int i = 0; i < 3; i++) e[i] += o[i]; wput(e); } }
       else if (c < 120) wput(e); else if (m->a == 'O' && c > 900 && c < 1000) { memcpy(e, home_, 12); e[1] += .3f; wput(e); } nudge_(t); break; }
     case 'P': if (t % 3000 < 150) { memcpy(e, p, 12); e[1] += .7f; wput(e); } else nudge_(t); break;
+    case 'D': { u32 c = t % 3500; if (c < 150) { memcpy(e, p, 12); e[1] += .6f; wput(e); } else if (c > 500 && c < 750) wp_.b = 1 << 7; else nudge_(t); break; }
+    case 'C': { u32 c = t % 2800; if (c < 150) { memcpy(e, p, 12); e[1] += .6f; wput(e); } else if (t > 5500 && t < 5750) wp_.b = 1 << 7; else { wface(me, p); nudge_(t); static const u32 B[4] = {PB_X, PB_A, PB_Y, PB_B}; wp_.b = (c / 160 & 1) ? B[c / 700 & 3] : 0; } break; }
+    case 'B': { u32 c = t % 3400, a = t / 3400 & 3; memcpy(e, p, 12); e[a & 1 ? 0 : 2] += a & 2 ? 1.4f : -1.4f; e[1] += .3f; if (c < 180) wput(e); else { wface(me, p); wp_.b = c > 250 && c < 2900 ? PB_X : 0; } break; }
+    case 'R': { float q[3]; u32 o = enemy_(me, 0, 50, q); if (!o) { if (t % 3000 < 150) { memcpy(e, p, 12); e[1] += .5f; wput(e); } nudge_(t); break; }
+      u32 c = t % 3600; if (c < 1600) { float d = d2(q, me); if (d > 4 && c % 800 < 120) { float l_ = sqrtf(d) + .01f; memcpy(e, q, 12); e[0] += (me[0] - q[0]) / l_ * 1.1f; e[2] += (me[2] - q[2]) / l_ * 1.1f; e[1] += .2f; wput(e); } else { wface(me, q); wp_.b = c < 500 ? (c / 130 & 1 ? PB_Y : 0) : (c / 140 & 1 ? PB_X : 0); } }
+      else { wface(me, p); wp_.b = c < 2600 ? PB_X : (c / 130 & 1 ? PB_A : 0); } break; }
     case 'N': if (t % 3000 < 150) { memcpy(e, p, 12); e[0] += 1.5f; e[1] += .5f; wput(e); } else nudge_(t); break;
-    case 'H': { u32 c = t % 1800, a = t / 1800 & 3; memcpy(e, p, 12); e[a & 1 ? 0 : 2] += a & 2 ? 1.3f : -1.3f; e[1] += .3f; if (c < 150) wput(e); else { if (c < 500) wface(me, p); if (c > 350) wp_.b = c / 150 & 1 ? PB_A : 0; } break; }
+    case 'H': { u32 c = t % 1800, a = t / 1800 & 3; memcpy(e, p, 12); e[a & 1 ? 0 : 2] += a & 2 ? 1.3f : -1.3f; e[1] += .3f; if (t > 5400 && t < 5620) wp_.b = 1 << 7; else if (c < 150) wput(e); else { if (c < 500) wface(me, p); if (c > 350) wp_.b = c / 150 & 1 ? (c > 1200 ? PB_Y : PB_A) : 0; } break; }
     case 'K': case 'E': { float q[3]; u32 o = m->a == 'E' ? wobj(m->cat, m->cls, m->idx) : enemy_(me, wobj(4, 24, m->idx), 60, q); if (m->a == 'E') memcpy(q, p, 12); static u32 tl; static int l0; int l = m->cat == 4 ? left_(wobj(4, 24, m->idx)) : 0; if (ms - tl > 5000) { tl = ms; LOG("робот: отряд %d, осталось %d, рядом враг %X, расстояние %.1f, герой %.1f %.1f %.1f", m->idx, l, o, o ? sqrtf(d2(q, me)) : -1, me[0], me[1], me[2]); }
       static u32 tn; if (l != l0) { l0 = l; if (l) st_t = ms; } if (o || t < 200) tn = ms; if (ms - tn > 9000) { done_("врагов нет"); break; } if (!o) { if (t % 2500 < 150) { memcpy(e, p, 12); e[1] += .5f; wput(e); } break; }
       float d = d2(q, me); if ((d > 6 || fabsf(q[1] - me[1]) > 2) && t % 1000 < 100) { memcpy(e, q, 12); float l_ = sqrtf(d); e[0] += (me[0] - q[0]) / l_ * 1.2f; e[2] += (me[2] - q[2]) / l_ * 1.2f; e[1] += .2f; wput(e); } else { wface(me, q); if (d < 2) wp_.x /= 3, wp_.y /= 3; wp_.b = ms / 130 & 1 ? ms / 1040 % 5 == 4 ? PB_Y : PB_A : 0; if (d > 1.6f * 1.6f && t % 1500 < 40) { float l_ = sqrtf(d); memcpy(e, q, 12); e[0] += (me[0] - q[0]) / l_; e[2] += (me[2] - q[2]) / l_; e[1] += .1f; wput(e); } } break; } } }

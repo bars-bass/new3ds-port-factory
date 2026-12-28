@@ -79,10 +79,15 @@ def emit(a):
             v=(L.pop()+sx(x&0xffff))&0xffffffff; t=addr(v,p,'r') if 0x100000<=v<0x5a0000 else None
             print('добавлено',hex(p),hex(v),t)
             if t: e.vt[p]=t
+    if a in(0x32cf40,0x3393d0):      # узел списка столкновений: на PS2 +0 next, +4 vtable; на ПК наоборот (+0 vtable, +4 next)
+        for p in(0x32cf8c,0x32d22c,0x32d3c8): e.vt[p]='(u32)G(s2)+4'
+        for p in(0x32cf94,0x32cfb4,0x32d00c,0x32d284): e.vt[p]='(u32)G(s2)+0'
+        e.vt[0x3393e4]='(u32)G(a2)+0'; e.vt[0x3393fc]=e.vt[0x339400]='(u32)G(s0)+0'
     T=dict(f[3]); e.jt=lambda p:(0,0)
     def call(p,t):
         if t in STUB: return f'panel_({STUB[t]});'
         if t==0x22c220 and a==0x2fd1c0: return 'trap_state();'
+        if t==0x24dd20: return 'PC1(0x4b9d40u,2,(u32)G(a1),R32((u32)G(a2)+8));'      # указатель на метод героя: на PS2 структура 12 байт (адрес в +8), на ПК просто адрес (0)
         if t in ext:
             b=ext[t]; n_=CD.get(b); r=pcsig(b)[2]; B_='1' if r=='b' else '0'
             if n_ is not None: args=[f'(u32)G({RN[4+i]})' for i in range(n_)]; return f'PC{B_}(0x{b:x}u,{n_},{",".join(args)});'
@@ -94,9 +99,14 @@ def emit(a):
                 else: args.append(f'FI({g})'); g+=1
             return f'PC{B_}(0x{b:x}u,{len(o)},{",".join(args)});'
         return f'b_{t:x}();'
-    return f'static void b_{a:x}(void){{\n{body(a,e,call,lambda p,x:"vcall(t_);",call)}}}\n'
+    vc=(lambda p,x:'pc_(t_,0,6,(const u32[]){(u32)G(a1),(u32)G(a2),FI(12),(u32)G(a3),(u32)G(t0),FI(13)});') if a==0x338ba0 else (lambda p,x:'vcall(t_);')      # выпуск снаряда (слот +100): на PS2 два float в f12/f13, на ПК все 6 доводов подряд в стеке
+    return f'static void b_{a:x}(void){{\n{body(a,e,call,vc,call)}}}\n'
 seg=bytearray()
-for a,b in SEG: seg+=struct.pack(f'<{(b-a)//4}I',*W[(a-B)//4:(b-B)//4])
+for a,b in SEG:
+    z=bytearray(struct.pack(f'<{(b-a)//4}I',*W[(a-B)//4:(b-B)//4]))
+    if a==0x5585a0:      # оси X, Y, Z, (1,1,1), (0,0,0), (-1,0,0): в образе ELF нули, их ставит пусковая функция 5644b0; без них босс крутится вокруг (0,0,0) и замирает на месте
+        z[0:96]=struct.pack('<24f',1,0,0,0, 0,1,0,0, 0,0,1,0, 1,1,1,0, 0,0,0,0, -1,0,0,0)
+    seg+=z
 for a,b in BSS:
     z=bytearray(b-a)
     if a==0x593a10:
