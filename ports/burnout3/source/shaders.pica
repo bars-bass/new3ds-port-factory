@@ -1,0 +1,145 @@
+; Вершинные шейдеры PICA. Файл режет build.py: до первой строки «;;» – общая шапка (одинаковые регистры у всех), дальше по одному шейдеру.
+; Матрицу экрана, окно и поворот картинки складывает процессор (source/gl.c), поэтому обычной вершине хватает четырёх dp4.
+.fvec M[4], CM, CA, T0, T1, X[12]
+.constf k(0.0, 1.0, 0.5, 2.0)
+.constf n1(0.125, 0.015625, 256.0, 2048.0)
+.constf n2(32.0, 4.0, 1.0, 0.0)
+.constf n3(1024.0, 1024.0, 512.0, 0.0001)
+.constf n4(2048.0, 2048.0, 1024.0, 0.0)
+.constf n5(0.000977517, 0.000977517, 0.001956947, 0.0)
+.alias ipos v0
+.alias icol v1
+.alias iuv v2
+.alias iuv1 v3
+.alias inrm v3
+.out opos position
+.out oclr color
+.out otc0 texcoord0
+.out otc0w texcoord0w
+.out otc1 texcoord1
+;; mesh
+POS
+COL icol.zyxw
+UV0
+	end
+;; meshn
+POS
+COL icol.xyzw
+UV0
+	end
+;; mesh2
+POS
+COL icol.zyxw
+UV0
+	mul r2.xy, T1.xy, iuv1.xy
+	add r2.xy, T1.zw, r2.xy
+	mov otc1, r2
+	end
+;; lin
+POS
+COL icol.zyxw
+UV0
+	dp4 r2.x, X[0], ipos
+	dp4 r2.y, X[1], ipos
+	mov otc1, r2
+	end
+;; sky
+POS
+	mov oclr, CA
+	dp4 r2.x, X[0], ipos
+	dp4 r2.y, X[1], ipos
+	dp4 r2.w, X[2], ipos
+	mov otc0, r2
+	mov otc0w, r2.w
+	end
+;; proj
+POS
+COL icol.zyxw
+UV0
+	dp4 r2.x, X[0], ipos
+	dp4 r2.y, X[1], ipos
+	dp4 r2.w, X[2], ipos
+	rcp r2.w, r2.w
+	mul r2.xy, r2.xy, r2.ww
+	mov otc1, r2
+	end
+;; refl
+POS
+COL icol.zyxw
+UV0
+	add r3.xyz, X[0].xyz, -ipos.xyz
+	dp3 r3.w, r3.xyz, r3.xyz
+	rsq r3.w, r3.w
+	mul r3.xyz, r3.xyz, r3.www
+	mul r2.xy, T1.xy, r3.xz
+	add r2.xy, T1.zw, r2.xy
+	mov otc1, r2
+	end
+;; spec
+POS
+UV0
+NRM
+	add r3.xyz, -X[0].xyz, ipos.xyz
+	dp3 r3.w, r3.xyz, r3.xyz
+	rsq r3.w, r3.w
+	mul r3.xyz, r3.xyz, r3.www
+	dp3 r6.x, X[1].xyz, r5.xyz
+	mul r6.x, k.w, r6.x
+	mul r6.yzw, r5.xxyz, r6.xxxx
+	add r6.yzw, -X[1].xxyz, r6.xyzw
+	dp3 r6.x, r3.xyz, r6.yzw
+	max r6.x, n3.w, r6.x
+	lg2 r6.x, r6.x
+	mul r6.x, X[2].w, r6.x
+	ex2 r6.x, r6.x
+	mul r6.x, X[2].y, r6.x
+	mul r1, CM, icol.zyxw
+	add r1, CA, r1
+	mul r1.w, r1.w, r6.x
+	mov oclr, r1
+	end
+;; lit
+POS
+UV0
+NRM
+	dp3 r6.x, X[0].xyz, r5.xyz
+	mul r1, X[1], r6.xxxx
+	add r1, X[2], r1
+	max r1, k.xxxx, r1
+	mov oclr, r1
+	end
+;; car
+POS
+UV0
+NRM
+CAR
+;; prof
+POS
+	dp4 r1, X[0], ipos
+	max r1, k.xxxx, r1
+	mov oclr, r1
+	mul r2.xy, T0.xy, icol.zy
+	add r2.xy, T0.zw, r2.xy
+	mov otc0, r2
+	end
+;; screen
+	; точка уже в пикселях экрана Xbox, w – своя
+	mul r0, X[0], ipos
+	add r0, X[1], r0
+	mov r3.xyz, r0.xyz
+	mov r3.w, k.y
+	mov r4.x, r0.w
+	max r4.y, r4.x, -r4.x
+	slt r4.y, r4.y, X[2].x
+	add r4.x, r4.x, r4.y
+	dp4 r2.x, M[0], r3
+	dp4 r2.y, M[1], r3
+	dp4 r2.z, M[2], r3
+	mov r2.w, k.y
+	mul opos, r2, r4.xxxx
+COL icol.zyxw
+UV0
+	mul r2.xy, T1.xy, iuv1.xy
+	add r2.xy, T1.zw, r2.xy
+	mov otc1, r2
+	end

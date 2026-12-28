@@ -43,7 +43,7 @@ New ports and improvements are very welcome: open a pull request. See [CONTRIBUT
 | Игра | Состояние |
 |---|---|
 | [Gran Turismo 4](ports/gt4/README.md) | Быстрая гонка играется в эмуляторе: 95 трасс, 722 машины, до 5 соперников; на консоли ещё не запускалась |
-| Burnout 3: Takedown | Порт начат |
+| [Burnout 3: Takedown](ports/burnout3/README.md) | Гонки, аварии и первые заезды карьеры играются в эмуляторе; на консоли ещё не запускалась. Здесь только слой 3DS: код игры чужой и без лицензии |
 
 ## Что где лежит
 

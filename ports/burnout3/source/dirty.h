@@ -1,0 +1,23 @@
+// citro3d проверяет всё своё состояние при каждом вызове рисования (1400 тактов вхолостую). Здесь отмечаем, менялось ли что-нибудь.
+extern int c3d_dirty; void C3Di_UpdateContext(void);
+#define C3D_AlphaBlend(...) (c3d_dirty = 1, C3D_AlphaBlend(__VA_ARGS__))
+#define C3D_AlphaTest(...) (c3d_dirty = 1, C3D_AlphaTest(__VA_ARGS__))
+#define C3D_BindProgram(...) (c3d_dirty = 1, C3D_BindProgram(__VA_ARGS__))
+#define C3D_CullFace(...) (c3d_dirty = 1, C3D_CullFace(__VA_ARGS__))
+#define C3D_DepthMap(...) (c3d_dirty = 1, C3D_DepthMap(__VA_ARGS__))
+#define C3D_DepthTest(...) (c3d_dirty = 1, C3D_DepthTest(__VA_ARGS__))
+#define C3D_FogColor(...) (c3d_dirty = 1, C3D_FogColor(__VA_ARGS__))
+#define C3D_FogGasMode(...) (c3d_dirty = 1, C3D_FogGasMode(__VA_ARGS__))
+#define C3D_FogLutBind(...) (c3d_dirty = 1, C3D_FogLutBind(__VA_ARGS__))
+#define C3D_FrameBegin(...) (c3d_dirty = 1, C3D_FrameBegin(__VA_ARGS__))
+#define C3D_FrameDrawOn(...) (c3d_dirty = 1, C3D_FrameDrawOn(__VA_ARGS__))
+#define C3D_GetTexEnv(...) (c3d_dirty = 1, C3D_GetTexEnv(__VA_ARGS__))
+#define C3D_SetTexEnv(...) (c3d_dirty = 1, C3D_SetTexEnv(__VA_ARGS__))
+#define C3D_SetScissor(...) (c3d_dirty = 1, C3D_SetScissor(__VA_ARGS__))
+#define C3D_SetViewport(...) (c3d_dirty = 1, C3D_SetViewport(__VA_ARGS__))
+#define C3D_StencilOp(...) (c3d_dirty = 1, C3D_StencilOp(__VA_ARGS__))
+#define C3D_StencilTest(...) (c3d_dirty = 1, C3D_StencilTest(__VA_ARGS__))
+#define C3D_TexBind(...) (c3d_dirty = 1, C3D_TexBind(__VA_ARGS__))
+#define C3D_TexEnvBufUpdate(...) (c3d_dirty = 1, C3D_TexEnvBufUpdate(__VA_ARGS__))
+#define C3D_GetAttrInfo(...) (c3d_dirty = 1, C3D_GetAttrInfo(__VA_ARGS__))
+static inline void c3d_update(void) { if (c3d_dirty) { C3Di_UpdateContext(); c3d_dirty = 0; } }
