@@ -13,11 +13,12 @@ quiet(cfg); c = cfg.read_text(encoding='utf-8') # ночью, с выключе�
 for k, v in (('use_vsync', 'false'), ('frame_limit', '0')): c = re.sub(rf'^{k}\\default=.*\n{k}=.*$', lambda m: f'{k}\\default=false\n{k}={v}', c, flags=re.M)
 cfg.write_text(c, encoding='utf-8', newline='\n')
 sd = emu / 'user/sdmc/3ds/gt4'; sd.mkdir(parents=True, exist_ok=True)
-full = here / 'build/full/gt4' # всё, что сделал convert_all.py; в эмулятор – ссылками, без копий
+full = here / os.environ.get('DATA', 'build/full/gt4') # всё, что сделал convert_all.py, или сжатое squeeze.py (DATA=build/small/gt4); в эмулятор – ссылками, без копий
 for f in full.glob('*'):
     d = sd / f.name
     if f.is_dir():
         if d.exists() and not d.is_junction(): sys.exit(f'{d} – не ссылка, убери её сам')
+        if d.is_junction() and d.resolve() != f.resolve(): os.rmdir(d) # убирается только ссылка
         if not d.exists(): subprocess.run(['cmd', '/c', 'mklink', '/J', str(d), str(f)], check=True, stdout=subprocess.DEVNULL)
     elif f.name in ('gt4.dat', 'sound.dat', 'list.txt') and (not d.exists() or d.stat().st_mtime < f.stat().st_mtime): shutil.copy2(f, d)
 if os.environ.get('INSIDE'): (sd / 'list.txt').unlink(missing_ok=True) # проверка полной CIA: данные только изнутри

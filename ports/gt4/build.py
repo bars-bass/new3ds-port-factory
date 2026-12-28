@@ -71,7 +71,8 @@ if snd:
     lib += [src / 'src/gt4r/audio/render.cpp']
 if game:
     exe = out / 'gt4.elf'
-    own = [f for f in own if f.name not in ('main_3ds.cpp', 'main_pc.cpp', 'headless.cpp', 'convert.cpp', 'soundtest.cpp')] + sorted((here / 'source/game').glob('*.cpp'))
+    own = [f for f in own if f.name not in ('main_3ds.cpp', 'main_pc.cpp', 'headless.cpp', 'convert.cpp', 'soundtest.cpp')] + sorted((here / 'source/game').glob('*.cpp')) + [root / 'tools/_src/lz4/lz4.c']
+    cxx.append(f'-I{root}/tools/_src/lz4')
     more = [src / f'src/gt4r/{x}.cpp' for x in 'race/car_pose race/drive_camera'.split()] + [eng / f'src/{x}.cpp' for x in 'formats/course/visibility render/math3d race/wheel_fx race/hood_camera race/custom_cameras'.split()]
     lib += [f for f in more if f not in lib]
     for f in (here / 'source/game').glob('*.pica'): # шейдер – сразу в заголовок

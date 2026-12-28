@@ -6,7 +6,10 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#define LZ4_STATIC_LINKING_ONLY // распаковка на месте: LZ4_DECOMPRESS_INPLACE_MARGIN
+#include "lz4.h"
 Stats g_stats;
+LoadStats g_load;
 // citro3d перед каждым вызовом перебирает всё своё состояние. Поэтому через него идёт только смена состояния, а матрицу,
 // текстуру, место вершин и сам вызов пишем в список команд сами (порядок регистров – как в C3D_DrawElements и C3Di_SetTex).
 extern "C" void C3Di_UpdateContext(void);
@@ -71,19 +74,40 @@ struct Late { float key; const Model* m; const G4Mesh* mesh; const G4Prim* p; };
 static std::vector<Late> g_late;
 static std::vector<std::pair<uint32_t, const G4Mesh*>> g_queue;
 
+// Файл целиком в линейную память. Сжатый (squeeze.py: "G4LZ", размер, размер сжатого, 0, один блок LZ4) читается в хвост того же
+// буфера и распаковывается на месте: лишней памяти – доли процента.
+static uint8_t* load_file(const std::string& path, const char* magic, u32& size) {
+    FILE* f = fopen(path.c_str(), "rb");
+    if (!f) return nullptr;
+    setvbuf(f, nullptr, _IONBF, 0);
+    const u64 t0 = svcGetSystemTick();
+    u32 h[4], pack = 0;
+    if (fread(h, sizeof h, 1, f) != 1) { fclose(f); return nullptr; }
+    if (!memcmp(h, "G4LZ", 4)) size = h[1], pack = h[2];
+    else fseek(f, 0, SEEK_END), size = u32(ftell(f)), fseek(f, sizeof h, SEEK_SET);
+    if (size < sizeof h || size > 64u << 20 || pack > size) { fclose(f); return nullptr; }
+    const u32 room = pack ? size + LZ4_DECOMPRESS_INPLACE_MARGIN(pack) : size;
+    uint8_t* p = static_cast<uint8_t*>(linearMemAlign(room, 128));
+    if (!p) { fclose(f); return nullptr; }
+    uint8_t* to = pack ? p + room - pack : p + sizeof h;
+    const u32 want = pack ? pack : size - sizeof h;
+    if (!pack) memcpy(p, h, sizeof h);
+    bool ok = fread(to, 1, want, f) == want;
+    fclose(f);
+    const u64 t1 = svcGetSystemTick();
+    if (ok && pack) ok = LZ4_decompress_safe(reinterpret_cast<const char*>(to), reinterpret_cast<char*>(p), int(pack), int(size)) == int(size);
+    g_load.read += t1 - t0, g_load.unpack += svcGetSystemTick() - t1, g_load.disk += want + sizeof h, g_load.memory += size;
+    if (!ok || memcmp(p, magic, 4)) { linearFree(p); return nullptr; }
+    return p;
+}
+
 bool Model::load(const std::string& path) {
     unload();
-    FILE* f = fopen(path.c_str(), "rb");
-    if (!f) return false;
-    G4Head t;
-    if (fread(&t, sizeof t, 1, f) != 1 || memcmp(t.magic, "G4M2", 4)) { fclose(f); return false; }
-    data = static_cast<uint8_t*>(linearMemAlign(t.size, 128));
-    if (!data) { fclose(f); return false; }
-    fseek(f, 0, SEEK_SET);
-    const bool ok = fread(data, 1, t.size, f) == t.size;
-    fclose(f);
-    if (!ok) { unload(); return false; }
+    u32 size = 0;
+    data = load_file(path, "G4M2", size);
+    if (!data) return false;
     h = reinterpret_cast<const G4Head*>(data);
+    if (size < sizeof *h || h->size > size) { unload(); return false; }
     mesh = reinterpret_cast<const G4Mesh*>(data + h->off_mesh), prim = reinterpret_cast<const G4Prim*>(data + h->off_prim);
     idx = reinterpret_cast<const uint16_t*>(data + h->off_idx), vert = reinterpret_cast<const G4Vert*>(data + h->off_vert);
     const G4Tex* s = reinterpret_cast<const G4Tex*>(data + h->off_tex);
@@ -340,18 +364,11 @@ void draw_dynamic(const G4Vert* v, u32 count, const u16* idx, const Vec3& origin
 
 bool Env::load(const std::string& path) {
     unload();
-    FILE* f = fopen(path.c_str(), "rb");
-    if (!f) return false;
-    G4Env t;
-    if (fread(&t, sizeof t, 1, f) != 1 || memcmp(t.magic, "G4E2", 4) || !t.count || t.count > 256) { fclose(f); return false; }
-    const u32 size = u32(sizeof t) + t.count * u32(kEnvBytes);
-    pics = static_cast<u8*>(linearMemAlign(size, 128));
-    if (!pics) { fclose(f); return false; }
-    memcpy(pics, &t, sizeof t);
-    const bool ok = fread(pics + sizeof t, 1, size - sizeof t, f) == size - sizeof t;
-    fclose(f);
-    if (!ok) { unload(); return false; }
+    u32 size = 0;
+    pics = load_file(path, "G4E2", size);
+    if (!pics) return false;
     h = reinterpret_cast<const G4Env*>(pics);
+    if (size < sizeof *h || !h->count || h->count > 256 || size < sizeof *h + h->count * u32(kEnvBytes)) { unload(); return false; }
     auto make = [](C3D_Tex& x, void* data, int w, int hgt, GPU_TEXCOLOR fmt) {
         memset(&x, 0, sizeof x);
         x.data = data, x.fmt = fmt, x.width = u16(w), x.height = u16(hgt), x.size = u32(w * hgt / 2), x.param = GPU_TEXTURE_MODE(GPU_TEX_2D) | (fmt == GPU_ETC1 ? GPU_TEXTURE_ETC1_PARAM : 0);

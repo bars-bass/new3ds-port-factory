@@ -235,6 +235,7 @@ static After drive() {
         if (std::find(names.begin(), names.end(), c.name) == names.end()) labels.push_back(c.label), names.push_back(c.name);
     }
     const u64 t0 = osGetTime();
+    g_load = {};
     message(course.name.c_str(), "Загрузка трассы...");
     auto world = std::make_unique<Model>(), sky = std::make_unique<Model>(), far = std::make_unique<Model>();
     if (!world->load(g_data + "crs/" + course.label + ".g4m")) { LOG("no course model %s\n", course.label.c_str()); return After::Menu; }
@@ -247,7 +248,7 @@ static After drive() {
     message(course.name.c_str(), "Загрузка машин...");
     std::vector<std::unique_ptr<Car>> cars;
     for (const std::string& l : labels) { cars.push_back(std::make_unique<Car>()); if (!load_car(*cars.back(), l)) { LOG("no car model %s\n", l.c_str()); return After::Menu; } }
-    LOG("models %llu ms, linear free %lu KB\n", osGetTime() - t0, (unsigned long)linearSpaceFree() / 1024);
+    LOG("models %llu ms (read %.0f, unpack %.0f; %lu KB from disk, %lu KB in memory), linear free %lu KB\n", osGetTime() - t0, g_load.read / 268111.856, g_load.unpack / 268111.856, (unsigned long)g_load.disk / 1024, (unsigned long)g_load.memory / 1024, (unsigned long)linearSpaceFree() / 1024);
     RaceThread sim;
     if (!sim.start(g_data, course.label, labels, g_pick.laps, g_pick.automatic, env->h ? env->h->env0 : nullptr)) return After::Menu;
     race::DriveCamera camera;

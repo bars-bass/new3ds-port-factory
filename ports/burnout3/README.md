@@ -81,9 +81,14 @@ python ports/burnout3/build.py                      # compile (~5 min on first b
 python ports/burnout3/cia.py 3ds                    # CXI for emulator; --cia for CIA, --178 for backup RAM mode
 python ports/burnout3/music.py                      # music and DJ -> .ima
 build/venv/Scripts/python ports/burnout3/films.py   # videos -> .etv
+python ports/burnout3/squeeze.py                    # lossless packing: build/disc -> build/small (needs the lz4 package); copy this one to the card
 AUTO=race FLAGS="video_falso.on" python ports/burnout3/play.py 60   # headless muted emulator, shots in build/play.png
 python ports/burnout3/tracks.py 55                  # sweep all 18 tracks
 ```
+
+**Compression (28.12.2026).** 4066 -> 2930 MB; `source/pack.c` unpacks 64 KB blocks (LZ4) while reading, and unpacked files are still accepted.
+The `.xwb` banks lose the sound that the port takes from `.ima` anyway (all 885 waves are there); the first 256 KB of each wave stay, because the game's own decoder still reads the first packet (with 8 and 64 KB it hung on the title screen for some songs). The `.xmv` files lose the pictures that come from `.etv`. The Spanish DJ has no `.ima`, so those banks are kept whole.
+Every file was unpacked and compared. In the emulator loading and frame times are the same: the race started at 18.6 and 18.5 s, 25.2 and 24.6 ms per frame on average; unpacking took 0.4 s out of 72. `DATA=build/small` runs the check on packed data.
 
 Game files live on SD in `/3ds/burnout3`, where the port also writes `b3.log` (frame/time/memory stats) and `boot.log` (upstream log).
 

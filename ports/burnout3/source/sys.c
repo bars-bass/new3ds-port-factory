@@ -12,6 +12,7 @@
 #include <unistd.h>
 #include <psp2/all.h>
 #include "sys.h"
+#include "pack.h"
 #undef fopen
 #undef remove
 #undef opendir
@@ -116,18 +117,21 @@ static int map(const char *p, char *b, int write) // 0 – такого файл
     else if (!write && in_rom && *n) { snprintf(b, 300, "romfs:/%s", n); struct stat s; if (!stat(b, &s)) return 1; }
     snprintf(b, 300, BASE "%s", n); return 1;
 }
-FILE *b3_fopen(const char *p, const char *m) { char b[300]; return map(p, b, *m != 'r' || strchr(m, '+')) ? fopen(b, m) : (errno = ENOENT, NULL); }
-int b3_stat(const char *p, struct stat *s) { char b[300]; return map(p, b, 0) ? stat(b, s) : -1; } int b3_remove(const char *p) { char b[300]; return map(p, b, 0) ? remove(b) : -1; } DIR *b3_opendir(const char *p) { char b[300]; return map(p, b, 0) ? opendir(b) : 0; }
+FILE *b3_fopen(const char *p, const char *m) { char b[300]; if (!map(p, b, *m != 'r' || strchr(m, '+'))) { errno = ENOENT; return NULL; } FILE *f; return *m == 'r' && pk_may(b) && (f = pk_file(b)) ? f : fopen(b, m); }
+int b3_stat(const char *p, struct stat *s) { char b[300]; if (!map(p, b, 0) || stat(b, s)) return -1; long z = pk_size(b); if (z >= 0) s->st_size = z; return 0; } int b3_remove(const char *p) { char b[300]; return map(p, b, 0) ? remove(b) : -1; } DIR *b3_opendir(const char *p) { char b[300]; return map(p, b, 0) ? opendir(b) : 0; }
+#define PKS 0x5000 // сжатые файлы: свои номера
+static pk_t *pks[8];
 SceUID sceIoOpen(const char *p, int f, int mode)
 {
     char b[300]; int o = (f & 3) == 3 ? O_RDWR : f & 2 ? O_WRONLY : O_RDONLY; if (f & 0x100) o |= O_APPEND; if (f & 0x200) o |= O_CREAT; if (f & 0x400) o |= O_TRUNC;
-    if (!map(p, b, f & 2)) return -2; int r = open(b, o, 0666); return r < 0 ? -2 : r;
+    if (!map(p, b, f & 2)) return -2; if (!(f & 2) && pk_may(b)) { pk_t *k = pk_open(b); if (k) { int i; for (i = 0; i < 8 && !__sync_bool_compare_and_swap(&pks[i], NULL, k); i++); if (i < 8) return PKS + i; pk_close(k); return -2; } }
+    int r = open(b, o, 0666); return r < 0 ? -2 : r;
 }
-int sceIoRead(SceUID d, void *p, SceSize n) { return read(d, p, n); } int sceIoWrite(SceUID d, const void *p, SceSize n) { return write(d, p, n); } int sceIoClose(SceUID d) { return close(d); }
-SceOff sceIoLseek(SceUID d, SceOff o, int w) { return lseek(d, o, w); }
+int sceIoRead(SceUID d, void *p, SceSize n) { return d >= PKS ? pk_read(pks[d - PKS], p, n) : read(d, p, n); } int sceIoWrite(SceUID d, const void *p, SceSize n) { return write(d, p, n); } int sceIoClose(SceUID d) { if (d < PKS) return close(d); pk_t *k = pks[d - PKS]; pks[d - PKS] = NULL; return pk_close(k); }
+SceOff sceIoLseek(SceUID d, SceOff o, int w) { return d >= PKS ? pk_seek(pks[d - PKS], o, w) : lseek(d, o, w); }
 int sceIoGetstat(const char *p, SceIoStat *st)
 {
-    char b[300]; struct stat s; if (!map(p, b, 0) || stat(b, &s)) return -2; memset(st, 0, sizeof *st); st->st_mode = S_ISDIR(s.st_mode) ? 0x1000 : 0x2000; st->st_size = s.st_size;
+    char b[300]; struct stat s; if (!map(p, b, 0) || stat(b, &s)) return -2; memset(st, 0, sizeof *st); st->st_mode = S_ISDIR(s.st_mode) ? 0x1000 : 0x2000; st->st_size = s.st_size; { long z = pk_size(b); if (z >= 0) st->st_size = z; }
     st->st_mtime = (SceDateTime){ 2026, 1, 1, 0, 0, 0, 0 }; return 0;
 }
 static DIR *dirs[8]; SceUID sceIoDopen(const char *p) { char b[300]; int i; for (i = 0; i < 8 && dirs[i]; i++); if (i == 8 || !map(p, b, 0) || !(dirs[i] = opendir(b))) return -2; return i + 1000; }

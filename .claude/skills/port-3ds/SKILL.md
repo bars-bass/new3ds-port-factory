@@ -56,7 +56,7 @@ Do not bypass disc protection. Do not use cracked copies. Run the emulator and t
 | 3 | **Game code on the PC.** Translation or build, running without a picture | reaches the menu; zero translation mismatches |
 | 4 | **Picture, sound, input** | the menu and the first level are visible in screenshots, not only in the log; the picture fills the whole top screen ([screen-controls.md](screen-controls.md)) |
 | 5 | **First frame on the console.** As early as possible | the human has seen the frame; the log and the crash address are written |
-| 6 | **Its own title in the system.** ID, name, folder, icon; a CIA with the files inside | works from the CIA at 124 MB, neighbouring games are untouched |
+| 6 | **Its own title in the system.** ID, name, folder, icon; a CIA with the files inside, data compressed without loss ([problems.md](problems.md), "Compressing game data") | works from the CIA at 124 MB, neighbouring games are untouched; the packed data is compared byte by byte, loading is measured before and after and is not slower |
 | 7 | **Buttons as on Nintendo.** In menus A is yes and B is back; in a level B is jump and A is attack | every button was pressed and is visible in a screenshot, pause opens and closes; the second stick is checked on both axes in every camera view; texts, letters and films show 3DS buttons, combos from films are repeated on the bottom screen |
 | 8 | **Speed.** Measure on the console first | the gain is measured on the same scene |
 | 9 | **The robot plays the whole game** ([robot.md](robot.md)) | no FAIL, STALL or leaks on any level; for a demo program the time limits, the hero's death and the end of the game are checked ([ps2.md](ps2.md)); open rows of `risks.md` are checked or named to the human |

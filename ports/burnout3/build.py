@@ -12,13 +12,13 @@ good = lambda d, p='*.c': sorted(f for f in d.glob(p) if not re.search(r' \d+\.c
 def jobs():
     hot = names('caliente.txt'); cold = (names('frias_tam.txt') | names('frias_extra.txt')) - names('carrera_calientes.txt'); full = set((here / 'ea_full.txt').read_text().split()); r = []
     for g, fs in (('lift', good(V / 'boot_lift')), ('nat', good(tree / 'src/decomp/sin_modulo') + good(tree / 'src/decomp/d3d_nat')), ('hot', good(V / 'caliente')), ('port', [f for f in good(V) if f.name not in SKIP] + [tree / 'src/platform/xbox' / n for n in ('xespacio.c', 'xdsound.c')]),
-                  ('gen', [gen / n for n in ('faltan.c', 'ctors.c', 'tabla_fn.c')]), ('own', good(here / 'source'))):
+                  ('gen', [gen / n for n in ('faltan.c', 'ctors.c', 'tabla_fn.c')]), ('own', good(here / 'source') + [root / 'tools/_src/lz4/lz4.c'])):
         for f in fs:
             a = f.stem[3:]; x = [*PORT, '-Os' if g == 'gen' or g == 'lift' and a in cold else '-O2']
             if g == 'nat': x += ['-DB3_NATIVA=1'] + ([f'-D{f.stem}={f.stem}_nat'] if a in hot else [])
             if a in full: x.append('-DB3_EA_FULL')
             if prof and g not in ('own', 'gen'): x += ['-pg'] # замер по функциям: source/prof.c
-            if g == 'own': x = [*FL, '-O2', '-I', gen, *(['-DB3_EA_FULL'] if ea else []), *(['-DB3_WATCH'] if dbg else []), *(['-DB3_PROF'] if prof else []), '-I', here / 'shim', '-I', ctru / 'include', '-I', tree / 'src', '-I', V, '-include', here / 'shim/b3_3ds.h', *(['-pg'] if prof and f.name in ('gl.c', 'comb.c', 'tex.c', 'fast.c') else [])]
+            if g == 'own': x = [*FL, '-O2', '-I', gen, '-I', root / 'tools/_src/lz4', *(['-DB3_EA_FULL'] if ea else []), *(['-DB3_WATCH'] if dbg else []), *(['-DB3_PROF'] if prof else []), '-I', here / 'shim', '-I', ctru / 'include', '-I', tree / 'src', '-I', V, '-include', here / 'shim/b3_3ds.h', *(['-pg'] if prof and f.name in ('gl.c', 'comb.c', 'tex.c', 'fast.c') else [])]
             r.append((g, f, [str(y) for y in x]))
     return r + [('gen', gen / 'xb_defsyms_abs.S', []), ('own', here / 'source/bigcall.S', ['-march=armv6k', '-mfloat-abi=hard'])]
 def run(j):
@@ -68,6 +68,9 @@ def stamp(p):
     return ST[p]
 def main():
     subprocess.run([sys.executable, str(here / 'patch.py')], check=True); t = time.time()
+    lz = root / 'tools/_src/lz4'; lz.mkdir(parents=True, exist_ok=True) # распаковка данных игры: LZ4 1.10.0, лицензия BSD-2
+    for n in ('lz4.c', 'lz4.h', 'LICENSE'):
+        if not (lz / n).exists(): import urllib.request; urllib.request.urlretrieve(f'https://raw.githubusercontent.com/lz4/lz4/v1.10.0/lib/{n}', lz / n)
     if not (gen / 'tabla_fn.c').exists(): sys.exit('нет build/generated: сделайте скриптами автора gen_*.py, см. README')
     s = [f'.globl {n}\n.set {n}, 0x{0x14000000 + int(a, 16):08X}' for n, a in re.findall(r'(D_[0-9A-F]+)=xb_espacio\+(0x[0-9A-Fa-f]+)', (gen / 'xb_defsyms.rsp').read_text())]; a = '\n'.join(['.globl xb_espacio\n.set xb_espacio, 0x14000000', *s]) + '\n'; f = gen / 'xb_defsyms_abs.S'
     if not f.exists() or f.read_text() != a: f.write_text(a)

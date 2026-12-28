@@ -183,6 +183,7 @@ static void mem_report(void) // куда ушла память
 {
     static unsigned last[N_TEX]; extern unsigned tx_seen[]; unsigned sz[16] = { 0 }, cnt[16] = { 0 }, old = 0, all = 0, big[4] = { 0 }, vr = 0; (void)last;
     for (int i = 1; i < N_TEX; i++) { tx_t *x = &tx[i]; if (!x->t.ok) continue; unsigned k = x->t.tex.size; if (x->rt || (u32)x->t.tex.data >= 0x1F000000u) { vr += k; continue; } int f = x->t.tex.fmt & 15; sz[f] += k; cnt[f]++; all += k; if (gl_frames - tx_seen[i] > 300) old += k; big[k > 200000 ? 3 : k > 60000 ? 2 : k > 20000 ? 1 : 0] += k; }
+    extern unsigned long pk_stat[4]; if (pk_stat[1]) b3_print("СЖАТЫЕ ФАЙЛЫ: с карты %lu КБ, игре %lu КБ, чтение %lu мс, распаковка %lu мс", pk_stat[0] >> 10, pk_stat[1] >> 10, pk_stat[2] / 1000, pk_stat[3] / 1000);
     struct mallinfo m = mallinfo(); b3_print("ПАМЯТЬ: картинки %u КБ (давно не нужны %u), в видео %u; RGBA8 %u/%u 565 %u/%u ETC1 %u/%u ETC1A4 %u/%u; по размеру <20К %u, <60К %u, <200К %u, больше %u; куча занято %u КБ, линейной свободно %lu КБ, выброшено %u", all >> 10, old >> 10, vr >> 10, sz[0] >> 10, cnt[0], sz[3] >> 10, cnt[3], sz[12] >> 10, cnt[12], sz[13] >> 10, cnt[13], big[0] >> 10, big[1] >> 10, big[2] >> 10, big[3] >> 10, m.uordblks >> 10, linearSpaceFree() >> 10, evicted);
 #ifdef B3_WATCH
     extern void b3_heap_top(void); b3_heap_top();

@@ -11,9 +11,10 @@ if not cfg.exists():
     cfg.write_text('[System]\n' + pairs({'is_new_3ds': 'true'}) + '[Renderer]\n' + pairs({'use_vsync': 'false', 'frame_limit': '0'}) + '[Miscellaneous]\n' + pairs({'check_for_update_on_start': 'false', 'log_filter': '*:Error Debug.Emulated:Debug'}) + '[UI]\n' + pairs({'confirmClose': 'false', 'firstStart': 'false', 'enable_discord_presence': 'false'}), encoding='utf-8')
 quiet(cfg); c = cfg.read_text(encoding='utf-8')
 for k, v in (('use_vsync', 'false'), ('frame_limit', '0')): c = re.sub(rf'^{k}\\default=.*\n{k}=.*$', lambda m: f'{k}\\default=false\n{k}={v}', c, flags=re.M)
-cfg.write_text(c, encoding='utf-8', newline='\n'); sd = emu / 'user/sdmc/3ds/burnout3'; sd.mkdir(parents=True, exist_ok=True); disc = here / 'build/disc'
+cfg.write_text(c, encoding='utf-8', newline='\n'); sd = emu / 'user/sdmc/3ds/burnout3'; sd.mkdir(parents=True, exist_ok=True); disc = here / os.environ.get('DATA', 'build/disc') # DATA=build/small – сжатые данные
 for f in disc.iterdir(): # данные своего диска – ссылками, без копий
     d = sd / f.name
+    if f.is_dir() and d.is_junction() and d.resolve() != f.resolve(): os.rmdir(d) # убирается только ссылка
     if f.is_dir() and not d.exists(): subprocess.run(['cmd', '/c', 'mklink', '/J', str(d), str(f)], check=True, stdout=subprocess.DEVNULL)
     elif f.name == 'default.xbe' and not d.exists(): shutil.copy2(f, d)
 for f in [*sd.glob('*.on'), *sd.glob('*.txt'), *sd.glob('shot*.bmp')]: f.unlink()

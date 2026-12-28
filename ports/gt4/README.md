@@ -41,7 +41,19 @@ Volume fingerprint (`c771d885cf089765`) differs from the engine's expected relea
 ## Game (Stage A4)
 
 Quick race: 95 tracks, 722 cars, up to 5 rivals (capped by grid slots, matched by power-to-weight ratio), selectable laps and transmission, positions, lap times, track map, results, pause, records.
-Instead of the raw ISO, the game reads pre-converted assets produced by `gt4head` (1.5 GB for all 722 cars and tracks; partial subsets work and the menu shows only installed content).
+Instead of the raw ISO, the game reads pre-converted assets produced by `gt4head` (1.5 GB for all 722 cars and tracks, 0.7 GB packed; partial subsets work and the menu shows only installed content).
+
+**Lossless compression (28.12.2026).** `squeeze.py` packs track and car models and environment shots (LZ4); the game unpacks them in place while loading.
+All 1102 packed files were unpacked and compared byte by byte. Data: 1555 -> 737 MB, CIA: 1645 -> 781 MB.
+
+| Emulator, loading the models | plain data | packed |
+|---|---|---|
+| Suzuka | 3.6 s | 2.2 s |
+| Paris Rally | 5.0 s | 2.6 s |
+| Ice Race (reverse) | 3.1 s | 2.1 s |
+
+Loading is faster because less is read from the card. All menu tracks started from the full packed CIA without memory errors.
+Unpacking runs at 76 MB/s in the emulator; **not measured on the console**, the game writes reading and unpacking time to `game.txt` (the `models` line).
 
 | Test | Environment | Result |
 |---|---|---|
@@ -96,10 +108,11 @@ python ports/gt4/pack.py ISO used.bin build/gt4.spr            # trimmed 43 MB i
 python ports/gt4/emu.py hw                # headless muted emulator run
 python ports/gt4/build.py pc hw           # asset conversion host tool
 python ports/gt4/convert_all.py ISO build/full/gt4 10   # all game data + 10 songs -> sdmc:/3ds/gt4
+python ports/gt4/squeeze.py               # lossless packing: build/full -> build/small (needs the lz4 package)
 python ports/gt4/build.py 3ds hw --game   # game binary: build/3ds-hw/gt4.3dsx
 python ports/gt4/cia.py                   # build/gt4.cia: code only (124 MB mode), data on SD
-python ports/gt4/cia.py --full            # build/gt4-full.cia: your disc data embedded, 1.5 GB, personal use only
-python ports/gt4/play.py 120 6 1 60       # run in emulator -> build/play.png; KEYS=script, SWEEP=track,track, APP=build/gt4.cxi
+python ports/gt4/cia.py --full            # build/gt4-full.cia: your disc data embedded and packed, 0.8 GB, personal use only
+python ports/gt4/play.py 120 6 1 60       # run in emulator -> build/play.png; KEYS=script, DATA=build/small/gt4 (packed data), SWEEP=track,track, APP=build/gt4.cxi
 python ports/gt4/build.py pc hw --sound [--mix]           # render race audio to WAV (upstream or custom mixer)
 ```
 

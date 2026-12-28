@@ -124,6 +124,27 @@ In detail and with the order of checks: [screen-controls.md](screen-controls.md)
 | The log ends without `done` although there was no failure | other runs were going at the same time and the launcher closed the emulator early | repeat this run alone; if it is clean, the load was to blame |
 | One change broke another | two people work in the folder | do not remove other people's changes, look at `git diff` before writing |
 
+## Compressing game data
+
+Compress the port's data **by default and without loss**, then check whether loading became slower.
+
+1. First count by file type what compresses at all. Leave sound, video and already compressed pictures as they are, and any file that shrinks by less than 5 %.
+2. LZ4 (BSD-2) packs less than zlib and zstd, but unpacking is almost free. A file that is loaded whole is one block, unpacked in place in the same buffer
+   (`LZ4_DECOMPRESS_INPLACE_MARGIN`, less than 1 % of extra memory). A file that is read in pieces is a row of 64 KB blocks with a table of their ends, and reading is transparent: `ports/burnout3/source/pack.c`.
+3. File names stay the same, a packed file is recognised by the mark at its start. The same program must still load old unpacked data.
+4. Unpack every file right after packing and compare it byte by byte. Do not drop "unused" data until both the log and the code show that it is unused.
+   In Burnout 3 the game's old decoder also read the sound that was cut out, and the title screen hung for some songs. Two races did not show it, the run over all tracks did. Keep a margin equal to the buffer size, not a guess.
+5. Measure the same things before and after: loading, frame time, long frames, free memory. Always in the emulator, and on the console as soon as the game runs there: write the reading and unpacking time to the log.
+6. If it became slower, leave those files unpacked. Then the robot goes through everything on the packed data.
+
+| Game | Before | After | Loading in the emulator |
+|---|---|---|---|
+| GT4 | 1555 MB | 737 MB | track models 3.6–5.0 s -> 2.2–2.6 s |
+| Burnout 3 | 4066 MB | 2930 MB | the same, frame times too |
+
+Traps: a temporary file with a replaced extension (`with_suffix('.tmp')`) is the same file for `a.etv` and `a.xmv`, so threads spoil it for each other: append `.tmp` to the full name.
+There is no ready tool that compresses an already installed game on the console: only Azahar understands `.zcia` and `.zcci`.
+
 ## What we do not know yet
 
 - Speed on a real console, by level and in a crowd.

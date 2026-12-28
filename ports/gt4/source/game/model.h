@@ -28,6 +28,8 @@ struct Model {
 struct Light { Vec3 dir; float amb[3], dif[3], spec[3] = {0, 0, 0}; };
 struct Stats { int draws, tris, meshes; };
 extern Stats g_stats;
+struct LoadStats { u64 read = 0, unpack = 0; u32 disk = 0, memory = 0; }; // загрузка моделей: тики чтения и распаковки, байты
+extern LoadStats g_load;
 void gfx_init();
 void gfx_exit();
 struct Camera { Mat4 view; Vec3 eye; float fovy, aspect, near_, far_; };

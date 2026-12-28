@@ -222,3 +222,7 @@ Read for reference; nothing from them was executed or installed.
 
 - A: [pl_mpeg](https://github.com/phoboslab/pl_mpeg) (MIT), single-header library in `common/third/pl_mpeg.h`, SHA-256 `3a8cb30c83c2a1147719c30fe0c8b93da2987aa43140077c575b39aaa75fc2c9`
 - A: [imageio-ffmpeg 0.8.2](https://pypi.org/project/imageio-ffmpeg/), bundles ffmpeg 9.0.2: reads Bink, writes MPEG-1. Host-only build dependency, not part of the port
+
+### Lossless compression of game data (28.12.2026)
+
+- A: [LZ4 1.10.0](https://github.com/lz4/lz4/tree/v1.10.0/lib) (`lib/` is BSD-2), unpacks GT4 and Burnout 3 data on the console; Python package [lz4](https://pypi.org/project/lz4/) (BSD-3) packs it on the PC
