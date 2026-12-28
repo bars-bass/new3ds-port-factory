@@ -1,1 +1,1 @@
-Файл уровня берётся с SD: /3ds/level-view/level.xlv
+Level file is loaded from SD: /3ds/level-view/level.xlv

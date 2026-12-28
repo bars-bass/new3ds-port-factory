@@ -12,7 +12,7 @@ common/*/build/
 *.lst
 *.map
 __pycache__/
-# игровые данные никогда не попадают в репозиторий
+# game data must never be committed to the repository
 gamedata/
 *.kwn
 *.KWN
@@ -28,5 +28,5 @@ gamedata/
 *.z64
 .env
 .env.*
-# создаётся при сборке
+# generated during build
 *.xlv
