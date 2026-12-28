@@ -108,6 +108,16 @@ void encode(const Img& m, bool alpha, std::vector<uint8_t>& out) { // плитк
         out.insert(out.end(), p, p + (alpha ? 16 : 8));
     }
 }
+void encode_565(const Img& m, std::vector<uint8_t>& out) { // небо: плавные переходы ETC1 рвёт на квадраты, а RGB565 с узором дизеринга – нет
+    static const int bayer[16] = {0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5};
+    for (int ty = 0; ty < m.h; ty += 8) for (int tx = 0; tx < m.w; tx += 8) for (int n = 0; n < 64; ++n) {
+        const int x = tx + ((n & 1) | (n >> 1 & 2) | (n >> 2 & 4)), y = ty + ((n >> 1 & 1) | (n >> 2 & 2) | (n >> 3 & 4)), d = bayer[(y & 3) * 4 + (x & 3)];
+        const uint8_t* q = &m.p[size_t((m.h - 1 - y) * m.w + x) * 4];
+        auto cut = [&](int v, int top) { return std::min(top, (v * top * 16 + d * 255 + 127) / (255 * 16)); };
+        const int v = cut(q[0], 31) << 11 | cut(q[1], 63) << 5 | cut(q[2], 31);
+        out.push_back(uint8_t(v)), out.push_back(uint8_t(v >> 8));
+    }
+}
 void encode_a4(const Img& m, std::vector<uint8_t>& out) { // точки 8x8 в порядке Мортона, картинка снизу вверх
     for (int ty = 0; ty < m.h; ty += 8) for (int tx = 0; tx < m.w; tx += 8) for (int i = 0; i < 64; i += 2) {
         int v[2];
@@ -240,6 +250,10 @@ void add_model(Out& o, const scene::Model& m, int part, bool course) {
             if (!course && !env && p.material.valid && le[0] + le[1] + le[2] > 0) q.flags |= G4_LAMP;
             if (env) q.mode = G4_ADD, q.flags = uint8_t(G4_ENV | (q.flags & (G4_TWOSIDED | G4_GLASS)));
             q.aref = uint8_t(std::clamp(std::lround((p.alpha_ref >= 0 ? p.alpha_ref : 0.5f) * 255), 1L, 254L));
+            // Листва, сетки, мачты: на PS2 точки ниже порога всё равно смешиваются с фоном, только не пишут глубину. Здесь один проход от дальних к ближним с низким порогом:
+            // с порогом игры (254) после уменьшения картинки от мачт оставались отдельные точки.
+            const bool soft = p.flags & scene::kAlphaFailBlend;
+            if (soft) q.aref = 32;
             if (p.texture >= 0 && size_t(p.texture) < m.textures.size()) {
                 int plain = -1; // сила отражения зависит от прохода: такие картинки ищем среди готовых по содержимому
                 int& r = env ? plain : map[size_t(p.texture)];
@@ -256,7 +270,7 @@ void add_model(Out& o, const scene::Model& m, int part, bool course) {
                     if (r < 0) { r = int(o.img.size()); o.img.push_back(std::move(im)); o.cut.push_back(0); o.keep_alpha.push_back(false); o.no_mips.push_back(s.no_mips); o.weight.push_back(env); o.clamp.push_back({s.clamp_u, s.clamp_v}); }
                 }
                 q.tex = int16_t(r);
-                if (q.flags & G4_ALPHATEST) o.cut[size_t(r)] = std::max(o.cut[size_t(r)], int(q.aref));
+                if ((q.flags & G4_ALPHATEST) && !soft) o.cut[size_t(r)] = std::max(o.cut[size_t(r)], int(q.aref));
                 if (q.mode != G4_OPAQUE || (q.flags & G4_ALPHATEST)) o.keep_alpha[size_t(r)] = true;
             }
             if (course && q.mode == G4_OPAQUE && (q.flags & G4_ALPHATEST)) { // проверка смотрит и на прозрачность точек: сплошной проход лучей света она отсекает целиком
@@ -294,7 +308,7 @@ void add_model(Out& o, const scene::Model& m, int part, bool course) {
         o.mesh.push_back(g);
     }
 }
-void write(Out& o, G4Head h, ByteSpan vis, const std::string& path, int top) {
+void write(Out& o, G4Head h, ByteSpan vis, const std::string& path, int top, bool sky = false) {
     std::vector<std::vector<uint8_t>> data(o.img.size());
     o.tex.resize(o.img.size());
     std::atomic<size_t> next{0};
@@ -306,17 +320,22 @@ void write(Out& o, G4Head h, ByteSpan vis, const std::string& path, int top) {
             bool alpha = false;
             if (o.keep_alpha[i]) for (size_t k = 3; k < m.p.size() && !alpha; k += 4) alpha = m.p[k] < 250;
             G4Tex& t = o.tex[i];
-            t.w = uint16_t(m.w), t.h = uint16_t(m.h), t.fmt = weight ? 11 : alpha ? 13 : 12, t.clamp_u = o.clamp[i].first, t.clamp_v = o.clamp[i].second;
-            const float want = o.cut[i] ? share(m, o.cut[i]) : 0;
-            if (weight) encode_a4(m, data[i]); else encode(m, alpha, data[i]);
+            t.w = uint16_t(m.w), t.h = uint16_t(m.h), t.fmt = weight ? 11 : alpha ? 13 : sky ? 3 : 12, t.clamp_u = o.clamp[i].first, t.clamp_v = o.clamp[i].second;
+            const float want = o.cut[i] ? share(o.img[i], o.cut[i]) : 0; // с исходной картинки: тонкие детали пропадают уже при первом уменьшении
+            auto thicken = [&](Img& e) { // вырезы вдали не должны редеть
+                const Img plain = e;
+                float k = 1;
+                for (int tries = 0; tries < 12 && share(e, o.cut[i]) < want; ++tries) { k *= 1.15f; for (size_t j = 3; j < e.p.size(); j += 4) e.p[j] = uint8_t(std::min(255.0f, float(plain.p[j]) * k)); }
+            };
+            const Img base = m;
+            if (alpha && o.cut[i]) thicken(m);
+            if (weight) encode_a4(m, data[i]); else if (t.fmt == 3) encode_565(m, data[i]); else encode(m, alpha, data[i]);
+            m = base;
             while (!o.no_mips[i] && m.w > 8 && m.h > 8 && m.w / 2 >= 8 && m.h / 2 >= 8) {
                 m = resize(m, m.w / 2, m.h / 2);
                 Img e = m;
-                if (alpha && o.cut[i]) { // вырезы вдали не должны редеть
-                    float k = 1;
-                    for (int tries = 0; tries < 12 && share(e, o.cut[i]) < want; ++tries) { k *= 1.15f; for (size_t j = 3; j < e.p.size(); j += 4) e.p[j] = uint8_t(std::min(255.0f, float(m.p[j]) * k)); }
-                }
-                if (weight) encode_a4(e, data[i]); else encode(e, alpha, data[i]);
+                if (alpha && o.cut[i]) thicken(e);
+                if (weight) encode_a4(e, data[i]); else if (t.fmt == 3) encode_565(e, data[i]); else encode(e, alpha, data[i]);
                 ++t.mips;
             }
             t.bytes = uint32_t(data[i].size());
@@ -518,7 +537,7 @@ void convert_course(Disc& disc, const std::string& name, const std::string& dir,
         for (scene::Mesh& mesh : m.meshes) gt3r::gtm1::mark_coplanar_overlays(mesh);
         Out& out = outs[&p - parts];
         add_model(out, m, 0, true);
-        write(out, h, p.slot == course::kSlotWorld ? f.section(data, course::kSlotWorldVis) : ByteSpan{}, dir + "/crs/" + name + p.tag + ".g4m", top);
+        write(out, h, p.slot == course::kSlotWorld ? f.section(data, course::kSlotWorldVis) : ByteSpan{}, dir + "/crs/" + name + p.tag + ".g4m", top, p.slot == course::kSlotSky);
     }
     bake_env(outs[0], outs[1], outs[2], road, h, env, f.section(data, course::kSlotSmoke), dir + "/crs/" + name + ".env");
 }

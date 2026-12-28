@@ -203,14 +203,33 @@ static Mat4 node_view(const G4Mesh& m) {
     for (int r = 0; r < 3; ++r) v.at(r, 3) = v.at(r, 0) * d.x + v.at(r, 1) * d.y + v.at(r, 2) * d.z;
     return v;
 }
+// Небо едет вместе с камерой и глубину не пишет. Дальний фон (горы, город) закрывает сам себя по глубине, поэтому пишет её, а потом она сбрасывается:
+// всё остальное рисуется поверх, где бы ни стоял фон. Он уменьшен вдесятеро вместе с расстоянием – на экране то же, но дальняя плоскость его не режет.
 void draw_background(const Model& m, bool follow) {
     for (uint32_t i = 0; i < m.h->nmesh; ++i) {
         const G4Mesh& s = m.mesh[i];
         Mat4 v = node_view(s);
         if (follow) for (int r = 0; r < 3; ++r) v.at(r, 3) = v.at(r, 0) * s.org[0] + v.at(r, 1) * s.org[1] + v.at(r, 2) * s.org[2];
+        else for (int r = 0; r < 3; ++r) for (int c = 0; c < 4; ++c) v.at(r, c) *= 0.1f;
         set_view(v);
-        for (uint32_t k = 0; k < s.nprim; ++k) { G4Prim p = m.prim[s.prim + k]; p.flags |= G4_NODEPTH | G4_TWOSIDED; draw(m, s, p, false); }
+        for (uint32_t k = 0; k < s.nprim; ++k) { G4Prim p = m.prim[s.prim + k]; p.flags |= follow ? G4_NODEPTH | G4_TWOSIDED : G4_TWOSIDED; draw(m, s, p, false); }
     }
+    if (follow) return;
+    static G4Vert* quad;
+    static u16* order;
+    if (!quad) {
+        quad = static_cast<G4Vert*>(linearAlloc(4 * sizeof(G4Vert))), order = static_cast<u16*>(linearAlloc(12));
+        if (!quad || !order) return;
+        memset(quad, 0, 4 * sizeof(G4Vert));
+        const u16 o[6] = {0, 1, 2, 2, 1, 3};
+        memcpy(order, o, sizeof o);
+        for (int k = 0; k < 4; ++k) quad[k].pos[0] = k & 1 ? 8.0f : -8.0f, quad[k].pos[1] = k & 2 ? 8.0f : -8.0f, quad[k].pos[2] = -1;
+        GSPGPU_FlushDataCache(quad, 4 * sizeof(G4Vert)), GSPGPU_FlushDataCache(order, 12);
+    }
+    set_view(gt3r::render::scale({1, 1, 1}));
+    C3D_AlphaTest(false, GPU_ALWAYS, 0), C3D_CullFace(GPU_CULL_NONE), C3D_DepthTest(true, GPU_ALWAYS, GPU_WRITE_DEPTH), C3D_DepthMap(true, 0, 0), g_dirty = true;
+    emit(osConvertVirtToPhys(quad) - kGpuBase, osConvertVirtToPhys(order) - kGpuBase, 6);
+    g_state = -1, g_aref = -1;
 }
 void draw_course(const Model& m) {
     g_queue.clear();

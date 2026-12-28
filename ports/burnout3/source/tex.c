@@ -45,12 +45,13 @@ void b3tex_dxt(b3tex_t *t, int type, int w, int h, const void *src)
     if (ow < 8 || oh < 8) { static u8 big_[64 * 1024]; if (w * h * 4 > (int)sizeof big_) return; for (int y = 0; y < bh; y++) for (int x = 0; x < bw; x++) { u8 b[16][4]; dxt_block(s + (y * bw + x) * bs, type, b); for (int k = 0; k < 16; k++) { int X = x * 4 + (k & 3), Y = y * 4 + (k >> 2); if (X < w && Y < h) memcpy(big_ + (Y * w + X) * 4, b[k], 4); } } int W = t->w, H = t->h; b3tex_rgba(t, w, h, big_, 0); t->w = W; t->h = H; return; }
     int alpha = type != 1; if (!alpha) for (int i = 0; i < bw * bh && !alpha; i++) { const u8 *b = s + i * 8; if ((b[0] | b[1] << 8) <= (b[2] | b[3] << 8)) { u32 x; memcpy(&x, b + 4, 4); if (x & x >> 1 & 0x55555555) alpha = 1; } }
     int lv = 0; while (lv + 1 < nv && ow >> (lv + 1) >= 8 && oh >> (lv + 1) >= 8) lv++;
+    int more = !lv && !half && type != 1 && ow >= 64 && oh >= 64; lv += more; // шрифты и значки меню: игра хранит один размер, а на экране они вдвое меньше – делаем половинный сами
     C3D_TexInitParams tp = { ow, oh, lv, alpha ? GPU_ETC1A4 : GPU_ETC1, GPU_TEX_2D, false }; if (!C3D_TexInitWithParams(&t->tex, NULL, tp) && !(b3_tex_room() && C3D_TexInitWithParams(&t->tex, NULL, tp))) { b3_print("картинка %dx%d: нет памяти", ow, oh); return; }
     u64 *o = t->tex.data; const u8 *l = s; int lw = w, lh = h, dw = ow, dh = oh;
     for (int k = 0; k <= lv; k++)
     {
-        int W = lw / 4, H = lh / 4; for (int ty = 0; ty < dh / 4; ty += 2) for (int tx = 0; tx < dw / 4; tx += 2) for (int b = 0; b < 4; b++) {
-            u8 px[16][4]; block_at(l, type, W, H, tx + (b & 1), ty + (b >> 1), half, px); if (alpha) { u64 a = 0; for (int i = 0; i < 16; i++) a |= (u64)(px[i][3] >> 4) << (((i & 3) * 4 + (i >> 2)) * 4); *o++ = a; } *o++ = etc1(px); }
+        int W = lw / 4, H = lh / 4, small = half || (more && k); if (more && k) l = s, W = w / 4, H = h / 4; for (int ty = 0; ty < dh / 4; ty += 2) for (int tx = 0; tx < dw / 4; tx += 2) for (int b = 0; b < 4; b++) {
+            u8 px[16][4]; block_at(l, type, W, H, tx + (b & 1), ty + (b >> 1), small, px); if (alpha) { u64 a = 0; for (int i = 0; i < 16; i++) a |= (u64)(px[i][3] >> 4) << (((i & 3) * 4 + (i >> 2)) * 4); *o++ = a; } *o++ = etc1(px); }
         l += W * H * bs; lw /= 2; lh /= 2; dw /= 2; dh /= 2;
     }
     C3D_TexFlush(&t->tex); t->pw = ow; t->ph = oh; t->ok = 1; b3_tex_us += (unsigned)((svcGetSystemTick() - t0) / 268); b3_tex_n++;
