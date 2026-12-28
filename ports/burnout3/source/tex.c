@@ -1,6 +1,7 @@
 // Картинки: DXT Xbox -> ETC1 / ETC1A4 (в 4–8 раз меньше памяти и быстрее чтение), остальное -> 565 / RGBA8. Строки лежат сверху вниз, поэтому v = 1 - v игры.
 #include <stdio.h>
 #include <string.h>
+#include <stdlib.h>
 #include "tex.h"
 #include "sys.h"
 int b3_tex_room(void);
@@ -38,6 +39,42 @@ static void block_at(const u8 *s, int type, int bw, int bh, int bx, int by, int 
         for (int y = 0; y < 2; y++) for (int x = 0; x < 2; x++) { u8 *q = o[(y + (k >> 1) * 2) * 4 + x + (k & 1) * 2]; const u8 (*a)[4] = t + y * 8 + x * 2; for (int i = 0; i < 4; i++) q[i] = (a[0][i] + a[1][i] + a[4][i] + a[5][i] + 2) >> 2; } }
 }
 unsigned b3_tex_us, b3_tex_n;
+// Большая картинка переводится до 70 мс, и кадр всё это время стоял. Поэтому сразу делаем только мелкие размеры, а крупные доделывает поток на ядре 1: картинка станет чётче через несколько кадров.
+enum { FREE, WAIT, WORK, DONE, STOP }; typedef struct { b3tex_t *t; u8 *src; u64 *data; int type, w, h, ow, oh, lv, alpha, half, more, upto; u32 size, no; volatile int st; } job_t;
+#define JOBS 48
+static job_t jobs[JOBS]; static LightLock jl = 1; static LightEvent je; static Thread jt; static u32 job_no, job_mem;
+static int levels(const job_t *j, int from, int to) // размеры from..to; 0 – задание отменили
+{
+    int bs = j->type == 1 ? 8 : 16, lw = j->w, lh = j->h, dw = j->ow, dh = j->oh; const u8 *l = j->src; u64 *o = j->data;
+    for (int k = 0; k <= to; k++)
+    {
+        int W = lw / 4, H = lh / 4, small = j->half || (j->more && k), alpha = j->alpha; if (j->more && k) l = j->src, W = j->w / 4, H = j->h / 4;
+        if (k < from) o += dw / 4 * (dh / 4) * (1 + alpha); else for (int ty = 0; ty < dh / 4; ty += 2) { if (j->st == STOP) return 0; for (int tx = 0; tx < dw / 4; tx += 2) for (int b = 0; b < 4; b++) {
+            u8 px[16][4]; block_at(l, j->type, W, H, tx + (b & 1), ty + (b >> 1), small, px); if (alpha) { u64 a = 0; for (int i = 0; i < 16; i++) a |= (u64)(px[i][3] >> 4) << (((i & 3) * 4 + (i >> 2)) * 4); *o++ = a; } *o++ = etc1(px); } }
+        l += W * H * bs; lw /= 2; lh /= 2; dw /= 2; dh /= 2;
+    }
+    return 1;
+}
+static void worker(void *a)
+{
+    for (;;)
+    {
+        job_t *j = 0; LightLock_Lock(&jl); for (int i = 0; i < JOBS; i++) if (jobs[i].st == WAIT && (!j || (int)(jobs[i].no - j->no) < 0)) j = &jobs[i]; if (j) j->st = WORK; LightLock_Unlock(&jl);
+        if (!j) { LightEvent_Wait(&je); continue; } if (levels(j, 0, j->upto)) GSPGPU_FlushDataCache(j->data, j->size); LightLock_Lock(&jl); j->st = DONE; LightLock_Unlock(&jl);
+    }
+}
+static void job_free(job_t *j) { free(j->src); j->src = 0; job_mem -= j->size; j->st = FREE; }
+void b3tex_cancel(b3tex_t *t) // картинку сейчас удалят: поток больше не должен в неё писать
+{
+    for (int i = 0; i < JOBS; i++) { job_t *j = &jobs[i]; if (j->st == FREE || j->t != t) continue; LightLock_Lock(&jl); int wait = j->st == WORK; if (wait) j->st = STOP; else j->st = DONE; LightLock_Unlock(&jl); while (j->st != DONE) svcSleepThread(50000); job_free(j); }
+}
+int b3tex_pump(void) { int n = 0; for (int i = 0; i < JOBS; i++) if (jobs[i].st == DONE) { jobs[i].t->tex.minLevel = 0; job_free(&jobs[i]); n++; } return n; } // раз в кадр: готовые картинки показываем целиком
+static int later(const job_t *now, const void *src, u32 bytes, int from) // отложить размеры 0..from-1
+{
+    job_t *j = 0; for (int i = 0; i < JOBS && !j; i++) if (jobs[i].st == FREE) j = &jobs[i]; if (!j || job_mem + now->size > 1024 << 10) return 0;
+    if (!jt) { LightEvent_Init(&je, RESET_ONESHOT); jt = threadCreate(worker, 0, 0x2000, 0x3F, 1, true); if (!jt) return 0; }
+    u8 *c = malloc(bytes); if (!c) return 0; memcpy(c, src, bytes); LightLock_Lock(&jl); *j = *now; j->src = c; j->upto = from - 1; j->no = job_no++; job_mem += j->size; __dsb(); j->st = WAIT; LightLock_Unlock(&jl); LightEvent_Signal(&je); return 1;
+}
 void b3tex_dxt(b3tex_t *t, int type, int w, int h, const void *src)
 {
     u64 t0 = svcGetSystemTick(); int nv = type >> 8 & 255, bs, half = 0; const u8 *s = src; type &= 255; bs = type == 1 ? 8 : 16; if (nv < 1) nv = 1; t->us = t->vs = 1; t->ok = 0;
@@ -47,13 +84,8 @@ void b3tex_dxt(b3tex_t *t, int type, int w, int h, const void *src)
     int lv = 0; while (lv + 1 < nv && ow >> (lv + 1) >= 8 && oh >> (lv + 1) >= 8) lv++;
     int more = !lv && !half && type != 1 && ow >= 64 && oh >= 64; lv += more; // шрифты и значки меню: игра хранит один размер, а на экране они вдвое меньше – делаем половинный сами
     C3D_TexInitParams tp = { ow, oh, lv, alpha ? GPU_ETC1A4 : GPU_ETC1, GPU_TEX_2D, false }; if (!C3D_TexInitWithParams(&t->tex, NULL, tp) && !(b3_tex_room() && C3D_TexInitWithParams(&t->tex, NULL, tp))) { b3_print("картинка %dx%d: нет памяти", ow, oh); return; }
-    u64 *o = t->tex.data; const u8 *l = s; int lw = w, lh = h, dw = ow, dh = oh;
-    for (int k = 0; k <= lv; k++)
-    {
-        int W = lw / 4, H = lh / 4, small = half || (more && k); if (more && k) l = s, W = w / 4, H = h / 4; for (int ty = 0; ty < dh / 4; ty += 2) for (int tx = 0; tx < dw / 4; tx += 2) for (int b = 0; b < 4; b++) {
-            u8 px[16][4]; block_at(l, type, W, H, tx + (b & 1), ty + (b >> 1), small, px); if (alpha) { u64 a = 0; for (int i = 0; i < 16; i++) a |= (u64)(px[i][3] >> 4) << (((i & 3) * 4 + (i >> 2)) * 4); *o++ = a; } *o++ = etc1(px); }
-        l += W * H * bs; lw /= 2; lh /= 2; dw /= 2; dh /= 2;
-    }
+    job_t now = { .t = t, .src = (u8 *)s, .data = t->tex.data, .type = type, .w = w, .h = h, .ow = ow, .oh = oh, .lv = lv, .alpha = alpha, .half = half, .more = more, .size = t->tex.size }; int from = 0; while (from < lv && (ow >> from) * (oh >> from) > 32 * 32) from++;
+    u32 bytes = 0; for (int k = 0, a = w / 4, b = h / 4; k < (more ? 1 : lv + 1); k++, a /= 2, b /= 2) bytes += a * b * bs; levels(&now, from, lv); if (from) { C3D_TexFlush(&t->tex); if (later(&now, s, bytes, from)) t->tex.minLevel = from; else levels(&now, 0, from - 1); }
     C3D_TexFlush(&t->tex); t->pw = ow; t->ph = oh; t->ok = 1; b3_tex_us += (unsigned)((svcGetSystemTick() - t0) / 268); b3_tex_n++;
 }
 void b3tex_rgba(b3tex_t *t, int w, int h, const void *src, int bgra)

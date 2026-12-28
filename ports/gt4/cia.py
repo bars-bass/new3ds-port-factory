@@ -1,7 +1,7 @@
 """python ports/gt4/cia.py [--full] [КАРТИНКА] – build/gt4.cia: только программа, данные игры – в sdmc:/3ds/gt4.
 --full – build/gt4-full.cia, данные своего диска внутри (1,5 ГБ): только для себя и закрытого репозитория.
 Обычный режим памяти, 124 МБ. Упаковка – та же, что у других портов (common/win32/cia.py)."""
-import shutil, sys
+import shutil, struct, sys
 from pathlib import Path
 sys.stdout.reconfigure(encoding='utf-8'); here = Path(__file__).resolve().parent; root = here.parents[1]; sys.path.insert(0, str(root / 'common/win32'))
 import cia
@@ -14,4 +14,7 @@ if not own.exists():
 cia.art(d, d, title, own); (d / 'app.rsf').write_text(cia.rsf(rom), encoding='utf-8', newline='\n')
 for kind, to in (('cxi', dst.with_suffix('.cxi')), ('cia', dst)): # cxi – для проверки в эмуляторе
     cia.run(cia.get('makerom'), '-f', kind, '-o', to, '-rsf', d / 'app.rsf', '-elf', elf, '-icon', d / 'icon.icn', '-banner', d / 'banner.bnr', '-target', 't', '-exefslogo')
+# makerom однажды молча бросил файл на 200 МБ из 1645: сверяем размер с заголовком
+h = struct.unpack('<IHHIIIIQ', dst.open('rb').read(32)); need = sum((x + 63) & ~63 for x in (h[0], h[3], h[4], h[5], h[7])) + h[6]
+if dst.stat().st_size != need: sys.exit(f'CIA обрезана: {dst.stat().st_size} байт вместо {need}')
 print(f'готово: {dst}, {dst.stat().st_size / 2**20:.1f} МБ')

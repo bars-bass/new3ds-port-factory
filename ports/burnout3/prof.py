@@ -23,6 +23,7 @@ class Gdb:
 def main():
     sd = emu / 'user/sdmc/3ds/burnout3'
     for f in [*sd.glob('*.on'), *sd.glob('*.txt')]: f.unlink()
+    if os.environ.get('TRACK'): (sd / 'track.txt').write_text(os.environ['TRACK']); (sd / 'piloto_ia.on').write_text('') # трасса, за рулём пилот игры
     (sd / 'video_falso.on').write_text(''); (sd / 'auto.txt').write_bytes((here / 'routes/race.txt').read_bytes()); ini(True); p = hidden([str(emu / 'azahar.exe'), str(here / 'build/3ds/burnout3.cxi')], emu); g = None
     try:
         for _ in range(40):
@@ -42,5 +43,6 @@ def main():
         print('замеров', n, 'за', round(time.time() - t0), 'с')
         for t, c in sorted(C.items(), key=lambda q: -sum(q[1].values())):
             s = sum(c.values()); print(f'--- поток {t}: {s}'); print('  ' + ', '.join(f'{k} {v * 100 / s:.1f}' for k, v in c.most_common(45)))
+            if len(c) > 12: print('  кто звал: ' + ', '.join(f'{k} {v * 100 / s:.1f}' for k, v in L[t].most_common(60)))
     finally: p.kill(); ini(False)
 if __name__ == '__main__': main()
