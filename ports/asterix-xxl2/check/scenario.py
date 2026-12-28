@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[3]; F = ROOT / 'gamedata/asterix-xxl2-fu
 def nm(r): return f'{r & 63}:{r >> 6 & 0x7ff}:{r >> 17}'
 def names(d):
     o = {}
-    for m in re.finditer(rb'[\x4c\x0c\xcc\x02\x82\xc2\x42\x8c][\x00-\x7f][\x00-\xff][\x00-\x03]([\x04-\xff]\x00)[ -\xff]{4,250}', d):
+    for m in re.finditer(rb'[\x4c\x0c\xcc\x02\x82\xc2\x42\x8c][\x00-\x7f][\x00-\xff][\x00-\x1f]([\x04-\xff]\x00)[ -\xff]{4,250}', d):
         r, k = struct.unpack_from('<IH', d, m.start()); s = d[m.start() + 6:m.start() + 6 + k]
         if len(s) == k and all(c >= 32 for c in s): o[r] = s.decode('cp1252', 'replace')
     return o

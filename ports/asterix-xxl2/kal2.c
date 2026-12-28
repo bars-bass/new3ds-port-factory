@@ -23,7 +23,11 @@ static void tour(u32 y) {
   static int L[32], S[32], n = -1, i; static u32 dwell, at_, w[3] = {~7u, ~7u, ~7u}; static u32 gm; u32 ms = plat_us() / 1000;
   if (!gm) for (u32 i = 0; i < 0x200 && !gm; i += 4) { u32 a = R32(y + i); if (!OK_(a)) continue;
     for (int j = -4; j < 0x200 && !gm; j += 4) { u32 q = j < 0 ? a : R32(a + j), t = OK_(q) ? R32(q) : 0; if (t == 0x6EE110) { gm = q; LOG("обход: менеджер игры – главный указатель +%X, %d", i, j); } } } if (!gm) return;
-  u32 v[3] = {R32(gm + 0x1A0), R32(gm + 0x1A4), R32(gm + 0x1A8)}; if (memcmp(v, w, 12)) { LOG("обход: уровень %d, следующий %d, участок %d", (int)v[0], (int)v[1], (int)v[2]); memcpy(w, v, 12); at_ = ms; }
+  u32 v[3] = {R32(gm + 0x1A0), R32(gm + 0x1A4), R32(gm + 0x1A8)}; if (memcmp(v, w, 12)) { LOG("обход: уровень %d, следующий %d, участок %d", (int)v[0], (int)v[1], (int)v[2]); memcpy(w, v, 12); at_ = ms;
+#ifdef MEM_LEAK
+    { void mem_leak(void); if ((int)v[0] >= 0 && (int)v[1] == -1) mem_leak(); }
+#endif
+  }
   if (n < 0) { n = 0; FILE* f = fopen(GAME_DIR "/tour.txt", "r"); if (f) { fscanf(f, "%u", &dwell); while (n < 32 && fscanf(f, "%d", &L[n]) == 1) { S[n] = -2; if (fscanf(f, ":%d", &S[n]) < 0) { n++; break; } n++; } fclose(f); } LOG("обход: уровней %d по %u с", n, dwell); }
   static int seen; u32 k = R32(gm + 0x6C), a = OK_(k) ? R32(k + 0xC) : 0;      // k+C уровни (номер +1C, точки старта +3C, их число +44); точка: +1C участок; нынешняя точка – k+8, без неё герой висит в пустоте
   #define LEV(num) ({ u32 l_ = 0; for (u32 j = 0; OK_(a) && j < R32(k + 0x14); j++) if (R32(R32(a + 4 * j) + 0x1C) == (u32)(num)) l_ = R32(a + 4 * j); l_; })
@@ -36,7 +40,7 @@ static void tour(u32 y) {
   if (!n || (int)v[1] != -1 || (int)v[0] < 0) return; if (ms - at_ < (i ? dwell * 1000 : 9000)) return;
   if (i == n) { LOG("обход закончен"); plat_exit(0); }
   if (L[i] >= 10000) { u32 q = L[i++] - 10000, t = q < R32(k + 0x20) ? R32(R32(k + 0x18) + 4 * q) : 0; if (!OK_(t)) { LOG("обход: состояния %d нет", q); return; }      // 10000 + состояние сюжета: те же вызовы, что у «Новой игры» (555962–555985), и геройский отряд, и события правильные
-    u32 o = R32(t + 0x1C); LOG("обход: состояние %d, уровень %d, участок %d", q, OK_(o) ? (int)R32(R32(o + 0x18) + 0x1C) : -9, OK_(o) ? (int)R32(o + 0x1C) : -9); { static int sn; char nm[24]; snprintf(nm, sizeof nm, "tour_s%02d", sn++); void film_snap(const char*); film_snap(nm); }
+    u32 o = R32(t + 0x1C); { void k_objects(void); k_objects(); } LOG("обход: состояние %d, уровень %d, участок %d", q, OK_(o) ? (int)R32(R32(o + 0x18) + 0x1C) : -9, OK_(o) ? (int)R32(o + 0x1C) : -9); { static int sn; char nm[24]; snprintf(nm, sizeof nm, "tour_s%02d", sn++); void film_snap(const char*); film_snap(nm); }
     for (int e = 0; e < 9; e++) { u32 q_ = R32(gm + 0x1348 + 4 * e); LOG("обход: точка состязания %d: %X", e, q_); if (q_ == o && q != 15) { R8(gm + 0x730) = R8(gm + 0x146A) = e; LOG("обход: состязание %d", e); } }      // номер состязания игра ставит сама (557C42) по точке старта; с чужим номером она берёт неподготовленный объект и падает. 15 – гонка из сюжета, ей нужна «Новая игра»
     extern Ctx* rt_ctx; Ctx* c = rt_ctx; u32 r1 = c->r[1]; c->r[1] = t; rt_call(c, R32(R32(t) + 0x6C), 0); c->r[1] = t; rt_call(c, R32(R32(t) + 0x70), 0); R32(k + 8) = o; c->r[1] = gm; rt_call(c, R32(R32(gm) + 0x260), 0); c->r[1] = r1; return; }
   if (L[i] >= 100) { int num = L[i] / 100, t = L[i] % 100; u32 l = LEV(num), o = l && (u32)t < R32(l + 0x44) ? R32(R32(l + 0x3C) + 4 * t) : 0; i++; if (!OK_(o)) { LOG("обход: точки %d на уровне %d нет", t, num); return; }      // УРОВЕНЬ*100 + точка: как сама игра (525560)
@@ -66,6 +70,9 @@ static void tour2(void) {
 extern void x_f_004f17a0(Ctx*), x_f_0040fed0(Ctx*);
 void f_004f17a0(Ctx* c) { static u32 w[64], n; u32 m = R32(c->r[4] + 4) & 0xFFFF; u32 i = 0; while (i < n && w[i] != m) i++; if (i == n && n < 64 || m >> 8 == 0x26) { if (i == n && n < 64) w[n++] = m; LOG("сообщение игре: %x", m); } x_f_004f17a0(c); }
 void f_0040fed0(Ctx* c) { u32 p = c->r[1], m = R32(c->r[4] + 4) & 0xFFFF; if (m == 0x202 || m == 0x203) LOG("место: %s %d:%d", m == 0x203 ? "перейти" : "запомнить", (int)R32(R32(p + 0x120) + 0x124), (int)R32(p + 0x124)); x_f_0040fed0(c); }
+#endif
+#if defined KAL_WALK && defined KAL_XXL2
+#include "walk2.c"
 #endif
 #ifdef KAL_SAVE
 int save_ask;      // проверка: 404E40 смотрит отметки менеджера игры +50: 2 – сохранить игру, 4 – загрузить, 8 – сохранить настройки
@@ -100,6 +107,9 @@ static int play_(void) {
 #ifndef KAL_XXL2
   static u32 w2; u32 v = at(at(at(y, 4), 0x198), 0x24); if (v != w2) { w2 = v; LOG("проба +4>198>24 = %x", v); }
 #endif
+#endif
+#if defined KAL_WALK && defined KAL_XXL2
+  walk2(r);
 #endif
   return r; }
 int game_info(int* v) { return 0; }
@@ -159,6 +169,9 @@ void SYNC_(x_)(Ctx* c); void SYNC_()(Ctx* c) {
   { static u32 K[64]; static float X[64]; static int n; int i = 0; while (i < n && (K[i] != k || X[i] != x)) i++; if (i == n && n < 64) { K[n] = k; X[n++] = x; u32 f = R32(k + 0x60); LOG("камера %X: вид %d, обзор %d x %d, картинка %d x %d", k, (int)R32(k + 0x14), (int)(x * 1000), (int)(y * 1000), OK_(f) ? (int)R32(f + 0xC) : 0, OK_(f) ? (int)R32(f + 0x10) : 0); } }
 #endif
   if (R32(k + 0x14) == 1 && (fabsf(r - 4 / 3.f) < .01f || fabsf(r - 5 / 3.f) < .01f)) { float w = y * (gfx_wide ? 5 / 3.f : 4 / 3.f); if (w != x) { pf(k + 0x68, w); pf(k + 0x70, 1 / w); } }
+#if defined KAL_WALK && defined KAL_XXL2
+  if (R32(k + 0x14) == 1 && fabsf(gf(k + 0x68) / gf(k + 0x6C) - 5 / 3.f) < .02f) walk_cam = k;
+#endif
   SYNC_(x_)(c); }
 extern int kal_play;
 int wide_2d(void) { if (!g_mem || !kal_play) return 0; u32 e = R32(ENG), k = OK_(e) ? R32(e) : 0; return OK_(k) && fabsf(gf(k + 0x68) / gf(k + 0x6C) - 1) < .01f; }      // у камеры надписей обзор 1:1. В меню и на заставке надписи тянем вместе с фоном, иначе по бокам полосы
@@ -193,6 +206,16 @@ void __real_aot_call(Ctx* c, u32 va); void __wrap_aot_call(Ctx* c, u32 va) {
   if (R32(c->r[4] + 4) == 0x203) { u32 o = c->r[1]; LOG("команда 203: %X (вид %X), вызов %X из %X; поля %X %X %X %X", o, R32(o), va, R32(c->r[4]), R32(o + 0x18), R32(o + 0x1C), R32(o + 0x20), R32(o + 0x24)); }
 #endif
   __real_aot_call(c, va); }
+#endif
+#ifdef KAL_OLYMPIC
+// Утечка самой программы: картинки заставок и роликов (растр «не выделять память», 4191D0) она удаляет вместе с растром, а текстуру Direct3D под ним не отпускает – 1,4–2,4 МБ на каждую загрузку уровня.
+// На ПК незаметно, у нас через два десятка загрузок память кончалась. 418800 удаляет картинки: +130 список растров, +134 сколько; текстура – первое слово добавки растра, её сдвиг в [7FDDD0]
+void x_f_00418800(Ctx* c); void f_00418800(Ctx* c) {
+  u32 o = c->r[1], l = R32(o + 0x130), n = l && !(R32(o + 4) & 0x200) ? R32(o + 0x134) : 0, d = R32(0x7FDDD0), t[64], k = 0;
+  for (u32 i = 0; i < n && k < 64; i++) { u32 r = R32(l + 4 * i), x = r ? R32(r + d) : 0; if (x) { rt_call(c, R32(R32(x) + 4), 1, x); t[k++] = x; } }
+  c->r[1] = o; x_f_00418800(c); u32 v = c->r[0];
+  for (u32 i = 0; i < k; i++) { u32 z = R32(R32(t[i]) + 8); if (rt_call(c, z, 1, t[i])) rt_call(c, z, 1, t[i]); }      // осталась ещё одна ссылка – значит, игра её забыла
+  c->r[0] = v; }
 #endif
 #ifdef KAL_OLYMPIC
 // «Новая игра». Программа берёт начало из данных кнопки (+2C0): в демо там храм (уровень 2, участок 3), а в меню с диска поле пустое, и игра возвращалась в меню.

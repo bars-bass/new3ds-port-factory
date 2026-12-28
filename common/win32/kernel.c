@@ -17,8 +17,20 @@
 enum { FREE, EVENT, SEM, MUTEX, THREAD, FILEH, MAPH, HEAPH };
 typedef struct { u32 kind, a, b, owner; Th* th; FILE* f; u32 size, pos; char* name; u8 wr, last, sv; } Obj;      // sv: 1 – сохранение пишется в соседний файл (save.c), 2 – в нём что-то изменилось
 static Obj ob[512];
-static u32 mk(u32 kind, u32 a, u32 b) { for (u32 i = 1; i < 512; i++) if (!ob[i].kind) { memset(&ob[i], 0, sizeof(Obj)); ob[i].kind = kind; ob[i].a = a; ob[i].b = b; return 0x100 + 4 * i; } LOG("кончились объекты"); return 0; }
+// место кончилось: один раз написать, каких объектов сколько и откуда последние
+static u32 made_[512];
+void k_objects(void) { int n[8] = {0}; for (u32 i = 1; i < 512; i++) n[ob[i].kind & 7]++; LOG("объекты: событий %d, семафоров %d, замков %d, потоков %d, файлов %d, прочих %d", n[EVENT], n[SEM], n[MUTEX], n[THREAD], n[FILEH], n[MAPH] + n[HEAPH]);
+  static struct { u32 k, w, n; } t[64]; int m = 0; for (u32 i = 1; i < 512; i++) if (ob[i].kind) { int q = 0; while (q < m && (t[q].k != ob[i].kind || t[q].w != made_[i])) q++; if (q == m) { if (m == 64) continue; t[m].k = ob[i].kind; t[m].w = made_[i]; t[m++].n = 0; } t[q].n++; }
+  for (int q = 0; q < m; q++) if (t[q].n > 9) LOG("  объекты: вид %u, взято в %X, штук %u", t[q].k, t[q].w, t[q].n); }
+static void full_(void) { static int k; if (!k++) { LOG("кончились объекты"); k_objects(); } }
+extern Ctx* rt_ctx;
+static u32 mk(u32 kind, u32 a, u32 b) { for (u32 i = 1; i < 512; i++) if (!ob[i].kind) { memset(&ob[i], 0, sizeof(Obj)); ob[i].kind = kind; ob[i].a = a; ob[i].b = b; made_[i] = rt_ctx ? R32(rt_ctx->r[4]) : 0; return 0x100 + 4 * i; } full_(); return 0; }
 static Obj* get(u32 h, u32 kind) { u32 i = (h - 0x100) / 4; if (h < 0x104 || i >= 512 || (h & 3) || !ob[i].kind || kind && ob[i].kind != kind) return 0; return &ob[i]; }
+// кто чего ждёт и кто последним забрал семафор: сторож пишет это, когда игра встала
+static struct { u32 h, from, id; u64 t; } wt_[512]; static struct { u32 id, from; } by_[512];
+void k_threads(void) { for (u32 i = 0; i < 512; i++) if (wt_[i].h && (!i || ob[i].kind == THREAD)) { u32 q = (wt_[i].h - 0x100) / 4; if (q >= 512) { LOG("  поток %u ждёт критическую секцию %x %u мс, из %x; держит поток %u", wt_[i].id, wt_[i].h, (u32)((plat_us() - wt_[i].t) / 1000), wt_[i].from, R32(wt_[i].h)); continue; } LOG("  поток %u (функция %x) ждёт %x (вид %u, счёт %u) %u мс, из %x; последним брал поток %u из %x", wt_[i].id, i && ob[i].th ? ob[i].th->start : 0, wt_[i].h, ob[q].kind, ob[q].a, (u32)((plat_us() - wt_[i].t) / 1000), wt_[i].from, by_[q].id, by_[q].from); }
+  for (u32 i = 1; i < 512; i++) if (ob[i].kind == THREAD && !ob[i].a && ob[i].th) { Th* t = ob[i].th; if (!wt_[i].h) LOG("  поток %u (функция %x) не ждёт, приостановлен %u", t->id, t->start, t->wake); void rt_trace(Ctx*); rt_trace(&t->c); }
+  for (u32 i = 1; i < 512; i++) if (ob[i].kind == SEM && !ob[i].a && by_[i].id) LOG("  семафор %x пуст, последним брал поток %u из %x", 0x100 + 4 * i, by_[i].id, by_[i].from); }
 static int take(Ctx* c, Obj* o) {                        // попытка захвата
   switch (o->kind) {
     case EVENT: if (!o->a) return 0; if (!o->b) o->a = 0; return 1;
@@ -26,25 +38,51 @@ static int take(Ctx* c, Obj* o) {                        // попытка за�
     case MUTEX: if (o->a && o->owner != TH->id) return 0; o->a++; o->owner = TH->id; return 1;
     case THREAD: return o->a;
     default: return 1; } }
-u32 k_wait(Ctx* c, u32 h, u32 ms) {
+// Мёртвая петля. Звуковая библиотека XXL 2 берёт свои замки в разном порядке: чтение файлов – «очередь, потом звук» (5B1060), звук – «звук, потом очередь» (5AEE70).
+// На ПК это почти не совпадает по времени, на 3DS игра вставала навсегда. Если жду замок, хозяин которого ждёт замок другого… и цепочка возвращается ко мне, причём так уже 20 мс, –
+// беру замок взаймы: все в петле всё равно стоят. При возврате он остаётся за хозяином. Замок – семафор на одного, мьютекс или критическая секция (номер – её адрес)
+static struct { u32 h, owner, n, to; } lend_[16];
+static u32 owner_(u32 h) { u32 q = (h - 0x100) / 4; if (q >= 512) return R32(h + 4) ? R32(h) : 0; Obj* o = &ob[q]; return o->kind == SEM && !o->a && o->b == 1 ? by_[q].id : o->kind == MUTEX && o->a ? o->owner : 0; }
+static u32 waits_(u32 id) { for (u32 i = 0; i < 512; i++) if (wt_[i].h && wt_[i].id == id) return wt_[i].h; return 0; }
+static int loop_(Ctx* c, u32 h) {
+  u32 me = TH->id, u = owner_(h), v = u; if (!u || u == me) return 0;
+  for (int k = 0; k < 16; k++) { if (lend_[k].h && (lend_[k].h == h || lend_[k].owner == me)) return 0; }      // уже отдан; или мой собственный замок у другого – стою, пока не вернут
+  for (int n = 0; ; n++) { if (n == 8) return 0; u32 w = waits_(v); if (!w || !(v = owner_(w))) return 0; if (v == me) break; }
+  for (int k = 0; k < 16; k++) if (!lend_[k].h) { u32 q = (h - 0x100) / 4; lend_[k].h = h; lend_[k].owner = u; lend_[k].to = me;
+    if (q >= 512) { lend_[k].n = R32(h + 4); R32(h) = me; R32(h + 4) = 1; } else if (ob[q].kind == MUTEX) { lend_[k].n = ob[q].a; ob[q].owner = me; ob[q].a = 1; }
+    static int m; if (m++ < 20) LOG("петля потоков: %u берёт взаймы замок %x у %u, иначе игра встала бы навсегда", me, h, u); return 1; }
+  return 0; }
+static int back_(Ctx* c, u32 h) {      // замок отпускают: взятый взаймы возвращается хозяину
+  for (int k = 0; k < 16; k++) if (lend_[k].h == h && h) { u32 q = (h - 0x100) / 4; lend_[k].h = 0; if (lend_[k].to != TH->id) return 0;
+    if (q >= 512) { R32(h) = lend_[k].owner; R32(h + 4) = lend_[k].n; } else if (ob[q].kind == MUTEX) { ob[q].owner = lend_[k].owner; ob[q].a = lend_[k].n; } gil_wake(); return 1; }
+  return 0; }
+static int borrowed_(u32 h) { for (int k = 0; k < 16; k++) if (lend_[k].h == h) return 1; return 0; }
+static u32 k_wait_(Ctx* c, u32 h, u32 ms) {
   if (h == INV) return 0;
-  u64 end = plat_us() + (u64)ms * 1000;
+  u64 since = plat_us(), end = since + (u64)ms * 1000;
   for (;;) {
     Obj* o = get(h, 0); if (!o) { ERR(6); return INV; }
     if (take(c, o)) return 0;
     if (!ms) { gil_give(); plat_sleep(0); gil_take(); return 0x102; }
     u32 left = 1000; if (ms != INV) { u64 n = plat_us(); if (n >= end) return 0x102; left = (u32)((end - n) / 1000) + 1; }
-    int ok = gil_wait(left); if (!ok && ms == INV && rt_verbose) LOG("[%u] ждёт %x (вид %u) из %x", TH->id, h, o->kind, R32(c->r[4])); } }
+    if ((o->kind == SEM || o->kind == MUTEX) && left > 20) left = 20; if (plat_us() - since >= 20000 && loop_(c, h)) return 0;
+    int ok = gil_wait(left); if (!ok && ms == INV && rt_verbose && left > 20) LOG("[%u] ждёт %x (вид %u) из %x", TH->id, h, o->kind, R32(c->r[4])); } }
+u32 k_wait(Ctx* c, u32 h, u32 ms) { u32 i = (TH->handle - 0x100) / 4, q = (h - 0x100) / 4; if (i >= 512) i = 0; wt_[i].from = R32(c->r[4]); wt_[i].t = plat_us(); wt_[i].id = TH->id; wt_[i].h = h; u32 r = k_wait_(c, h, ms); wt_[i].h = 0; if (!r && q < 512 && !borrowed_(h)) { by_[q].id = TH->id; by_[q].from = R32(c->r[4]); } return r; }
 void k_event(u32 h, int on) { Obj* o = get(h, EVENT); if (o) { o->a = on; if (on) gil_wake(); } }
 u32 k_new_thread_handle(Th* t) { u32 h = mk(THREAD, 0, 0); get(h, 0)->th = t; t->handle = h; return h; }
 void k_thread_done(Th* t, u32 code) { Obj* o = get(t->handle, THREAD); if (o) { o->a = 1; o->b = code; gfree(t->stk); gfree(t->teb); t->stk = t->teb = 0; if (o->wr) o->kind = FREE; } gil_wake(); }      // стек игры больше не нужен: каждая подгрузка участка – новый поток, без этого теряется по 64 КБ
 API(WaitForSingleObject) { return k_wait(c, A(0), A(1)); }
 API(CreateEventA) { return mk(EVENT, A(2) != 0, A(1) != 0); }
 API(SetEvent) { k_event(A(0), 1); return 1; }
-API(CreateSemaphoreA) { return mk(SEM, A(1), A(2)); }
-API(ReleaseSemaphore) { Obj* o = get(A(0), SEM); if (!o) { ERR(6); return 0; } if (A(2)) R32(A(2)) = o->a; if (o->a + A(1) > o->b) { ERR(298); return 0; } o->a += A(1); gil_wake(); return 1; }
+API(CreateSemaphoreA) { u32 h = mk(SEM, A(1), A(2)); if (h) by_[(h - 0x100) / 4].id = 0;
+#ifdef LOCKTEST
+  static int t; if (!t++) { void locks_test(Ctx*); locks_test(c); }
+#endif
+  return h; }
+API(ReleaseSemaphore) { Obj* o = get(A(0), SEM); if (!o) { ERR(6); return 0; } if (back_(c, A(0))) return 1; by_[(A(0) - 0x100) / 4].id = 0; if (A(2)) R32(A(2)) = o->a; if (o->a + A(1) > o->b) { ERR(298); return 0; } o->a += A(1); gil_wake(); return 1; }
 API(CreateMutexA) { u32 h = mk(MUTEX, A(1) != 0, 0); get(h, 0)->owner = A(1) ? TH->id : 0; ERR(0); return h; }
-API(ReleaseMutex) { Obj* o = get(A(0), MUTEX); if (!o || o->owner != TH->id || !o->a) return 0; if (!--o->a) { o->owner = 0; gil_wake(); } return 1; }
+API(ReleaseMutex) { Obj* o = get(A(0), MUTEX); if (!o || o->owner != TH->id || !o->a) return 0; if (!--o->a && !back_(c, A(0))) { o->owner = 0; gil_wake(); } return 1; }
+u32 k_free_event(u32 h) { Obj* o = get(h, EVENT); if (o) o->kind = FREE; return o != 0; }
 API(CloseHandle) { Obj* o = get(A(0), 0); if (!o) { ERR(6); return 0; } if (o->f) { if (o->sv) save_done(o->f, o->name, o->sv > 1); else fclose(o->f); } if (o->name) free(o->name); if (o->kind == THREAD && !o->a) { o->wr = 1; return 1; } o->kind = FREE; return 1; }
 API(CreateThread) { Th* t = rt_thread(A(2), A(3), A(1)); u32 h = k_new_thread_handle(t); if (!(A(4) & 4)) t->wake = 0; if (A(5)) R32(A(5)) = t->id; LOG("поток %u: функция %x", t->id, A(2)); return h; }
 API(ResumeThread) { Obj* o = get(A(0), THREAD); if (!o) return INV; u32 r = o->th->wake; o->th->wake = 0; gil_wake(); return r; }
@@ -60,8 +98,10 @@ API(Sleep) { u32 ms = A(0); gil_give(); plat_sleep(ms); gil_take(); return 0; }
 // ---- критические секции: [0] владелец, [4] счётчик, [8] метка
 API(InitializeCriticalSection) { memset(M + A(0), 0, 24); return 0; }
 API(DeleteCriticalSection) { return 0; }
-API(EnterCriticalSection) { u32 p = A(0); while (R32(p + 4) && R32(p) != TH->id) gil_wait(1000); R32(p) = TH->id; R32(p + 4)++; return 0; }
-API(LeaveCriticalSection) { u32 p = A(0); if (R32(p + 4) && !--R32(p + 4)) { R32(p) = 0; gil_wake(); } return 0; }
+API(EnterCriticalSection) { u32 p = A(0); if (R32(p + 4) && R32(p) != TH->id) { u32 i = (TH->handle - 0x100) / 4; if (i >= 512) i = 0; wt_[i].from = R32(c->r[4]); wt_[i].t = plat_us(); wt_[i].id = TH->id; wt_[i].h = p; int got = 0;
+    while (R32(p + 4) && R32(p) != TH->id && !got) { gil_wait(20); if (R32(p + 4) && R32(p) != TH->id && plat_us() - wt_[i].t >= 20000) got = loop_(c, p); } wt_[i].h = 0; if (got) return 0; }
+  R32(p) = TH->id; R32(p + 4)++; return 0; }
+API(LeaveCriticalSection) { u32 p = A(0); if (R32(p + 4) && !--R32(p + 4) && !back_(c, p)) { R32(p) = 0; gil_wake(); } return 0; }
 API(InterlockedIncrement) { return ++R32(A(0)); }
 API(InterlockedDecrement) { return --R32(A(0)); }
 API(InterlockedExchange) { u32 v = R32(A(0)); R32(A(0)) = A(1); return v; }
@@ -172,12 +212,12 @@ API(CreateFileA) {
   if (!there && (cd == 3 || cd == 5)) { LOG("нет файла %s", S(A(0))); ERR(2); return INV; }
   if (there && cd == 1) { ERR(80); return INV; }
   FILE* f; int sv = 0;
-  if (!wr) f = fopen(p, "rb");
+  FILE* pk_open(const char*); if (!wr) f = pk_open(p);      // сжатые файлы распаковываются на ходу (pack.c)
   else {
     char q[600]; k_path(q, S(A(0)), 1); int fresh = cd == 1 || cd == 2 || cd == 5 || !there;
     f = save_open(q, fresh ? 0 : p); sv = fresh ? 2 : 1; strcpy(p, q); }      // меняем копию: ни файл игры, ни прежнее сохранение не трогаем, пока новое не записано целиком
   if (!f) { LOG("не открылся %s (%d)", p, errno); ERR(5); return INV; }
-  setvbuf(f, 0, _IOFBF, 128 << 10);                      // игра читает по несколько байт, а обращение к SD на 3DS дорогое
+  extern int pk_last; if (wr || !pk_last) setvbuf(f, 0, _IOFBF, 128 << 10);                      // игра читает по несколько байт, а обращение к SD на 3DS дорогое
   u32 h = mk(FILEH, 0, 0); Obj* o = get(h, 0); o->f = f; o->wr = wr; o->sv = sv; o->name = strdup(p); fseek(f, 0, SEEK_END); o->size = (u32)ftell(f); fseek(f, 0, SEEK_SET);
   LOG("файл %s%s, %u байт", S(A(0)), wr ? " (запись)" : "", o->size); ERR(there && cd == 2 ? 183 : 0); return h; }
 static u32 rw(Ctx* c, u32 h, u32 buf, u32 n, u32 done, u32 ov, int wr) {
@@ -219,3 +259,18 @@ API(CoTaskMemAlloc) { return galloc(A(0)); }
 API(CoTaskMemFree) { gfree(A(0)); return 0; }
 u32 snd_dmo_new(void);
 API(CoCreateInstance) { u32 k = A(0); if (R32(k) == 0xef985e71) { if (A(4)) R32(A(4)) = snd_dmo_new(); return 0; } LOG("COM-объект {%08x-%04x-%04x}: нет", R32(k), R16(k + 4), R16(k + 6)); if (A(4)) R32(A(4)) = 0; return 0x80040154; }
+
+#ifdef LOCKTEST
+// ---- проверка петель: N потоков по кругу берут замок K, ждут, пока остальные возьмут свои, и берут замок K+1. Без защиты встают навсегда. LOCKTEST собирают отдельно
+static u32 tl_[8], tn_, tup_, tdone_, tbusy_[8], tbad_; static int tkind_;
+static u32 tcall_(Ctx* c, u32 (*f)(Ctx*, u32), u32 a) { u32 sp = c->r[4]; c->r[4] -= 16; R32(c->r[4]) = 0x1234; R32(c->r[4] + 4) = a; R32(c->r[4] + 8) = 1; R32(c->r[4] + 12) = 0; u32 r = f(c, c->r[4]); c->r[4] = sp; return r; }
+static void tget_(Ctx* c, int k) { if (tkind_ == 9) tcall_(c, h_EnterCriticalSection, tl_[k]); else k_wait(c, tl_[k], INV); if (tbusy_[k]++ && !borrowed_(tl_[k])) tbad_++; }
+static void tput_(Ctx* c, int k) { tbusy_[k]--; tcall_(c, tkind_ == 9 ? h_LeaveCriticalSection : tkind_ == MUTEX ? h_ReleaseMutex : h_ReleaseSemaphore, tl_[k]); }
+static void tth_(void* p) { Th* t = p; Ctx* c = &t->c; int k = t->arg; gil_take(); for (int r = 0; r < 5; r++) { u32 g = tup_ / tn_; tget_(c, k); tup_++; while (tup_ / tn_ == g) gil_wait(5); tget_(c, (k + 1) % tn_); tput_(c, (k + 1) % tn_); tput_(c, k); while (tdone_ / tn_ < r) gil_wait(5); tdone_++; while (tdone_ / tn_ <= r) gil_wait(5); } gil_give(); }
+void locks_test(Ctx* c) { static const int K[] = {SEM, MUTEX, 9}; static const char* N[] = {"семафоры", "мьютексы", "критические секции"}; int bad = 0;
+  for (int q = 0; q < 3; q++) for (tn_ = 2; tn_ < 5; tn_++) { tkind_ = K[q]; tup_ = tdone_ = tbad_ = 0; for (u32 i = 0; i < tn_; i++) { tbusy_[i] = 0; tl_[i] = tkind_ == 9 ? galloc(24) : mk(tkind_, tkind_ == SEM, 1); if (tkind_ == 9) memset(M + tl_[i], 0, 24); if (tkind_ == SEM) by_[(tl_[i] - 0x100) / 4].id = 0; }
+    for (u32 i = 0; i < tn_; i++) { Th* t = calloc(1, sizeof *t); t->id = 900 + 4 * i; t->arg = i; t->c.r[4] = galloc(256) + 192; k_new_thread_handle(t); plat_thread(tth_, t); }
+    u64 z = plat_us(); while (tdone_ < 5 * tn_ && plat_us() - z < 5000000) gil_wait(10); int free_ = 1; for (u32 i = 0; i < tn_; i++) if (owner_(tl_[i])) free_ = 0;
+    int ok = tdone_ == 5 * tn_ && free_; bad += !ok; LOG("замки: %s, потоков %u: %s, кругов %u, все свободны %d, лишних входов %u, %u мс", N[q], tn_, ok ? "верно" : "ОШИБКА", tdone_ / tn_, free_, tbad_, (u32)((plat_us() - z) / 1000)); }
+  LOG("замки: проверка закончена, ошибок %d", bad); }
+#endif

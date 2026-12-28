@@ -47,7 +47,7 @@ static u32 rd(const u8* d, u32 p) { u32 v; memcpy(&v, d + p, 4); return v; }
 // ---- XXL 2: шрифт из 03GLOC.KWN (ru.py): буквы – второй шрифт («Литос»), значки – первый. Картинки по байту на точку с палитрой, русские буквы стоят на своих кодах
 static u16 cy_[0x63]; static int pw_[2], ph_[2]; static u32 gic_[16];
 int ui_font_load(void) {
-  char path[600]; gn_ = 0; for (int i = 0; i < 2; i++) { free(px_[i]); px_[i] = 0; } k_path(path, "03GLOC.KWN", 0); FILE* f = fopen(path, "rb"); if (!f) { LOG("меню: нет %s, шрифт системный", path); return 0; }
+  char path[600]; gn_ = 0; for (int i = 0; i < 2; i++) { free(px_[i]); px_[i] = 0; } k_path(path, "03GLOC.KWN", 0); FILE* pk_open(const char*); FILE* f = pk_open(path); if (!f) { LOG("меню: нет %s, шрифт системный", path); return 0; }
   fseek(f, 0, SEEK_END); u32 n = ftell(f); fseek(f, 0, SEEK_SET); u8* d = n > 64 && n < 4 << 20 ? malloc(n) : 0; if (!d || fread(d, 1, n, f) != n) { free(d); fclose(f); return 0; } fclose(f);
   static const char* const NM[2] = {"lithos-26-bold.png", "texte_blanc-windows0.png"}; memset(cy_, 0xff, sizeof cy_); memset(wi_, 0xff, sizeof wi_); int got = 0;
   for (u32 p = 0; p + 340 < n; p++) {
@@ -64,7 +64,7 @@ static int gglyph(u32 c) { if (c >= 0xE000 && c < 0xE010) return wi_[c - 0xE000]
 static const int pw_[2] = {256, 256}, ph_[2] = {256, 256};
 #define VER 0x1803ffff
 int ui_font_load(void) {                                  // 0 – издание не русское или файл другой: пишем системным шрифтом
-  char path[600]; gn_ = 0; for (int i = 0; i < 2; i++) { free(px_[i]); px_[i] = 0; } k_path(path, "00GLOC.KWN", 0); FILE* f = fopen(path, "rb"); if (!f) { LOG("меню: нет %s, шрифт системный", path); return 0; }
+  char path[600]; gn_ = 0; for (int i = 0; i < 2; i++) { free(px_[i]); px_[i] = 0; } k_path(path, "00GLOC.KWN", 0); FILE* pk_open(const char*); FILE* f = pk_open(path); if (!f) { LOG("меню: нет %s, шрифт системный", path); return 0; }
   fseek(f, 0, SEEK_END); u32 n = ftell(f); fseek(f, 0, SEEK_SET); u8* d = n > 64 && n < 4 << 20 ? malloc(n) : 0; if (!d || fread(d, 1, n, f) != n) { free(d); fclose(f); return 0; } fclose(f);
   static const u16 RU[] = {'U', 'P', '0', 'D', '0', 'V', 'W', '<', 'T', 'J'}; int ru = 0; u32 im[8], imn = 0, fo = 0; char nm[8][33] = {{0}};      // «ПРОДОЛЖИТЬ» кодами «Акеллы»
   for (u32 p = 0; p + 48 < n; p++) {

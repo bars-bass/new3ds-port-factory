@@ -7,7 +7,12 @@ API(DirectInput8Create) { if (!di_) di_ = com("IDirectInput8A", 16); R32(A(3)) =
 API(IDirectInput8A_QueryInterface) { R32(A(2)) = A(0); return 0; }
 API(IDirectInput8A_AddRef) { return ++R32(A(0) + 4); }
 API(IDirectInput8A_Release) { return 1; }
-Pad* pad_fake; static int pad(Pad* p) { memset(p, 0, sizeof *p); p->pov = -1; if (pad_fake) { *p = *pad_fake; return 1; } return plat_pad(p); }
+#ifdef KAL_WALK
+#define WALK_POLL plat_pad(p)                              // робот (walk2.c) работает из опроса кнопок – опрашивать и при подменённых
+#else
+#define WALK_POLL (void)0
+#endif
+Pad* pad_fake; static int pad(Pad* p) { memset(p, 0, sizeof *p); p->pov = -1; if (pad_fake) { WALK_POLL; *p = *pad_fake; return 1; } return plat_pad(p); }
 static const u32 PADID[4] = {0x33445350, 0x11D05844, 0x4553A1BF, 0x00005453};      // свой номер устройства
 API(IDirectInput8A_EnumDevices) {                        // тип, обратный вызов, данные, флаги: 1 – подключённые, 0x100 – только с отдачей (её нет)
   Pad p; VLOG("EnumDevices тип %u, флаги %x", A(1), A(4)); if ((A(1) != 4 && A(1) != 0) || A(4) & 0x100 || !pad(&p)) return 0;

@@ -58,6 +58,14 @@ Rules for the robot:
 - Test levels in several emulators at once, at most three.
 - Put the emulator settings and starting files back as they were, even if the run was cut short.
 - Test the verdict itself: feed it a log with a crash and make sure it is called FAIL.
+- **An emulator without a frame limit** (`frame_limit=0`, `frame_limit\default=false` in `qt-config.ini`) runs the same test twice as fast. Do not measure port speed this way.
+- **In menus the robot presses only A.** Random arrows and B lead to "Quit game → Yes", and the run ends without an error.
+- **All levels in one run, not separately.** In Olympic Games every state passed on its own, while in a row the port stopped on the 6th (textures were not released) and on the 13th (system handles ran out).
+- **Count not only memory, but also handles:** `k_objects()` in `common/win32/kernel.c` logs how many events, locks, threads, and files are open and where they were created. To see what took memory, use `-DMEM_LEAK` and `mem_leak()` after every load. Windows tolerates leaks when a game does not close handles; the port has 511 slots.
+- **Take goals from the game's own conditions.** For the Kal engine: `ports/asterix-xxl2/check/goals.py` dumps each level's condition tree; `walk2.c` asks the game what is missing and does it (enter a trigger, fight a squad, hit a lever, stand on a plate).
+- **Move the hero into all position fields** and wait until a film or ride releases them. A stationary hero does not trigger sensors: keep stepping in place.
+- **Hit the enemy that belongs to the target squad.** Otherwise the robot swings for minutes next to the wrong enemy.
+- Checking a condition from the robot can clear a game event. If you read it, restore its previous flag.
 
 ## What the robot does not prove
 

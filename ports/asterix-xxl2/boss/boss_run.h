@@ -26,7 +26,7 @@ static void desc_(void) {                                // место 15: оп�
   u64 k = G(a1); memset(M + q, 0, 32); R32(q) = R32(d); R32(q + 20) = R32(d + 12); G(a1) = q; b_32e2d0(); G(a1) = k;
   if (R32(q + 12)) { R32(d + 4) = R32(q + 12); R32(d + 8) = R32(q + 16); } }
 #ifdef KAL_TOUR
-static u32 boss_;                                        // проба: состояние босса раз в секунду и при каждой смене
+static u32 boss_; u32 boss_obj(void) { return boss_; }                                        // проба: состояние босса раз в секунду и при каждой смене
 u32 boss_dead_;
 static void probe_(void) { if (!boss_) return; boss_dead_ = R8(boss_ + 1824) == 19; static u32 t, w; u32 v = R8(boss_ + 1824) | R32(boss_ + 1816) << 8 | (R32(boss_ + 624) & 0x7fff) << 16, n = plat_us() / 1000; if (v == w && n - t < 2000) return; if (v == w && n - t < 10000) return; w = v; t = n;
   float h[3] = {0}, b[3] = {0}; u32 g = R32(0x651074u), q = g ? R32(g + 128) : 0, k = q ? R32(q + 8) : 0; Ctx* c = cx;

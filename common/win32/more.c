@@ -75,4 +75,6 @@ API(SHGetSpecialFolderPathA) { strcpy(S(A(1)), "C:\\XXL"); return 1; }
 API(ShellExecuteA) { LOG("игра хотела открыть %s", A(2) ? S(A(2)) : "?"); return 33; }
 // Фоновое чтение: игра ждёт «ещё не готово» и забирает результат позже. Готовый сразу ответ зовёт её же обработчик внутри её же замка, и она ждёт сама себя
 u32 h_ReadFile(Ctx*, u32); u32 h_SetLastError(Ctx*, u32);
-API(ReadFile2) { u32 r = h_ReadFile(c, sp); if (!r || !A(4)) return r; u32 q = c->r[4] - 64; R32(q + 4) = 997; h_SetLastError(c, q); return 0; }
+// На каждое такое чтение библиотека игры берёт новое событие (61D7A0) и никогда его не отдаёт: Windows это терпит, а у нас мест 511 – после десятка уровней игра вставала. Чтение уже закончено, ждать нечего – закрываем сами
+u32 k_free_event(u32 h);
+API(ReadFile2) { u32 r = h_ReadFile(c, sp); if (A(4) && R32(A(4) + 16)) { k_free_event(R32(A(4) + 16) & ~1u); R32(A(4) + 16) = 0; } if (!r || !A(4)) return r; u32 q = c->r[4] - 64; R32(q + 4) = 997; h_SetLastError(c, q); return 0; }
