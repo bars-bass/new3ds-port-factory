@@ -117,6 +117,7 @@ static int boss_fight(const float* me) {
       }
     } else { wp_.x = wp_.y = 0; wp_.b = ms / 130 & 1 ? PB_A : 0; } return 1; }
   if (st == 11 || st >= 17) return 1;
+  if (st == 6) { wp_.b = t / 260 & 1 ? PB_B : 0; nudge_(t); return 1; }      // ударная волна босса: перепрыгиваем
   if (wlv_ != 9 && !nw) return 0;      // рычаги ещё не подняты – даём сработать обычным целям арены
   if (!nl) { nudge_(t); return 1; }
   if (bdead_ == (1u << nl) - 1) bdead_ = 0;
@@ -170,4 +171,4 @@ static void walk2(int play) {
     case 'H': { u32 c = t % 1800, a = t / 1800 & 3; memcpy(e, p, 12); e[a & 1 ? 0 : 2] += a & 2 ? 1.3f : -1.3f; e[1] += .3f; if (t > 5400 && t < 5620) wp_.b = 1 << 7; else if (c < 150) wput(e); else { if (c < 500) wface(me, p); if (c > 350) wp_.b = c / 150 & 1 ? (c > 1200 ? PB_Y : PB_A) : 0; } break; }
     case 'K': case 'E': { float q[3]; u32 o = m->a == 'E' ? wobj(m->cat, m->cls, m->idx) : enemy_(me, wobj(4, 24, m->idx), 60, q); if (m->a == 'E') memcpy(q, p, 12); static u32 tl; static int l0; int l = m->cat == 4 ? left_(wobj(4, 24, m->idx)) : 0; if (ms - tl > 5000) { tl = ms; LOG("робот: отряд %d, осталось %d, рядом враг %X, расстояние %.1f, герой %.1f %.1f %.1f", m->idx, l, o, o ? sqrtf(d2(q, me)) : -1, me[0], me[1], me[2]); }
       static u32 tn; if (l != l0) { l0 = l; if (l) st_t = ms; } if (o || t < 200) tn = ms; if (ms - tn > 9000) { done_("врагов нет"); break; } if (!o) { if (t % 2500 < 150) { memcpy(e, p, 12); e[1] += .5f; wput(e); } break; }
-      float d = d2(q, me); if ((d > 6 || fabsf(q[1] - me[1]) > 2) && t % 1000 < 100) { memcpy(e, q, 12); float l_ = sqrtf(d); e[0] += (me[0] - q[0]) / l_ * 1.2f; e[2] += (me[2] - q[2]) / l_ * 1.2f; e[1] += .2f; wput(e); } else { wface(me, q); if (d < 2) wp_.x /= 3, wp_.y /= 3; wp_.b = ms / 130 & 1 ? ms / 1040 % 5 == 4 ? PB_Y : PB_A : 0; if (d > 1.6f * 1.6f && t % 1500 < 40) { float l_ = sqrtf(d); memcpy(e, q, 12); e[0] += (me[0] - q[0]) / l_; e[2] += (me[2] - q[2]) / l_; e[1] += .1f; wput(e); } } break; } } }
+      float d = d2(q, me); if ((d > 6 || fabsf(q[1] - me[1]) > 2) && t % 1000 < 100) { memcpy(e, q, 12); float l_ = sqrtf(d); e[0] += (me[0] - q[0]) / l_ * 1.2f; e[2] += (me[2] - q[2]) / l_ * 1.2f; e[1] += .2f; wput(e); } else { wface(me, q); if (d < 2) wp_.x /= 3, wp_.y /= 3; u32 ph = t / 6000 % 4; wp_.b = (t > 12000 && t % 12000 < 160) ? (1 << 7) : (ms / 130 & 1 ? (ph == 3 ? PB_X : ms / 1040 % 4 == 3 ? PB_Y : PB_A) : 0); if (d > 1.6f * 1.6f && t % 1500 < 40) { float l_ = sqrtf(d); memcpy(e, q, 12); e[0] += (me[0] - q[0]) / l_; e[2] += (me[2] - q[2]) / l_; e[1] += .1f; wput(e); } } break; } } }
