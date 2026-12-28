@@ -1,0 +1,138 @@
+{
+  "updated": "28.12.2026",
+  "repo": "https://github.com/bars-bass/new3ds-port-factory",
+  "ports": [
+    {
+      "id": "xxl",
+      "title": "Asterix & Obelix XXL",
+      "short": "XXL",
+      "year": "2003",
+      "platform": "Windows",
+      "studio": "Étranges Libellules",
+      "status": "console",
+      "images": ["xxl-1", "xxl-2", "xxl-3"],
+      "alt": {"ru": "Астерикс, Обеликс и Идефикс на заснеженной палубе", "en": "Asterix, Obelix and Dogmatix on a snowy deck"},
+      "about": {
+        "ru": "Галлы идут через шесть стран и раскидывают римлян. Весь машинный код игры для Windows переведён в C, поэтому уровни, враги и ролики те же, что в оригинале. Есть русский язык и меню на нижнем экране.",
+        "en": "The Gauls cross six countries, throwing Romans around. The whole Windows program is translated to C, so levels, enemies and films are the original ones. It has a Russian translation and a menu on the bottom screen."
+      },
+      "whole": {"mark": "yes", "ru": "Да, все шесть уровней", "en": "Yes, all six levels"},
+      "source": {"ru": "Программа и данные с диска для Windows", "en": "Program and data from the Windows disc"},
+      "tested": {"ru": "Запускается на New 3DS. В эмуляторе робот прошёл все уровни", "en": "Starts on a New 3DS. A robot finished every level in the emulator"},
+      "missing": {"ru": "Полное прохождение на консоли ещё не проверено", "en": "A full playthrough on the console is not confirmed yet"},
+      "guide": "ports/asterix-xxl/BUILD.md",
+      "guide_label": {"ru": "Как собрать из своего диска", "en": "Build it from your disc (Russian)"},
+      "readme": "ports/asterix-xxl/README.md"
+    },
+    {
+      "id": "xxl2",
+      "title": "Asterix & Obelix XXL\u00a02: Mission Las Vegum",
+      "short": "XXL 2",
+      "year": "2005",
+      "platform": "Windows + PlayStation 2",
+      "studio": "Étranges Libellules",
+      "status": "emulator",
+      "images": ["xxl2-2", "xxl2-1", "xxl2-3"],
+      "alt": {"ru": "Астерикс и Обеликс смотрят на парк развлечений в Лас-Вегуме", "en": "Asterix and Obelix look over the Las Vegum theme park"},
+      "about": {
+        "ru": "Лас-Вегум, римский парк развлечений с пародиями на другие игры. Программа взята из демоверсии для Windows, а уровни, звук и ролики – с диска PlayStation 2.",
+        "en": "Las Vegum, a Roman theme park full of jokes about other games. The program comes from the Windows demo; levels, sound and films come from the PlayStation 2 disc."
+      },
+      "whole": {"mark": "part", "ru": "Почти: все уровни есть, боёв с боссами нет", "en": "Almost: every level is there, boss fights are not"},
+      "source": {"ru": "Программа ПК-демо и данные диска PS2", "en": "PC demo program and PS2 disc data"},
+      "tested": {"ru": "Только эмулятор: уровни и переходы открываются", "en": "Emulator only: levels and the links between them open"},
+      "missing": {"ru": "Кода боссов нет в программе демо. Целиком не пройдена, на консоли не запускалась", "en": "The demo program has no boss code. Not played to the end, never run on a console"},
+      "guide": "ports/asterix-xxl2/README.md#полная-игра-с-диска-ps2",
+      "guide_label": {"ru": "Как собрать", "en": "How to build (Russian)"},
+      "readme": "ports/asterix-xxl2/README.md"
+    },
+    {
+      "id": "olympic",
+      "title": "Asterix at the Olympic Games",
+      "short": "Olympic",
+      "year": "2007",
+      "platform": "Windows",
+      "studio": "Étranges Libellules",
+      "status": "emulator",
+      "images": ["olympic-1", "olympic-2", "olympic-3"],
+      "alt": {"ru": "Забег на олимпийском стадионе", "en": "A sprint at the Olympic stadium"},
+      "about": {
+        "ru": "Приключение в Греции и олимпийские состязания: бег, метание, прыжки. Кнопки в подсказках перерисованы под 3DS на пяти языках.",
+        "en": "An adventure in Greece plus Olympic events: running, throwing, jumping. Button hints are redrawn for the 3DS in five languages."
+      },
+      "whole": {"mark": "part", "ru": "Не подтверждено: загружаются все 12 уровней, три из них с ошибками", "en": "Not confirmed: all 12 levels load, three of them with faults"},
+      "source": {"ru": "Программа ПК-демо и уровни диска для Windows", "en": "PC demo program and levels from the Windows disc"},
+      "tested": {"ru": "Только эмулятор", "en": "Emulator only"},
+      "missing": {"ru": "Уровни 4, 5 и 11 не заработали при проверочном входе. Целиком не пройдена, на консоли не запускалась", "en": "Levels 4, 5 and 11 failed when opened directly for a test. Not played to the end, never run on a console"},
+      "guide": "ports/asterix-olympic/README.md#полная-игра-в-эмуляторе-27122026",
+      "guide_label": {"ru": "Как собрать", "en": "How to build (Russian)"},
+      "readme": "ports/asterix-olympic/README.md"
+    },
+    {
+      "id": "gt4",
+      "title": "Gran Turismo 4",
+      "short": "GT4",
+      "year": "2004",
+      "platform": "PlayStation 2",
+      "studio": "Polyphony Digital",
+      "status": "work",
+      "images": ["gt4-1", "gt4-2", "gt4-3"],
+      "alt": {"ru": "Синяя машина догоняет соперников на Судзуке", "en": "A blue car chases rivals at Suzuka"},
+      "about": {
+        "ru": "Быстрая гонка: 95 трасс, 722 машины, до пяти соперников, карта трассы на нижнем экране. Физика – из проекта GT4 Revisited, отрисовка для 3DS написана заново.",
+        "en": "Quick race: 95 tracks, 722 cars, up to five rivals and a track map on the bottom screen. Physics comes from the GT4 Revisited project; the 3DS renderer is new."
+      },
+      "whole": {"mark": "no", "ru": "Нет, только быстрая гонка", "en": "No, quick race only"},
+      "source": {"ru": "Образ для PS2 и открытый код <a href=\"https://github.com/matt-pulsipher/GT4-revisited\">GT4 Revisited</a> (MIT)", "en": "PS2 disc image and the open <a href=\"https://github.com/matt-pulsipher/GT4-revisited\">GT4 Revisited</a> code (MIT)"},
+      "tested": {"ru": "Только эмулятор: просмотрены все 95 трасс", "en": "Emulator only: all 95 tracks were looked at"},
+      "missing": {"ru": "Нет карьеры, лицензий, тюнинга и повторов. На консоли не запускалась", "en": "No career, licences, tuning or replays. Never run on a console"},
+      "guide": "ports/gt4/README.md#как-собрать",
+      "guide_label": {"ru": "Как собрать", "en": "How to build (Russian)"},
+      "readme": "ports/gt4/README.md"
+    },
+    {
+      "id": "burnout3",
+      "title": "Burnout 3: Takedown",
+      "short": "Burnout 3",
+      "year": "2004",
+      "platform": "Xbox",
+      "studio": "Criterion Games",
+      "status": "work",
+      "images": ["burnout3-2", "burnout3-1", "burnout3-3"],
+      "alt": {"ru": "Красная машина обгоняет соперника в дожде искр", "en": "A red car passes a rival in a shower of sparks"},
+      "about": {
+        "ru": "Гонки, Road Rage, аварии и карьера. Основа – порт для PS Vita, где код игры для Xbox уже переведён в C. Для 3DS сделаны свои графика, звук и управление.",
+        "en": "Races, Road Rage, crashes and the career. It is based on a PS Vita port that already turned the Xbox code into C. Graphics, sound and controls for the 3DS are ours."
+      },
+      "whole": {"mark": "part", "ru": "Не подтверждено: проеханы все 18 трасс, в карьере проверены два заезда", "en": "Not confirmed: all 18 tracks were driven, two career events were checked"},
+      "source": {"ru": "Диск для Xbox и код <a href=\"https://github.com/gt5juanpiquer-star/Burnout-3-Takedown-Vita\">порта для Vita</a>, автор gt5juanpiquer-star", "en": "Xbox disc and the <a href=\"https://github.com/gt5juanpiquer-star/Burnout-3-Takedown-Vita\">Vita port</a> code by gt5juanpiquer-star"},
+      "tested": {"ru": "Только эмулятор", "en": "Emulator only"},
+      "missing": {"ru": "На консоли не запускалась. Сеть и второй игрок не проверялись. Собрать отсюда пока нельзя: у порта для Vita нет лицензии, его код мы не публикуем", "en": "Never run on a console. Network and second player are untested. It cannot be built from here yet: the Vita port has no licence, so we do not publish its code"},
+      "guide": "ports/burnout3/README.md#сборка-и-запуск",
+      "guide_label": {"ru": "Как устроена сборка", "en": "How the build works (Russian)"},
+      "readme": "ports/burnout3/README.md"
+    },
+    {
+      "id": "witcher",
+      "title": "The Witcher",
+      "short": "Witcher",
+      "year": "2007",
+      "platform": "Windows",
+      "studio": "CD PROJEKT RED",
+      "status": "plan",
+      "images": [],
+      "alt": {"ru": "Рисунок: луна над болотом", "en": "Drawing: a moon over a swamp"},
+      "about": {
+        "ru": "Первый «Ведьмак». Работа ещё не начата. Сначала разведка: хватит ли игре 124 МБ памяти New 3DS и какой путь переноса выбрать.",
+        "en": "The first Witcher game. Work has not started. Research comes first: can the game fit into the 124 MB of a New 3DS, and which way of porting suits it."
+      },
+      "whole": {"mark": "no", "ru": "Порта ещё нет", "en": "There is no port yet"},
+      "source": {"ru": "Версия для Windows", "en": "Windows version"},
+      "tested": {"ru": "Ничего", "en": "Nothing"},
+      "missing": null,
+      "guide": ".claude/skills/port-3ds/recon.md",
+      "guide_label": {"ru": "Как проходит разведка", "en": "How the research works (Russian)"},
+      "readme": null
+    }
+  ]
+}

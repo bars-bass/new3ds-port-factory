@@ -35,6 +35,16 @@
 | База переводов для PS2 | https://rgdb.info/games/playstation-2-ps2/asterix-obelix-kick-buttix |
 | Вики русского дубляжа, Александр Груздев (XXL 2, XXL 3) | https://gamerudub.fandom.com/ru/wiki/Александр_Груздев |
 
+## Форки и страница проекта
+
+| Что | Ссылка |
+|---|---|
+| pocketport-anything, Alexispher, MIT, версия `3c76ef9` | https://github.com/Alexispher/pocketport-anything |
+| наш форк | https://github.com/bars-bass/pocketport-anything |
+| PortPipeline, GeneralAtrox, MIT, версия `2055fc9` | https://github.com/GeneralAtrox/PortPipeline |
+| наш форк | https://github.com/bars-bass/PortPipeline |
+| Шрифт страницы M PLUS Rounded 1c, OFL | https://fonts.google.com/specimen/M+PLUS+Rounded+1c |
+
 ## Инструменты Python (стоят в tools/_venv)
 
 | Пакет | Версия | Лицензия | SHA-256 файла для Windows |

@@ -1,0 +1,6 @@
+[submodule "third_party/pocketport-anything"]
+	path = third_party/pocketport-anything
+	url = https://github.com/bars-bass/pocketport-anything
+[submodule "third_party/PortPipeline"]
+	path = third_party/PortPipeline
+	url = https://github.com/bars-bass/PortPipeline
