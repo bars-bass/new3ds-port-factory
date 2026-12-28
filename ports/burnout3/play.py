@@ -24,7 +24,7 @@ def log(): return az.read_text(encoding='utf-8', errors='replace') if az.exists(
 start = lambda: hidden([str(emu / 'azahar.exe'), str(here / 'build' / b / 'burnout3.cxi')], emu); p = start(); again = 0
 while time.time() - t < limit and p.poll() is None: # после новой сборки эмулятор иногда застревает на первом же файле: тогда запуск заново
     time.sleep(1); s = log()
-    if len(s) < 200000 and time.time() - t > 13 and again < 2: p.kill(); p.wait(8); again += 1; print('эмулятор застрял на старте, запускаю заново'); az.unlink(missing_ok=True); t = time.time(); p = start(); continue
+    if len(s) < 20000 and time.time() - t > 13 and again < 2: p.kill(); p.wait(8); again += 1; print('эмулятор застрял на старте, запускаю заново'); az.unlink(missing_ok=True); t = time.time(); p = start(); continue
     if len(s) > 60 << 20 or stop and stop in s: break
 p.terminate()
 try: p.wait(8)
