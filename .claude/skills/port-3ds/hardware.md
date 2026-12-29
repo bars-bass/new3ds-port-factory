@@ -2,6 +2,15 @@
 
 Labels: **[ours]** – checked in this project; **[others]** – described in someone else's port and not checked by us (sources in [sources.md](sources.md)). Rules about shaders and vertices are in [recompile.md](recompile.md), failure symptoms in [problems.md](problems.md).
 
+## Explicit parameter completeness rule (zero "optional" omissions)
+
+- **[ours]** **Always pass and initialize ALL hardware, register, struct, and API parameters explicitly** — even when some fields appear optional, defaulted, or harmlessly ignored in Azahar. Real New 3DS / PICA200 hardware hangs or corrupts graphics on omitted flags/registers:
+  - **Textures (`C3D_Tex`):** prefer `C3D_TexInitWithParams`; if populating `C3D_Tex` manually, explicitly set every field (`data`, `fmt`, `size`, `width`, `height`, `border`, `minLevel`, `maxLevel`, `lodBias`, `param`) and **always** OR in `GPU_TEXTURE_ETC1_PARAM` (`BIT(5)`) for `GPU_ETC1` (omitting it scrambles ETC1 into vertical stripes on real PICA200 while Azahar ignores bit 5).
+  - **Vertices & attributes (`draw`):** initialize **all 12** fixed attributes via `C3D_FixedAttribSet` at startup; bind **every** input register declared by the active vertex shader (`tot = input count`); emit trailing padding (`0xC..0xF`) up to exact `stride` for every loader; when emitting raw PICA200 commands, explicitly emit `GPUREG_ATTRIBBUFFERS_LOC`, `GPUREG_VSH_ATTRIBUTES_PERMUTATION_LOW/HIGH`, `GPUREG_GEOSTAGE_CONFIG2 (0x0253, mask=1) = 1/0` around `GPUREG_DRAWARRAYS`, and `GPUREG_FRAMEBUFFER_FLUSH`/`INVALIDATE`/`EARLYDEPTH_CLEAR` before target switches and frame end.
+  - **Shaders (`.v.pica`):** write all 4 components (`xyzw`) of every output exactly once; guard **every** `rcp`, `rsq`, and `lg2` against `0`/negative inputs using `max` with an `eps` constant (in `src1`, since PICA200 `src2` forbids constants!) and treat `XYZRHW` `pos.w <= 0` as `1.0`; re-sync **all** required bool/float uniforms (`isFlat`, etc.) on shader switches.
+  - **Cache & cross-core IPC:** flush **every** CPU-written `linearAlloc` buffer via direct `svcFlushProcessDataCache(CUR_PROCESS_HANDLE, ...)` instead of `GSPGPU_FlushDataCache`/`DSP_FlushDataCache` from worker threads (`gspGpuHandle` is not thread-safe across cores); emit `__dsb()` after direct CPU writes to uncached VRAM.
+  - **Display output, `.rsf`, and overrides:** explicitly re-call `C3D_RenderTargetSetOutput` + `gfxSet3D`/`gfxSetWide` (guarded against `CFG_MODEL_2DS`) on every `800×240`/`400×240`/`3D` switch; list every required service in `.rsf` (`ir:rst`, `cfg:u`, `ndsp`, `soc:U`, `ac:u`, etc.); delete stale `/luma/titles/<TID>/` overrides whenever reinstalling a full CIA.
+
 ## Memory
 
 - **[ours]** A CIA gets 124 MB, a `.3dsx` gets 96 MB. Measure memory on an installed CIA.
@@ -52,8 +61,8 @@ The order:
 What usually helps, from most to least:
 
 - **[ours]** use `C3D_ColorLogicOp(GPU_LOGICOP_COPY)` instead of `C3D_AlphaBlend` for all opaque draws and `SRC=ONE, DST=ZERO`: enabling hardware blend forces PICA200 VRAM Read-Modify-Write per pixel and halves fillrate;
-- **[ours]** place active textures (<=256 KB) in fast on-chip VRAM (`C3D_TexInitVRAM`) while reserving ~1.2 MB for render targets/blits — otherwise ~4.5 MB of VRAM sits idle while PICA200 thrashes its 4 KB texture cache against slow FCRAM;
-- **[ours]** auto-mipmap + ETC1/ETC1A4 compress unmipped world/foliage textures (`>=64×64`) and use `GPU_NEAREST` mipmap filtering (no trilinear = half the texel fetches);
+- **[ours]** place active textures (<=256 KB) in fast on-chip VRAM (`C3D_TexInitVRAM`) while reserving ~1.2 MB for render targets/blits — otherwise ~4.5 MB of VRAM sits idle while PICA200 thrashes its 4 KB texture cache against slow FCRAM (always follow direct CPU VRAM writes with `__dsb()`);
+- **[ours]** preserve the game's native mipmap settings: **never** generate synthetic auto-mipmaps over `O_LEVELS == 1` texture atlases and **never** override `D3DTEXF_NONE` / `GPU_LINEAR` mipmap filtering (doing so bleeds adjacent atlas tiles and causes severe texture flickering on camera/hero movement);
 - **[ours]** use a dedicated branchless fast vertex shader (`gfx_fast.v.pica`, ~16 instructions) for unlit single-texture 3D world geometry (~85% of scene triangles);
 - **[ours]** use dynamic `800×240` menus / `400×240` 3D gameplay (with ~15-frame debounce) when 3D scenes exceed 60K triangles/frame (crisp UI text + 2× faster 3D fillrate);
 - do not draw what is invisible or far away (past fog end, distant fading foliage, sub-pixel clutter), update distant enemies less often **[ours]**;
