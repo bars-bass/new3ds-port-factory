@@ -6,9 +6,14 @@ from pathlib import Path
 sys.stdout.reconfigure(encoding='utf-8'); here = Path(__file__).resolve().parent; root = here.parents[1]; sys.path.insert(0, str(root / 'common/win32'))
 import cia
 assert 0xFB3A5 not in cia.UID.values(); cia.GAME = 'burnout3'; cia.UID['burnout3'] = 0xFB3A5; cia.CODE['burnout3'] = 'CTR-P-BRNT'; a = [x for x in sys.argv[1:] if x[:2] != '--']; b = here / 'build' / (a[0] if a else '3ds')
-full = '--full' in sys.argv; rom = here / 'build/small' if full else None
-if full and not (rom / 'default.xbe').exists(): sys.exit('сначала python ports/burnout3/squeeze.py')
+full = '--full' in sys.argv; src_rom = here / 'build/small' if full else None
+if full and not (src_rom / 'default.xbe').exists(): sys.exit('сначала python ports/burnout3/squeeze.py')
 d = b / 'cia'; d.mkdir(parents=True, exist_ok=True); own = here / 'build/art.png'
+rom = None
+if full:
+    rom = d / 'romfs'; shutil.rmtree(rom, ignore_errors=True); rom.mkdir(parents=True)
+    for f in sorted(src_rom.rglob('*')):
+        if f.is_file(): cia.link(f, rom / f.relative_to(src_rom).as_posix().upper()) # RomFS различает регистр, Xbox – нет: все имена ЗАГЛАВНЫМИ через жёсткие ссылки (0 лишних байт)
 if not own.exists() and not own.with_name('banner.png').exists():
     from PIL import Image, ImageDraw, ImageFont
     im = Image.new('RGB', (400, 200), (20, 10, 8)); g = ImageDraw.Draw(im); g.rectangle((0, 150, 400, 158), fill=(230, 110, 20)); g.text((200, 85), 'B3', fill=(255, 180, 60), anchor='mm', font=ImageFont.load_default(100)); im.save(own)
@@ -23,3 +28,4 @@ for k in kinds:
         h = struct.unpack('<IHHIIIIQ', o.open('rb').read(32)); need = sum((x + 63) & ~63 for x in (h[0], h[3], h[4], h[5], h[7])) + h[6]
         if o.stat().st_size != need: sys.exit(f'CIA обрезана: {o.stat().st_size} байт вместо {need}')
     print(f'готово: {o}, {o.stat().st_size / 2**20:.1f} МБ')
+if rom: shutil.rmtree(rom, ignore_errors=True)

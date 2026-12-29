@@ -103,8 +103,8 @@ int sceKernelWaitSema(SceUID i, int n, SceUInt *us)
 
 // ---------- файлы ----------
 #define BASE "sdmc:/3ds/burnout3/"
-static char flags[96][40]; static int flags_n = -1, in_rom; // в корне папки лежат выключатели порта: список читаем один раз, на карту каждый раз не ходим
-static void flags_read(void) { DIR *d = opendir(BASE); struct dirent *e; flags_n = 0; if (d) { while ((e = readdir(d))) if (flags_n < 96 && strlen(e->d_name) < 40) strcpy(flags[flags_n++], e->d_name); closedir(d); } struct stat s; in_rom = !stat("romfs:/default.xbe", &s); }
+static char flags[96][40]; static int flags_n = -1, in_rom, rom_up; // в корне папки лежат выключатели порта: список читаем один раз, на карту каждый раз не ходим
+static void flags_read(void) { DIR *d = opendir(BASE); struct dirent *e; flags_n = 0; if (d) { while ((e = readdir(d))) if (flags_n < 96 && strlen(e->d_name) < 40) strcpy(flags[flags_n++], e->d_name); closedir(d); } struct stat s; rom_up = !stat("romfs:/DEFAULT.XBE", &s); in_rom = rom_up || !stat("romfs:/default.xbe", &s); }
 static int small(const char *n) { const char *e = strrchr(n, '.'); return !strchr(n, '/') && (!e || !strcasecmp(e, ".on") || !strcasecmp(e, ".off") || !strcasecmp(e, ".txt") || !strcasecmp(e, ".tmp") || !strcasecmp(e, ".ini")); }
 static int map(const char *p, char *b, int write) // 0 – такого файла точно нет
 {
@@ -114,7 +114,11 @@ static int map(const char *p, char *b, int write) // 0 – такого файл
     static char other[16]; static int other_on = -1; if (other_on < 0) { other_on = 0; FILE *f = fopen(BASE "track.txt", "r"); if (f) { other_on = fscanf(f, "%15s", other) == 1; fclose(f); } } // проверка: track.txt = «EU/C1_V1» – вместо первой трассы грузится эта
     char swap[300]; if (other_on && !strncasecmp(n, "tracks/US/C3_V1", 15)) { snprintf(swap, sizeof swap, "tracks/%s%s", other, n + 15); n = swap; }
     if (!write && *n && small(n)) { int i; for (i = 0; i < flags_n && strcasecmp(flags[i], n); i++); if (i == flags_n) return 0; }
-    else if (!write && in_rom && *n) { snprintf(b, 300, "romfs:/%s", n); struct stat s; if (!stat(b, &s)) return 1; }
+    else if (!write && in_rom && *n) {
+        if (rom_up) { int k = snprintf(b, 300, "romfs:/%s", n); for (int i = 7; i < k && i < 299; i++) { unsigned char c = b[i]; if (c >= 'a' && c <= 'z') b[i] = c - 32; else if (c == '\\') b[i] = '/'; } }
+        else snprintf(b, 300, "romfs:/%s", n);
+        struct stat s; if (!stat(b, &s)) return 1;
+    }
     snprintf(b, 300, BASE "%s", n); return 1;
 }
 FILE *b3_fopen(const char *p, const char *m) { char b[300]; if (!map(p, b, *m != 'r' || strchr(m, '+'))) { errno = ENOENT; return NULL; } FILE *f; return *m == 'r' && pk_may(b) && (f = pk_file(b)) ? f : fopen(b, m); }
