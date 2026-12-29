@@ -45,15 +45,23 @@ tools/_venv/Scripts/python ports/asterix-xxl2/check/scenario.py 9 --places
 
 ## Verified
 
-28.12.2026, emulator, **boss hits and positioning triggered by the test helper**:
+29.12.2026, emulator:
+
+- **Six PS2→PC lifting bugs fixed** (`gen/genboss.py`, `gen/clos2.py`): zeroed static-ctor axis vectors at `0x5585a0`, inverted collider activate/deactivate pairing (`0x4561c0` vs `0x456190`), swapped `+0`/`+4` `CCollisionNode` fields (GCC vs MSVC), shifted hero-hook flag functions (`0x4cb460`/`0x4cb4c0`), 12-byte GCC member-function pointer ABI in `FindNextHero` (`0x24dd20`), and missing float arguments `f12`/`f13` (causing `owner = 0`) in the virtual projectile `Fire()` call `b_338ba0` (slot `+100`).
+- **Ordinary combat without test assistance (29.12.2026, `walk2.c`):**
+  - **Level 8 (Venice boss):** completely defeated with ordinary hits (`3→2→1→0 HP`, `Boss_2HP`, `Boss_1HP`, `Boss_mort`, 0 deaths, 0 crashes), followed cleanly by the druid rescue cutscene and transition to level 2 sector 6.
+  - **Level 10 (Pirate Island boss):** ordinary hit landed (`3→2 HP`, `Boss_2HP`), 0 crashes.
+  - **Level 11 (Final boss):** both lever pillars lowered (`Plot01_bas`, `Plot02_bas`) and both traps activated (`Piege01_ON`, `Piege02_ON`), 0 crashes.
+  - **Level 9 (Luxor boss):** arena opens and runs with 0 crashes; robot needs barrier-breaking priority before engaging spikes.
+- **Post-victory progression (verified 28.12.2026 with test helper, and 29.12.2026 with ordinary combat for level 8):**
 
 | Level | Post-victory progression |
 |---|---|
-| 8 | cutscene, loads level 2, sector 6 |
+| 8 | beaten with ordinary hits (3→0), druid rescue cutscene, loads level 2, sector 6 |
 | 9 | cutscenes, loads level 4, sector 3 |
 | 10 | cutscene and "Double Tornado" combo unlocked, loads level 6, heroes movable |
 | 11 | ending cutscenes, save screen, return-to-Las-Vegum prompt |
 
-Hero death restarts the sector cleanly across repeated retries. **Untested:** beating bosses with manual combat without test assistance, and real hardware.
+Hero death restarts the sector cleanly across repeated retries. **Untested:** full ordinary-hit kills on bosses 9, 10, and 11 (initial hits/traps verified), and real hardware.
 
 After victory: defeat cutscene plays, door opens, hero reaches the druid, rescue cutscene plays, and level 2, 4, or 6 loads. Level 11 plays the ending cutscene, opens the save screen, and asks whether to return to the Las Vegum entrance.

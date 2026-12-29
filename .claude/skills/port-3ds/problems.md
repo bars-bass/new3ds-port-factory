@@ -123,6 +123,7 @@ In detail and with the order of checks: [screen-controls.md](screen-controls.md)
 | The emulator disturbs someone watching a film | its window and sound | only `emu.py` and `emutest.py` |
 | The log ends without `done` although there was no failure | other runs were going at the same time and the launcher closed the emulator early | repeat this run alone; if it is clean, the load was to blame |
 | One change broke another | two people work in the folder | do not remove other people's changes, look at `git diff` before writing |
+| The game freezes permanently mid-level (especially during audio changes) | two threads acquire two locks in opposite order | lock-order deadlock guard (`loop_`, `back_` in `common/win32/kernel.c`, verified with `-DLOCKTEST`, static check via `tools/locks.py`) |
 
 ## Compressing game data
 
@@ -141,6 +142,7 @@ Compress the port's data **by default and without loss**, then check whether loa
 |---|---|---|---|
 | GT4 | 1555 MB | 737 MB | track models 3.6–5.0 s -> 2.2–2.6 s |
 | Burnout 3 | 4066 MB | 2930 MB | the same, frame times too |
+| Asterix XXL / XXL 2 / Olympic | 1638 / 653 / 1266 MB | 1241 / 529 / 879 MB | same 55–60 fps in emulator, 0 crashes (`tools/squeeze.py`, `common/win32/pack.c`) |
 
 Traps: a temporary file with a replaced extension (`with_suffix('.tmp')`) is the same file for `a.etv` and `a.xmv`, so threads spoil it for each other: append `.tmp` to the full name.
 There is no ready tool that compresses an already installed game on the console: only Azahar understands `.zcia` and `.zcci`.

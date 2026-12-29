@@ -42,6 +42,9 @@ A finished example is `ports/asterix-xxl2/boss/`: `gen/make.py` builds everythin
 | No counterpart for an interface function | on the PC it was inlined into another one or the fields moved | do not put a stub: find the neighbouring functions of the same panel, compare the fields and call the existing PC function |
 | The boss is dead but the next level does not open | the test broke the script: the boss was "killed" away from the trap, so the level's condition was not met | read the level script (below) and repeat its steps instead of looking for a translation error |
 | The translation stopped at an MMI instruction | it is `memset`/`memcpy` from the PS2 library | write it as one line instead of translating it |
+| An object spins in place without turning | global axis vectors (`0x5585a0`) are zeroed in the ELF because a static constructor populated them at startup | pre-populate `(1,0,0), (0,1,0), (0,0,1), (1,1,1), (0,0,0), (-1,0,0)` when packing PS2 data (`genboss.py`) |
+| Traps/hits never register or "call to address 0" on first contact | activate/deactivate collider pairing was inverted (`clos2.py`) or `CCollisionNode` fields `+0`/`+4` are swapped (GCC: `next, vtable`; MSVC: `vtable, next`) | verify paired function bodies directly and patch `CCollisionNode` field offsets during translation |
+| "Call to unknown address" when switching hero or when a projectile hits a crate | a 12-byte GCC member-function pointer struct was passed instead of a 4-byte PC pointer, or a virtual `vcall` with float args `f12`/`f13` shifted stack arguments and zeroed `owner` | unpack `R32(a2+8)` for member-function pointers and pass floats in the exact PC stack order for every `vcall` preceded by `f12`–`f19` writes |
 
 ## The level script is in the data, not in the code
 

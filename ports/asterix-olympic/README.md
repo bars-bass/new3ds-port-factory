@@ -1,6 +1,6 @@
 # Asterix at the Olympic Games (2007) for New 3DS
 
-**Status (27.12.2026): the demo runs in the emulator from menu into gameplay.** Never run on console. The full game (levels from your disc + demo executable) is in progress: the menu and all 12 levels load.
+**Status (29.12.2026): the full game (disc levels + demo executable, LZ4-compressed `olympic-small.cia` — ~879 MB) runs in the emulator.** Menus, all 12 levels, and all 9 Olympic events (story states `10015..10023`, 55–59 fps in emulator, 0 crashes, 0 memory errors) open and run. Saving via the demo executable and running on real hardware are not confirmed yet.
 
 - 2007 demo (`gamedata/asterix-olympic-demo`), DRM-free, 19,496 functions. Installer was not executed.
 - Separate title: `build/release/olympic-demo.cia`, 638 MB, Title ID `000400000FB3A300`, directory `/3ds/olympic`.

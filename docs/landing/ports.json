@@ -1,5 +1,5 @@
 {
-  "updated": "28.12.2026",
+  "updated": "29.12.2026",
   "repo": "https://github.com/bars-bass/new3ds-port-factory",
   "ports": [
     {
@@ -81,14 +81,14 @@
         "ru": "Программа ПК-демо и данные диска PS2"
       },
       "tested": {
-        "en": "Emulator only: levels and the links between them open, and the game goes on after each boss. A test robot landed the hits on the bosses",
-        "uk": "Лише емулятор: рівні та переходи відкриваються, після кожного боса гра триває. Удари по босах завдавав тестовий робот",
-        "ru": "Только эмулятор: уровни и переходы открываются, после каждого босса игра идёт дальше. Удары по боссам делал проверочный робот"
+        "en": "Emulator only: all 10 levels ran with 0 crashes; the first boss (level 8) was completely defeated with ordinary hits (3→0 HP) plus rescue cutscene and exit",
+        "uk": "Лише емулятор: усі 10 рівнів пройшли без збоїв; першого боса (рівень 8) повністю переможено звичайними ударами (3→0 HP) з роликом і виходом",
+        "ru": "Только эмулятор: все 10 уровней отработали без сбоев; первый босс (уровень 8) полностью побеждён обычными ударами (3→0 HP) с роликом и выходом"
       },
       "missing": {
-        "en": "No boss has been beaten with ordinary hits yet. Not played to the end, never run on a console",
-        "uk": "Босів ще не перемагали звичайними ударами. Повністю не пройдена, на консолі не запускалася",
-        "ru": "Боссов ещё не побеждали обычными ударами. Целиком не пройдена, на консоли не запускалась"
+        "en": "Full ordinary-hit kills on bosses 9–11, full manual playthrough, and real console testing",
+        "uk": "Повна перемога звичайними ударами над босами 9–11, повне проходження та перевірка на консолі",
+        "ru": "Полная победа обычными ударами на боссах 9–11, полное прохождение и проверка на консоли"
       },
       "guide": "ports/asterix-xxl2/README.md#full-game-from-a-ps2-disc",
       "guide_label": {
@@ -129,14 +129,14 @@
         "ru": "Программа ПК-демо и уровни диска для Windows"
       },
       "tested": {
-        "en": "Emulator only",
-        "uk": "Лише емулятор",
-        "ru": "Только эмулятор"
+        "en": "Emulator only: menus, all 12 levels, and all 9 Olympic events open and run with 0 crashes",
+        "uk": "Лише емулятор: меню, усі 12 рівнів та всі 9 олімпійських змагань відкриваються і працюють без збоїв",
+        "ru": "Только эмулятор: меню, все 12 уровней и все 9 олимпийских состязаний открываются и работают без сбоев"
       },
       "missing": {
-        "en": "Not played to the end, never run on a console",
-        "uk": "Повністю не пройдена, на консолі не запускалася",
-        "ru": "Целиком не пройдена, на консоли не запускалась"
+        "en": "Not played to the end, saves via the demo binary unconfirmed, never run on a console",
+        "uk": "Повністю не пройдена, збереження через програму демо не підтверджені, на консолі не запускалася",
+        "ru": "Целиком не пройдена, сохранения программой демо не подтверждены, на консоли не запускалась"
       },
       "guide": "ports/asterix-olympic/README.md#full-game-in-the-emulator-27122026",
       "guide_label": {

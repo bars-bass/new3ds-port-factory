@@ -1,6 +1,6 @@
 # Asterix & Obelix XXL 2: Mission Las Vegum (2005) for New 3DS
 
-**Status (28.12.2026): the full game builds from the PC demo executable, PS2 disc data, and boss fights lifted from the PS2 executable.** In the emulator all levels (1, 2, 3, 4, 6, 7), transitions between them, and all four boss fights (levels 8–11) open. Not played start-to-finish yet; never run on console.
+**Status (29.12.2026): the full game builds from the PC demo executable, PS2 disc data, and boss fights lifted from the PS2 executable (LZ4-compressed `xxl2-small.cia` — ~529 MB).** All 10 levels (1, 2, 3, 4, 6, 7 and all four bosses 8–11) have been exercised by the automated robot in the emulator with **0 crashes and 0 memory errors**; audio-thread lock-order deadlocks (`common/win32/kernel.c`) and 6 PS2→PC boss lifting bugs (`boss/gen/genboss.py`, `clos2.py`) are fixed; the first boss (Venice, level 8) has been defeated completely with ordinary hits (`3→2→1→0 HP`), including the druid rescue cutscene and level transition. Not played start-to-finish manually yet; never run on console.
 
 ## Full game from a PS2 disc
 
