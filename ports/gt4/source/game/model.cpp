@@ -119,7 +119,7 @@ bool Model::load(const std::string& path) {
         x.data = data + s[i].off, x.fmt = GPU_TEXCOLOR(s[i].fmt), x.width = s[i].w, x.height = s[i].h, x.maxLevel = s[i].mips;
         x.param = GPU_TEXTURE_MODE(GPU_TEX_2D) | (s[i].fmt == GPU_ETC1 ? GPU_TEXTURE_ETC1_PARAM : 0);
         C3D_TexSetFilter(&x, GPU_LINEAR, GPU_LINEAR);
-        if (s[i].mips) C3D_TexSetFilterMipmap(&x, GPU_LINEAR);
+        if (s[i].mips) C3D_TexSetFilterMipmap(&x, GPU_LINEAR), C3D_TexSetLodBias(&x, -0.35f);
         C3D_TexSetWrap(&x, s[i].clamp_u ? GPU_CLAMP_TO_EDGE : GPU_REPEAT, s[i].clamp_v ? GPU_CLAMP_TO_EDGE : GPU_REPEAT);
         tex[i] = {{x.border, 0x800F0081u | 4u << 20, x.dim, x.param, x.lodParam, osConvertVirtToPhys(x.data) >> 3, u32(s[i].fmt), 0x000F008E, 0, 0}};
     }

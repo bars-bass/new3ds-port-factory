@@ -20,7 +20,8 @@ typedef struct { C3D_RenderTarget* t; int flat, w, h, ox, oy; float sx, sy; } Tg
 static inline float num(float f) { return f == f ? f : 0; }      // не-число в командах тоже вешает видеочип
 #define V4(i, a, b, c, d) C3D_FVUnifSet(GPU_VERTEX_SHADER, i, num(a), num(b), num(c), num(d))
 // 3D: оба глаза лежат в одном высоком буфере (левый выше), поэтому второй глаз – это только другое окно и сдвиг, без смены цели. Ползунок в нуле – рисуется один глаз, как в оригинале.
-static C3D_RenderTarget* eye_[2]; static int st_, cur_eye_, chg_ = 1, vw_[4], sw_[5], pm_; static float sh_, wx_[4], ww_[4], vo_[2]; float gfx_deep = .015f, gfx_conv = 5; int gfx_auto = 1; static float conv_ = 5;      // сдвиг дали в долях полуэкрана; расстояние до плоскости экрана; gfx_auto – расстояние подбирает focus()
+static C3D_RenderTarget* eye_[3]; static int st_, wd_, cur_eye_, chg_ = 1, vw_[4], sw_[5], pm_; static float sh_, wx_[4], ww_[4], vo_[2]; float gfx_deep = .015f, gfx_conv = 5; int gfx_auto = 1, gfx_sharp = 1; static float conv_ = 5;      // сдвиг дали в долях полуэкрана; расстояние до плоскости экрана; gfx_sharp – 800x240 в 2D (gfxSetWide)
+static inline int scrw(void) { return wd_ ? 800 : 400; }
 static void eye(int e) {                                  // окно и сдвиг для глаза; pm_: 0 – плоская картинка, 1 – объёмная сцена, 2 – свои точки экрана с глубиной
   int two = st_ && !g_.flat, o = two && !e ? 400 : 0; float s = two ? e ? sh_ : -sh_ : 0; cur_eye_ = e; chg_ = 0; C3D_SetViewport(vw_[0], vw_[1] + o, vw_[2], vw_[3]);
   if (sw_[4]) C3D_SetScissor(GPU_SCISSOR_NORMAL, sw_[0], sw_[1] + o, sw_[2], sw_[3] + o); else C3D_SetScissor(GPU_SCISSOR_DISABLE, 0, 0, 0, 0);
@@ -29,14 +30,17 @@ static void window(int x, int y, int w, int h) { vw_[0] = x; vw_[1] = y; vw_[2] 
 static void cut(int on, int x0, int y0, int x1, int y1) { sw_[0] = x0; sw_[1] = y0; sw_[2] = x1; sw_[3] = y1; sw_[4] = on; chg_ = 1; }
 #define EYES(draw) do { if (chg_) eye(cur_eye_); draw; if (st_ && !g_.flat) { eye(!cur_eye_); draw; } } while (0)      // следующий вызов начнёт с того глаза, на котором закончил этот
 static void selftest(void);
-extern int gfx_wide; static int wide_;                          // «адаптивное разрешение»: кадр игры на весь экран 400x240. Камеру под него расширяет cheats.c, плоское остаётся в середине 4:3
+extern int gfx_wide; static int wide_;                          // «адаптивное разрешение»: кадр игры на весь экран. Камеру под него расширяет cheats.c, плоское остаётся в середине 4:3
 static void fit(void) {                                   // иначе пропорции оригинала, по краям чёрное
-  wide_ = gfx_wide; sx_ = 400.f / bw_; sy_ = 240.f / bh_; if (!wide_) sx_ = sy_ = sx_ < sy_ ? sx_ : sy_; ox_ = (int)(400 - bw_ * sx_) / 2; oy_ = (int)(240 - bh_ * sy_) / 2; }
+  int W = scrw(); float k = W / 400.f; wide_ = gfx_wide; sx_ = (float)W / bw_; sy_ = 240.f / bh_;
+  if (!wide_) { sx_ = sy_ * k; if (bw_ * sx_ > W) { sx_ = (float)W / bw_; sy_ = sx_ / k; } }
+  ox_ = (int)(W - bw_ * sx_) / 2; oy_ = (int)(240 - bh_ * sy_) / 2; }
 void gfx_init(u32 w, u32 h) {
   bw_ = w; bh_ = h; fit();
   if (inited_) return; inited_ = 1; C3D_Init(C3D_DEFAULT_CMDBUF_SIZE * 4);
   if (!(top_ = C3D_RenderTargetCreate(240, 800, GPU_RB_RGBA8, GPU_RB_DEPTH24_STENCIL8))) LOG("нет видеопамяти под кадр");
   for (int i = 0; i < 2; i++) { eye_[i] = C3D_RenderTargetCreate(240, 400, GPU_RB_RGBA8, -1); C3D_RenderTargetSetOutput(eye_[i], GFX_TOP, i ? GFX_RIGHT : GFX_LEFT, XFER); vramFree(eye_[i]->frameBuf.colorBuf); eye_[i]->ownsColor = false; eye_[i]->frameBuf.colorBuf = (u8*)top_->frameBuf.colorBuf + i * 240 * 400 * 4; }
+  eye_[2] = C3D_RenderTargetCreate(240, 800, GPU_RB_RGBA8, -1); C3D_RenderTargetSetOutput(eye_[2], GFX_TOP, GFX_LEFT, XFER); vramFree(eye_[2]->frameBuf.colorBuf); eye_[2]->ownsColor = false; eye_[2]->frameBuf.colorBuf = top_->frameBuf.colorBuf;
   FILE* f3 = fopen(GAME_DIR "/3d.txt", "r"); if (f3) { float a_, b_; if (fscanf(f3, "%f %f", &a_, &b_) == 2 && a_ >= 0 && a_ <= 100 && b_ > 0) { gfx_deep = a_ / 200; gfx_conv = b_; gfx_auto = 0; } fclose(f3); }      // точек сдвига дали на глаз, расстояние до плоскости экрана
   dv_ = DVLB_ParseFile((u32*)gfx_pica_shbin, gfx_pica_shbin_size); shaderProgramInit(&pr_); shaderProgramSetVsh(&pr_, &dv_->DVLE[0]);
   for (int i = 0; i < U_N; i++) if ((u_[i] = shaderInstanceGetUniformLocation(pr_.vertexShader, un_[i])) < 0) LOG("шейдер: нет %s", un_[i]);
@@ -62,9 +66,10 @@ static void drain(int all) { u32 k = 0, n = 0, b = 0; static int said; for (u32 
 static void begin(void) {
   if (inframe_) return; inframe_ = 1; d3.dirty = ~0u; fr_++; ri_ ^= 1; rp_ = xi_ = 0; g_.t = 0;
   u32 k = 0; for (u32 i = 0; i < deadn_; i++) if (fr_ - dead_[i].fr > 2) { if (dead_[i].rt) C3D_RenderTargetDelete(dead_[i].rt); drop(dead_[i].p); } else dead_[k++] = dead_[i]; deadn_ = k;      // цель нельзя удалять внутри кадра
-  float sl = osGet3DSliderState(); int st = sl > .02f && gfx_deep > 0; sh_ = sl * gfx_deep; if (st != st_) { extern int gfx_hold; st_ = st; if (!gfx_hold) gfxSet3D(st);      // картинка загрузки плоская, одна на оба глаза
-    LOG("3D %s", st ? "включено" : "выключено"); }
-  plat_at = 1; u64 t0 = svcGetSystemTick(); C3D_FrameBegin(0); vb_ = C3D_FrameCounter(0); twait_ += svcGetSystemTick() - t0; plat_at = 0; if (gdn_) drain(0); if (wide_ != gfx_wide) fit(); focus(); top_->frameBuf.height = st_ ? 800 : 400; C3D_BindProgram(&pr_); }
+  float sl = osGet3DSliderState(); int st = sl > .02f && gfx_deep > 0, wd = !st && gfx_sharp; sh_ = sl * gfx_deep;
+  if (st != st_ || wd != wd_) { extern int gfx_hold; st_ = st; wd_ = wd; fit(); if (!gfx_hold) { if (st_) { gfxSetWide(false); gfxSet3D(true); } else { gfxSet3D(false); gfxSetWide(wd_ != 0); } }      // картинка загрузки плоская, одна на оба глаза
+    LOG(st_ ? "3D включено (400x240 x2)" : wd_ ? "2D чёткий 800x240" : "2D обычный 400x240"); }
+  plat_at = 1; u64 t0 = svcGetSystemTick(); C3D_FrameBegin(0); vb_ = C3D_FrameCounter(0); twait_ += svcGetSystemTick() - t0; plat_at = 0; if (gdn_) drain(0); if (wide_ != gfx_wide) fit(); focus(); top_->frameBuf.height = (st_ || wd_) ? 800 : 400; C3D_BindProgram(&pr_); }
 static void bury(void* p, C3D_RenderTarget* rt) { if (deadn_ < 1024) { dead_[deadn_].p = p; dead_[deadn_].rt = rt; dead_[deadn_++].fr = fr_; } else LOG1("очередь освобождения полна"); }
 #define EXT (1 << 20)                                     // тяжёлому кадру (Unfair XXL, уровень 6) двух мегабайт мало: берём добавочные куски, если память есть, и держим до выхода
 static void* ring(u32 n) {
@@ -201,7 +206,7 @@ static void combiners(void) {
     C3D_Tex* x = d3.tex[n] ? texture(d3.tex[n]) : 0; int uses = (t[2] & 15) == 2 || (t[3] & 15) == 2;
     if (d3.tex[n] && x) { u32* s = d3.samp[n]; static const u8 W[6] = {GPU_REPEAT, GPU_REPEAT, GPU_MIRRORED_REPEAT, GPU_CLAMP_TO_EDGE, GPU_CLAMP_TO_BORDER, GPU_CLAMP_TO_EDGE};
       C3D_TexSetWrap(x, W[s[1] > 5 ? 1 : s[1]], W[s[2] > 5 ? 1 : s[2]]); C3D_TexSetFilter(x, s[5] >= 2 ? GPU_LINEAR : GPU_NEAREST, s[6] >= 2 ? GPU_LINEAR : GPU_NEAREST); C3D_TexSetFilterMipmap(x, s[7] >= 2 ? GPU_LINEAR : GPU_NEAREST);
-      C3D_Tex q = *x; if (!s[7]) q.maxLevel = 0; float lb; memcpy(&lb, &s[8], 4); C3D_TexSetLodBias(&q, lb); static C3D_Tex slot[3]; slot[n] = q; C3D_TexBind(n, &slot[n]); }
+      C3D_Tex q = *x; if (!s[7]) q.maxLevel = 0; float lb; memcpy(&lb, &s[8], 4); if (gfx_sharp && q.maxLevel) lb -= .35f; C3D_TexSetLodBias(&q, lb); static C3D_Tex slot[3]; slot[n] = q; C3D_TexBind(n, &slot[n]); }
     C3D_TexEnv* e = C3D_GetTexEnv(n); C3D_TexEnvInit(e); C3D_TexEnvColor(e, tfac);
     if (uses && !x) { u32 c1 = (t[2] & 15) == 2 ? 1 : t[2], c2 = (t[3] & 15) == 2 ? 1 : t[3]; side(e, n, (t[2] & 15) == 2 ? 3 : 2, c1, c2, 1, 0, 0); side(e, n, 2, 1, 1, 1, 1, 0); }   // нет картинки: цвет как был
     else { side(e, n, t[1], t[2], t[3], t[26], 0, 0); if (t[4] == 1) side(e, n, 2, 1, 1, 1, 1, 0); else side(e, n, t[4], t[5], t[6], t[27], 1, 0); } }
@@ -222,11 +227,11 @@ static int mid_; static void state(int rhw) {
   if (r[27]) { u32 s = r[19], d = r[20]; if (s == 12) { s = 5; d = 6; } GPU_BLENDFACTOR a = bf(s), b = bf(d); C3D_AlphaBlend(be(r[171]), be(r[171]), a, b, a, b); } else C3D_AlphaBlend(GPU_BLEND_ADD, GPU_BLEND_ADD, GPU_ONE, GPU_ZERO, GPU_ONE, GPU_ZERO);
   if (r[52]) { static const u8 so[9] = {0, 0, 1, 2, 3, 4, 5, 6, 7}; C3D_StencilTest(true, tf(r[56], 0), r[57], r[58], r[59]); C3D_StencilOp(so[r[53] % 9], so[r[54] % 9], so[r[55] % 9]); } else C3D_StencilTest(false, GPU_ALWAYS, 0, 0, 0);
   float z0 = fl(d3.vp[4]), z1 = fl(d3.vp[5]); C3D_DepthMap(true, -(z1 - z0), 1 - z1 - fl(r[195]));
-  int ox = g_.ox; float sx = g_.sx; if (mid_) { ox = (int)(400 - bw_ * sy_) / 2; sx = sy_; }      // плоское поверх широкого кадра: середина 4:3, форма как в оригинале
+  int W = g_.flat ? g_.w : scrw(); int ox = g_.ox; float sx = g_.sx; if (mid_) { float k = W / 400.f; sx = sy_ * k; ox = (int)(W - bw_ * sx) / 2; }      // плоское поверх широкого кадра: середина 4:3, форма как в оригинале
   int x0 = (int)(ox + d3.vp[0] * sx + .5f), y0 = (int)(g_.oy + d3.vp[1] * g_.sy + .5f), x1 = (int)(ox + (d3.vp[0] + d3.vp[2]) * sx + .5f), y1 = (int)(g_.oy + (d3.vp[1] + d3.vp[3]) * g_.sy + .5f); if (x1 > g_.w) x1 = g_.w; if (y1 > g_.h) y1 = g_.h; if (x1 <= x0) x1 = x0 + 1; if (y1 <= y0) y1 = y0 + 1;
-  if (g_.flat) window(x0, g_.h - y1, x1 - x0, y1 - y0); else window(240 - y1, 400 - x1, y1 - y0, x1 - x0);
+  if (g_.flat) window(x0, g_.h - y1, x1 - x0, y1 - y0); else window(240 - y1, W - x1, y1 - y0, x1 - x0);
   if (r[174]) { const s32* c = (s32*)d3.scissor; int a0 = (int)(ox + c[0] * sx + .5f), b0 = (int)(g_.oy + c[1] * g_.sy + .5f), a1 = (int)(ox + c[2] * sx + .5f), b1 = (int)(g_.oy + c[3] * g_.sy + .5f); if (a0 > x0) x0 = a0; if (b0 > y0) y0 = b0; if (a1 < x1) x1 = a1; if (b1 < y1) y1 = b1; if (x1 < x0) x1 = x0; if (y1 < y0) y1 = y0; }
-  if (g_.flat) cut(1, x0, g_.h - y1, x1, g_.h - y0); else cut(1, 240 - y1, 400 - x1, 240 - y0, 400 - x0); fog(); }
+  if (g_.flat) cut(1, x0, g_.h - y1, x1, g_.h - y0); else cut(1, 240 - y1, W - x1, 240 - y0, W - x0); fog(); }
 static void mul(float* o, const float* a, const float* b) { for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) o[4 * i + j] = a[4 * i] * b[j] + a[4 * i + 1] * b[4 + j] + a[4 * i + 2] * b[8 + j] + a[4 * i + 3] * b[12 + j]; }
 static void uvm(int u, int st) { u32 t = d3.tss[st][24] & 7, ci = d3.tss[st][11]; float* m = d3.texm[st]; if (d3.tss[st][24] & 256) LOG1("проецируемые координаты текстур"); if (t == 2 || t == 3) { V4(u, m[0], m[4], m[8], m[12]); V4(u + 1, m[1], m[5], m[9], m[13]); } else { V4(u, 1, 0, 0, 0); V4(u + 1, 0, 1, 0, 0); } }
 static void uniforms(int rhw, int hascol) {
@@ -342,14 +347,14 @@ static void raw(const Rv* q, u32 n, GPU_Primitive_t p) {
   svcFlushProcessDataCache(CUR_PROCESS_HANDLE, (u32)q, n * sizeof(Rv)); C3D_AttrInfo* a = C3D_GetAttrInfo(); AttrInfo_Init(a); AttrInfo_AddLoader(a, 0, GPU_FLOAT, 4); int id = AttrInfo_AddFixed(a, 1); C3D_FixedAttribSet(id, 0, 0, 0, 1); AttrInfo_AddLoader(a, 2, GPU_UNSIGNED_BYTE, 4); AttrInfo_AddLoader(a, 3, GPU_FLOAT, 2); id = AttrInfo_AddFixed(a, 4); C3D_FixedAttribSet(id, 0, 0, 0, 1);
   C3D_BufInfo* b = C3D_GetBufInfo(); BufInfo_Init(b); BufInfo_Add(b, q, sizeof(Rv), 3, 0x320); EYES(C3D_DrawArrays(p, 0, n)); }
 static void plain(void) {                                 // режимы для служебных прямоугольников во всю цель, координаты в её точках
-  d3.dirty = ~0u; window(0, 0, g_.flat ? g_.w : 240, g_.flat ? g_.h : 400); cut(0, 0, 0, 0, 0); pm_ = 0; vo_[0] = -1; vo_[1] = 1; C3D_DepthTest(false, GPU_ALWAYS, GPU_WRITE_COLOR); C3D_DepthMap(true, -1, 0); C3D_StencilTest(false, GPU_ALWAYS, 0, 0, 0); C3D_AlphaTest(false, GPU_ALWAYS, 0); C3D_CullFace(GPU_CULL_NONE); C3D_FogGasMode(GPU_NO_FOG, GPU_PLAIN_DENSITY, false); C3D_AlphaBlend(GPU_BLEND_ADD, GPU_BLEND_ADD, GPU_ONE, GPU_ZERO, GPU_ONE, GPU_ZERO);
+  d3.dirty = ~0u; window(0, 0, g_.flat ? g_.w : 240, g_.flat ? g_.h : scrw()); cut(0, 0, 0, 0, 0); pm_ = 0; vo_[0] = -1; vo_[1] = 1; C3D_DepthTest(false, GPU_ALWAYS, GPU_WRITE_COLOR); C3D_DepthMap(true, -1, 0); C3D_StencilTest(false, GPU_ALWAYS, 0, 0, 0); C3D_AlphaTest(false, GPU_ALWAYS, 0); C3D_CullFace(GPU_CULL_NONE); C3D_FogGasMode(GPU_NO_FOG, GPU_PLAIN_DENSITY, false); C3D_AlphaBlend(GPU_BLEND_ADD, GPU_BLEND_ADD, GPU_ONE, GPU_ZERO, GPU_ONE, GPU_ZERO);
   C3D_TexEnv* e = C3D_GetTexEnv(0); C3D_TexEnvInit(e); C3D_TexEnvSrc(e, C3D_Both, GPU_PRIMARY_COLOR, 0, 0); for (int i = 1; i < 6; i++) C3D_TexEnvInit(C3D_GetTexEnv(i)); C3D_BoolUnifSet(GPU_VERTEX_SHADER, u_[U_RHW], true); for (int i = U_GEN0; i <= U_GEN; i++) C3D_BoolUnifSet(GPU_VERTEX_SHADER, u_[i], false);
   V4(u_[U_VPS], 2.f / g_.w, -2.f / g_.h, 0, 0); V4(u_[U_UV0], 1, 0, 0, 0); V4(u_[U_UV0] + 1, 0, 1, 0, 0); }
 static void overlay(float x0, float y0, float x1, float y1, float z, u32 c, const float (*uv)[2]) {
   Rv* q = ring(4 * sizeof(Rv)); if (!q) return; for (int i = 0; i < 4; i++) q[i] = (Rv){i & 1 ? x1 : x0, i >> 1 ? y1 : y0, z, 1, c, uv ? uv[i][0] : 0, uv ? uv[i][1] : 0}; raw(q, 4, GPU_TRIANGLE_STRIP); }
 static int use(u32 s) {
   begin(); u32 o = root(s); Tg n = {0};
-  if (o == d3.back) n = (Tg){top_, 0, 400, 240, ox_, oy_, sx_, sy_};
+  if (o == d3.back) n = (Tg){top_, 0, scrw(), 240, ox_, oy_, sx_, sy_};
   else { if (!isrt(o) || (o != s && F(s, O_LEVEL))) { LOG1("такая цель рисования не поддержана: вид %u, уровень %u", F(o, O_KIND), o != s ? F(s, O_LEVEL) : 0); return 0; } Tex* t = target(o); if (!t) return 0; n = (Tg){t->rt, 1, t->t.width, t->t.height, 0, 0, (float)t->t.width / F(o, O_W), (float)t->t.height / F(o, O_H)}; }
   if (n.t != g_.t) { g_ = n; C3D_FrameDrawOn(n.t); C3D_BoolUnifSet(GPU_VERTEX_SHADER, u_[U_FLAT], n.flat); d3.dirty = ~0u; } return 1; }
 void gfx_clear(u32 f, u32 c, float z, u32 st) {
@@ -362,16 +367,16 @@ void gfx_clear(u32 f, u32 c, float z, u32 st) {
 void gfx_fill(u32 d, const s32* r, u32 c) { if (!use(d)) return; plain(); overlay(g_.ox + r[0] * g_.sx, g_.oy + r[1] * g_.sy, g_.ox + r[2] * g_.sx, g_.oy + r[3] * g_.sy, 0, c, 0); }
 void gfx_blit(u32 s, const s32* a, u32 d, const s32* b, int lin) {
   static C3D_Tex cp, bound; begin(); u32 o = root(s); float uv[4][2]; C3D_Tex* x; if (o == root(d)) { LOG1("копия картинки в саму себя"); return; }
-  if (o == d3.back) {                                     // кадр 240x400 плитками -> текстура 256x512
-    if (!cp.data && !C3D_TexInitVRAM(&cp, 256, 512, GPU_RGBA8)) { LOG1("нет видеопамяти под копию кадра"); return; } x = &cp;
-    C3D_SyncTextureCopy(top_->frameBuf.colorBuf, GX_BUFFER_DIM(7680 >> 4, 0), cp.data, GX_BUFFER_DIM(7680 >> 4, 512 >> 4), 7680 * 50, GX_TRANSFER_RAW_COPY(1)); g_.t = 0;
-    for (int i = 0; i < 4; i++) { float hx = ox_ + a[i & 1 ? 2 : 0] * sx_, hy = oy_ + a[i >> 1 ? 3 : 1] * sy_; uv[i][0] = (240 - hy) / 256; uv[i][1] = hx / 512; } }
+  if (o == d3.back) {                                     // кадр 240x400 или 240x800 плитками -> текстура 256x1024
+    if (!cp.data && !C3D_TexInitVRAM(&cp, 256, 1024, GPU_RGBA8) && !C3D_TexInit(&cp, 256, 1024, GPU_RGBA8)) { LOG1("нет видеопамяти под копию кадра"); return; } x = &cp;
+    C3D_SyncTextureCopy(top_->frameBuf.colorBuf, GX_BUFFER_DIM(7680 >> 4, 0), cp.data, GX_BUFFER_DIM(7680 >> 4, 1024 >> 4), 7680 * (wd_ ? 100 : 50), GX_TRANSFER_RAW_COPY(1)); g_.t = 0;
+    for (int i = 0; i < 4; i++) { float hx = ox_ + a[i & 1 ? 2 : 0] * sx_, hy = oy_ + a[i >> 1 ? 3 : 1] * sy_; uv[i][0] = (240 - hy) / 256; uv[i][1] = hx / 1024; } }
   else { if (!(x = texture(o))) return; for (int i = 0; i < 4; i++) { uv[i][0] = (float)a[i & 1 ? 2 : 0] / F(o, O_W); uv[i][1] = (float)a[i >> 1 ? 3 : 1] / F(o, O_H); } }
   if (!use(d)) return; plain(); bound = *x; bound.maxLevel = 0; C3D_TexSetFilter(&bound, lin ? GPU_LINEAR : GPU_NEAREST, lin ? GPU_LINEAR : GPU_NEAREST); C3D_TexSetWrap(&bound, GPU_CLAMP_TO_EDGE, GPU_CLAMP_TO_EDGE); C3D_TexBind(0, &bound);
   C3D_TexEnv* e = C3D_GetTexEnv(0); C3D_TexEnvInit(e); C3D_TexEnvSrc(e, C3D_RGB, GPU_TEXTURE0, 0, 0); C3D_TexEnvSrc(e, C3D_Alpha, o == d3.back ? GPU_PRIMARY_COLOR : GPU_TEXTURE0, 0, 0);
   overlay(g_.ox + b[0] * g_.sx, g_.oy + b[1] * g_.sy, g_.ox + b[2] * g_.sx, g_.oy + b[3] * g_.sy, 0, ~0u, uv); }
 void gfx_read(u32 s, u32 to, u32 pit, u32 f) {
-  u32 o = root(s), W = F(o, O_W), H = F(o, O_H), w = 240, h = 400; const u32* p = 0; int bk = o == d3.back; if (!bk) { Tex* t = target(o); if (!t) return; w = t->t.width; h = t->t.height; p = t->t.data; }
+  u32 o = root(s), W = F(o, O_W), H = F(o, O_H), w = 240, h = scrw(); const u32* p = 0; int bk = o == d3.back; if (!bk) { Tex* t = target(o); if (!t) return; w = t->t.width; h = t->t.height; p = t->t.data; }
   stall(); if (bk) p = top_->frameBuf.colorBuf; if (f != 21 && f != 22 && f != 23) { LOG1("чтение кадра в формат %u", f); return; }
   for (u32 y = 0; y < H; y++) for (u32 x = 0; x < W; x++) { u32 fx, fy; if (bk) { fx = 239 - (u32)(oy_ + (y + .5f) * sy_); fy = (u32)(ox_ + (x + .5f) * sx_); } else { fx = x * w / W; fy = y * h / H; }
     u32 v = p[(fy >> 3) * w * 8 + (fx >> 3) * 64 + MX[fy & 7] * 2 + MX[fx & 7]], q = M_ARGB(v, bk || f == 22); if (f == 23) R16(to + y * pit + x * 2) = (q >> 8 & 0xf800) | (q >> 5 & 0x7e0) | (q >> 3 & 31); else R32(to + y * pit + x * 4) = q; } }
@@ -411,15 +416,15 @@ static void selftest(void) {
   g_ = was; g_.t = 0; d3.dirty = ~0u; plat_at = 0; if (gfx_hold) ui_load(); }
 extern int gfx_hold;                                     // plat_3ds_ui.c: наверху картинка загрузки, до первого рисования игры кадры не показываем
 void gfx_present(void) {
-  begin(); use(d3.back);
-  if (ox_ || oy_) { plain(); if (ox_) { overlay(0, 0, ox_, 240, 0, 0xff000000, 0); overlay(400 - ox_, 0, 400, 240, 0, 0xff000000, 0); } if (oy_) { overlay(0, 0, 400, oy_, 0, 0xff000000, 0); overlay(0, 240 - oy_, 400, 240, 0, 0xff000000, 0); } }
-  if (d3.draws && gfx_hold) { gfx_hold = 0; gfxSet3D(st_); } eye_[0]->used = !gfx_hold; eye_[1]->used = st_ && !gfx_hold; float cb = C3D_GetCmdBufUsage(); plat_at = 2; { u64 t0 = svcGetSystemTick(); vsync(); twait_ += svcGetSystemTick() - t0; } C3D_FrameSplit(GX_CMDLIST_FLUSH); C3D_FrameEnd(0); plat_at = 0; inframe_ = 0; if (cb > .8f) LOG1("буфер команд занят на %d %%", (int)(cb * 100));
+  begin(); use(d3.back); int W = scrw();
+  if (ox_ || oy_) { plain(); if (ox_) { overlay(0, 0, ox_, 240, 0, 0xff000000, 0); overlay(W - ox_, 0, W, 240, 0, 0xff000000, 0); } if (oy_) { overlay(0, 0, W, oy_, 0, 0xff000000, 0); overlay(0, 240 - oy_, W, 240, 0, 0xff000000, 0); } }
+  if (d3.draws && gfx_hold) { gfx_hold = 0; if (st_) { gfxSetWide(false); gfxSet3D(true); } else { gfxSet3D(false); gfxSetWide(wd_ != 0); } } eye_[0]->used = !gfx_hold && !wd_; eye_[1]->used = st_ && !gfx_hold; eye_[2]->used = !gfx_hold && wd_; float cb = C3D_GetCmdBufUsage(); plat_at = 2; { u64 t0 = svcGetSystemTick(); vsync(); twait_ += svcGetSystemTick() - t0; } C3D_FrameSplit(GX_CMDLIST_FLUSH); C3D_FrameEnd(0); plat_at = 0; inframe_ = 0; if (cb > .8f) LOG1("буфер команд занят на %d %%", (int)(cb * 100));
   if (d3.frame < 5 || d3.frame % 120 == 0) LOG("кадр %u: вызовов %u (за кадром %u), треугольников %u, отрисовка %.2f мс из %.1f, память игры %u КБ (пик %u), linear свободно %u КБ, самое малое %u КБ, обычная куча %u КБ", d3.frame, d3.draws, culled_, d3.prims, tdraw_ / (SYSCLOCK_ARM11 / 1000.0), (double)C3D_GetProcessingTime(), mem_used >> 10, mem_peak >> 10, (u32)linearSpaceFree() >> 10, low_ >> 10, (u32)mallinfo().arena >> 10);
   { static u32 n, k; static u64 s0; u64 t = svcGetSystemTick(); if (!s0) s0 = tlast_ = t; u32 ms = (t - tlast_) / (SYSCLOCK_ARM11 / 1000); tlast_ = t; if (ms > tmax_) tmax_ = ms; tsum_ += tdraw_; gsum_ += (u64)(C3D_GetDrawingTime() * 1000); n++;      // раз в секунду – кадры в секунду, раз в 10 секунд – строка в журнал
     if (t - s0 >= SYSCLOCK_ARM11) { gfx_fps = (int)(n * (float)SYSCLOCK_ARM11 / (t - s0) + .5f); static u32 N; N += n; n = 0; s0 = t; if (++k == 10) { const float q = SYSCLOCK_ARM11 / 1000.f; LOG("скорость: %.1f кадров в секунду, худший кадр %u мс; на кадр: отрисовка %.1f, ожидание %.1f, видеочип %.1f мс; звук %u мс в секунду", N / 10.f, tmax_, tsum_ / q / N, twait_ / q / N, gsum_ / 1000.f / N, (u32)(snd_time / q / 10)); snd_time = 0; k = N = tmax_ = 0; tsum_ = twait_ = gsum_ = 0; } } }
   gfx_last[0] = tdraw_ / (SYSCLOCK_ARM11 / 1000000); gfx_last[1] = culled_; tdraw_ = 0; culled_ = 0; spent_ = 0; }
-u32 gfx_hash(void) { stall(); const u32* p = top_->frameBuf.colorBuf; u32 h = 2166136261u; for (u32 i = 0; i < 240 * (st_ ? 800 : 400); i++) h = (h ^ p[i]) * 16777619u; return h; }      // для проверки: весь кадр одним числом, оба глаза
+u32 gfx_hash(void) { stall(); const u32* p = top_->frameBuf.colorBuf; u32 h = 2166136261u; for (u32 i = 0; i < 240 * ((st_ || wd_) ? 800 : 400); i++) h = (h ^ p[i]) * 16777619u; return h; }      // для проверки: весь кадр одним числом, оба глаза
 void gfx_prog(void) { C3D_BindProgram(&pr_); }          // перед удалением чужого шейдера: citro3d при следующей смене заглядывает в прежний, и удалённый роняет консоль
 void* gfx_film(int on) {                                  // показ ролика (plat_3ds_film.c) берёт видеочип себе: 1 – закончить свой кадр, 0 – вернуть экран. 0 в ответ – рисование ещё не заводили
-  if (!inited_) return 0; if (on) { if (inframe_) { C3D_FrameEnd(0); inframe_ = 0; } return top_; }
-  for (int i = 0; i < 2; i++) C3D_RenderTargetSetOutput(eye_[i], GFX_TOP, i ? GFX_RIGHT : GFX_LEFT, XFER); gfxSet3D(st_); g_.t = 0; d3.dirty = ~0u; return top_; }
+  if (!inited_) return 0; if (on) { if (inframe_) { C3D_FrameEnd(0); inframe_ = 0; } gfxSetWide(false); return top_; }
+  for (int i = 0; i < 2; i++) C3D_RenderTargetSetOutput(eye_[i], GFX_TOP, i ? GFX_RIGHT : GFX_LEFT, XFER); C3D_RenderTargetSetOutput(eye_[2], GFX_TOP, GFX_LEFT, XFER); if (st_) { gfxSetWide(false); gfxSet3D(true); } else { gfxSet3D(false); gfxSetWide(wd_ != 0); } g_.t = 0; d3.dirty = ~0u; return top_; }

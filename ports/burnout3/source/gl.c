@@ -44,9 +44,9 @@ void glTexParameteri(GLenum t, GLenum p, GLint v)
 {
     tx_t *x = &tx[bound[unit]]; int w = v == GL_REPEAT ? GPU_REPEAT : v == GL_MIRRORED_REPEAT ? GPU_MIRRORED_REPEAT : GPU_CLAMP_TO_EDGE;
     if (p == GL_TEXTURE_WRAP_S) x->ws = w; else if (p == GL_TEXTURE_WRAP_T) x->wt = w; else if (p == GL_TEXTURE_MAG_FILTER) x->near = v == GL_NEAREST;
-    tex_moved = 1; if (x->t.ok) { C3D_TexSetWrap(&x->t.tex, x->ws, x->wt); C3D_TexSetFilter(&x->t.tex, x->near ? GPU_NEAREST : GPU_LINEAR, x->near ? GPU_NEAREST : GPU_LINEAR); if (x->t.tex.maxLevel) C3D_TexSetFilterMipmap(&x->t.tex, GPU_LINEAR); }
+    tex_moved = 1; if (x->t.ok) { C3D_TexSetWrap(&x->t.tex, x->ws, x->wt); C3D_TexSetFilter(&x->t.tex, x->near ? GPU_NEAREST : GPU_LINEAR, x->near ? GPU_NEAREST : GPU_LINEAR); if (x->t.tex.maxLevel) { C3D_TexSetFilterMipmap(&x->t.tex, GPU_LINEAR); C3D_TexSetLodBias(&x->t.tex, -.35f); } }
 }
-static void tex_ready(tx_t *x) { tex_moved = 1; if (!x->t.ok) return; C3D_TexSetWrap(&x->t.tex, x->ws, x->wt); C3D_TexSetFilter(&x->t.tex, x->near ? GPU_NEAREST : GPU_LINEAR, x->near ? GPU_NEAREST : GPU_LINEAR); if (x->t.tex.maxLevel) C3D_TexSetFilterMipmap(&x->t.tex, GPU_LINEAR); }
+static void tex_ready(tx_t *x) { tex_moved = 1; if (!x->t.ok) return; C3D_TexSetWrap(&x->t.tex, x->ws, x->wt); C3D_TexSetFilter(&x->t.tex, x->near ? GPU_NEAREST : GPU_LINEAR, x->near ? GPU_NEAREST : GPU_LINEAR); if (x->t.tex.maxLevel) { C3D_TexSetFilterMipmap(&x->t.tex, GPU_LINEAR); C3D_TexSetLodBias(&x->t.tex, -.35f); } }
 void b3_film_bind(GLuint id, const void *frame, int w, int h) // кадр ролика вместо картинки игры w×h; ниже кадра – чёрное: край квадрата тянется дальше
 {
     if (!id || id >= N_TEX) return; const b3film_t *f = frame; tx_t *x = &tx[id]; if (!x->film) kill_tex(x); C3D_Tex *t = &x->t.tex; memset(t, 0, sizeof *t); t->data = f->data; t->fmt = GPU_ETC1; t->size = f->W * f->H / 2; t->width = f->W; t->height = f->H; t->param = GPU_TEXTURE_MODE(GPU_TEX_2D);
@@ -56,7 +56,7 @@ void glTexImage2D(GLenum t, GLint l, GLint fi, GLsizei w, GLsizei h, GLint b, GL
 {
     tx_t *x = &tx[bound[unit]]; if (!bound[unit]) return; kill_tex(x);
     if (p) { x->t.w = w; x->t.h = h; b3tex_rgba(&x->t, w, h, p, f == GL_BGRA); tex_ready(x); return; }
-    int pw = w, ph = h; if (w >= 640) pw = 400, ph = 240; int TW = 8, TH = 8; while (TW < pw) TW *= 2; while (TH < ph) TH *= 2; // картина игры – сразу в размер экрана 3DS
+    int pw = w, ph = h; if (w >= 640) pw = 800, ph = 240; int TW = 8, TH = 8; while (TW < pw) TW *= 2; while (TH < ph) TH *= 2; // картина игры – сразу в широкий 800x240 экран 3DS
     x->t.w = w; x->t.h = h; x->t.us = (float)pw / TW; x->t.vs = (float)ph / TH; x->rt = 1; x->t.pw = pw; x->t.ph = ph; x->ws = x->wt = GPU_CLAMP_TO_EDGE;
     x->t.ok = C3D_TexInitVRAM(&x->t.tex, TW, TH, GPU_RGBA8) || C3D_TexInit(&x->t.tex, TW, TH, GPU_RGBA8); b3_print("GL: холст %d: %dx%d -> %dx%d%s, видеопамяти %lu КБ", (int)bound[unit], w, h, pw, ph, x->t.ok ? "" : " – НЕТ ПАМЯТИ", vramSpaceFree() >> 10); tex_ready(x);
 }
@@ -136,7 +136,7 @@ static int gpu_op(int o) { return o == GL_REPLACE ? GPU_STENCIL_REPLACE : o == G
 int b3g_iniciar(void)
 {
     if (inited) return 1; inited = 1; if (!C3D_Init(0x100000)) return 0; b3tex_init();
-    screen = C3D_RenderTargetCreate(240, 400, GPU_RB_RGBA8, GPU_RB_DEPTH24_STENCIL8); C3D_RenderTargetSetOutput(screen, GFX_TOP, GFX_LEFT, GX_TRANSFER_FLIP_VERT(0) | GX_TRANSFER_OUT_TILED(0) | GX_TRANSFER_RAW_COPY(0) | GX_TRANSFER_IN_FORMAT(GX_TRANSFER_FMT_RGBA8) | GX_TRANSFER_OUT_FORMAT(GX_TRANSFER_FMT_RGB8) | GX_TRANSFER_SCALING(GX_TRANSFER_SCALE_NO));
+    screen = C3D_RenderTargetCreate(240, 800, GPU_RB_RGBA8, GPU_RB_DEPTH24_STENCIL8); C3D_RenderTargetSetOutput(screen, GFX_TOP, GFX_LEFT, GX_TRANSFER_FLIP_VERT(0) | GX_TRANSFER_OUT_TILED(0) | GX_TRANSFER_RAW_COPY(0) | GX_TRANSFER_IN_FORMAT(GX_TRANSFER_FMT_RGBA8) | GX_TRANSFER_OUT_FORMAT(GX_TRANSFER_FMT_RGB8) | GX_TRANSFER_SCALING(GX_TRANSFER_SCALE_NO));
     dvlb = DVLB_ParseFile((u32 *)shaders_bin, sizeof shaders_bin); for (int i = 0; i < S_COUNT; i++) { shaderProgramInit(&prog[i]); shaderProgramSetVsh(&prog[i], &dvlb->DVLE[i]); }
 #define L(n) shaderInstanceGetUniformLocation(prog[S_mesh].vertexShader, #n)
     uM = L(M); uCM = 4; uCA = 5; uT0 = 6; uT1 = 7; uX = 8; for (int i = 0; i < 2; i++) ring[i] = linearAlloc(RING); b3_print("GL: citro3d готов, линейной памяти %lu КБ", linearSpaceFree() >> 10); return 1;
@@ -144,13 +144,13 @@ int b3g_iniciar(void)
 static void forget(void);
 extern u64 gl_us[4]; static void frame(void) { if (in_frame) return; u64 t = svcGetSystemTick(); C3D_FrameBegin(0); gl_us[3] += svcGetSystemTick() - t; in_frame = 1; ring_at = 0; prog_cur = -1; cur_rt = 0; b3comb_reset(); forget(); }
 static void wipe(GLbitfield m); static C3D_RenderTarget *target(void) { frame(); C3D_RenderTarget *t = cur_fbo ? tx[fb[cur_fbo].tex].target : screen; if (t && t != cur_rt) { C3D_FrameDrawOn(t); cur_rt = t; wipe(GL_DEPTH_BUFFER_BIT); } return t; } // как на Vita: глубина при смене холста начинается заново, цвет остаётся
-static void rows_box(float *x, float *y) { if (cur_fbo) { tx_t *t = &tx[fb[cur_fbo].tex]; *x = (float)t->t.pw / t->t.w; *y = (float)t->t.ph / t->t.h; } else { *x = 400.f / 960; *y = 240.f / 544; } }
+static void rows_box(float *x, float *y) { if (cur_fbo) { tx_t *t = &tx[fb[cur_fbo].tex]; *x = (float)t->t.pw / t->t.w; *y = (float)t->t.ph / t->t.h; } else { *x = 800.f / 960; *y = 240.f / 544; } }
 static void window_(void) // окно и обрезка: на экране картинка повёрнута
 {
     float kx, ky; rows_box(&kx, &ky); int x = S.vp[0] * kx + .5f, y = S.vp[1] * ky + .5f, w = S.vp[2] * kx + .5f, h = S.vp[3] * ky + .5f, X = 0, Y = 0, W = w, H = h;
     if (S.sc) { X = S.scr[0] * kx + .5f; Y = S.scr[1] * ky + .5f; W = S.scr[2] * kx + .5f; H = S.scr[3] * ky + .5f; if (X < 0) W += X, X = 0; if (Y < 0) H += Y, Y = 0; }
     if (cur_fbo) { C3D_SetViewport(x, y, w, h); C3D_SetScissor(S.sc ? GPU_SCISSOR_NORMAL : GPU_SCISSOR_DISABLE, X, Y, X + W, Y + H); }
-    else { C3D_SetViewport(0, 0, 240, 400); if (X + W > 400) W = 400 - X; if (Y + H > 240) H = 240 - Y; C3D_SetScissor(S.sc ? GPU_SCISSOR_NORMAL : GPU_SCISSOR_DISABLE, Y, 400 - X - W, Y + H, 400 - X); }
+    else { C3D_SetViewport(0, 0, 240, 800); if (X + W > 800) W = 800 - X; if (Y + H > 240) H = 240 - Y; C3D_SetScissor(S.sc ? GPU_SCISSOR_NORMAL : GPU_SCISSOR_DISABLE, Y, 800 - X - W, Y + H, 800 - X); }
 }
 static void window(void);
 // ---------- прямая отправка: citro3d при каждом вызове повторяет всё состояние (26 мкс), здесь идёт только изменившееся ----------

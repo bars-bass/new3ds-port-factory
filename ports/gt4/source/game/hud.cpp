@@ -76,7 +76,7 @@ void hud_bottom(const RaceView& v, const G4Head& c, const std::vector<std::strin
     text(178, 136, 13, kGray, LEFT, "Прошлый круг"), text(312, 136, 13, kWhite, RIGHT, "%s", time_text(v.last_lap).c_str());
     text(178, 152, 13, kGray, LEFT, "Лучший"), text(312, 152, 13, kWhite, RIGHT, "%s", time_text(v.best_lap).c_str());
     text(178, 168, 13, kGray, LEFT, "Рекорд"), text(312, 168, 13, kYellow, RIGHT, "%s", time_text(record).c_str());
-    text(172, 190, 10, kGray, LEFT, "Y вид, ZL назад, START пауза");
+    text(172, 190, 12, kGray, LEFT, "Y вид, ZL назад, START пауза");
     if (debug) text(4, 224, 11, kGray, LEFT, "%s", debug);
 }
 #endif

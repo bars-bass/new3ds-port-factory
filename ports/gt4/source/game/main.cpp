@@ -114,9 +114,9 @@ static void shot() { // снимки обоих экранов для прове
     for (int s = 0; s < 2; ++s) {
         u16 h, w;
         u8* fb = gfxGetFramebuffer(s ? GFX_BOTTOM : GFX_TOP, GFX_LEFT, &h, &w);
-        const int W = s ? 320 : 400, x0 = s ? 40 : 0;
-        GSPGPU_InvalidateDataCache(fb, u32(W * 240 * 3));
-        for (int y = 0; y < 240; ++y) for (int x = 0; x < W; ++x) memcpy(&o[size_t(54 + ((y + (s ? 0 : 240)) * 400 + x + x0) * 3)], fb + (x * 240 + y) * 3, 3);
+        const int W = s ? 320 : 400, x0 = s ? 40 : 0, step = (w >= W * 2) ? 2 : 1;
+        GSPGPU_InvalidateDataCache(fb, u32(w * 240 * 3));
+        for (int y = 0; y < 240; ++y) for (int x = 0; x < W; ++x) memcpy(&o[size_t(54 + ((y + (s ? 0 : 240)) * 400 + x + x0) * 3)], fb + ((x * step) * 240 + y) * 3, 3);
     }
     char f[64];
     snprintf(f, sizeof f, DIR_ "shot%02d.bmp", g_test.taken++);
@@ -128,7 +128,7 @@ static bool test_tick() { if (g_test.every && ++g_test.frames % g_test.every == 
 static void bottom(u32 color = 0xFF20140C) { hud_frame(), C2D_TargetClear(g_bot, color), C2D_SceneBegin(g_bot); }
 static void message(const char* title, const char* line) {
     C3D_FrameBegin(C3D_FRAME_SYNCDRAW);
-    hud_frame(), C2D_Prepare(), C2D_TargetClear(g_top, 0xFF20140C), C2D_SceneBegin(g_top);
+    hud_frame(), C2D_Prepare(), C2D_TargetClear(g_top, 0xFF20140C), C2D_SceneBegin(g_top), C2D_SceneSize(240, 400, true);
     text(200, 90, 26, kWhite, CENTER, "%s", title), text(200, 126, 15, kGray, CENTER, "%s", line);
     C2D_TargetClear(g_bot, 0xFF20140C), C2D_SceneBegin(g_bot);
     C3D_FrameEnd(0);
@@ -185,7 +185,7 @@ static bool menu() { // false – выход из игры
             }
             gfx_end();
         }
-        hud_frame(), C2D_Prepare(), C2D_SceneBegin(g_top);
+        hud_frame(), C2D_Prepare(), C2D_SceneBegin(g_top), C2D_SceneSize(240, 400, true);
         text(10, 6, 24, kWhite, LEFT, "Gran Turismo 4");
         const Item& mine = g_cars[size_t(g_pick.car)];
         text(200, 198, 19, kWhite, CENTER, "%s", mine.name.c_str()), text(200, 220, 14, kGray, CENTER, "%d л.с.   %d кг", mine.ps, mine.kg);
@@ -370,7 +370,7 @@ static After drive() {
         }
         gfx_end(), mark(T_LATE);
         const Stats st = g_stats;
-        hud_frame(), C2D_Prepare(), C2D_SceneBegin(g_top);
+        hud_frame(), C2D_Prepare(), C2D_SceneBegin(g_top), C2D_SceneSize(240, 400, true);
         hud_top(v, {g_pick.laps, paused, autopilot, !man, cars[0]->spec.red_line, cars[0]->spec.rev_limit});
         mark(T_HUD);
         // Карта и таблица меняются медленно: нижний экран рисуем раз в шесть шагов игры, меню – каждый кадр.
@@ -427,8 +427,9 @@ static After drive() {
 int main() {
     osSetSpeedupEnable(true);
     gfxInitDefault();
+    gfxSetWide(true);
     C3D_Init(C3D_DEFAULT_CMDBUF_SIZE * 4), C2D_Init(2048);
-    g_top = C3D_RenderTargetCreate(240, 400, GPU_RB_RGBA8, GPU_RB_DEPTH24_STENCIL8);
+    g_top = C3D_RenderTargetCreate(240, 800, GPU_RB_RGBA8, GPU_RB_DEPTH24_STENCIL8);
     C3D_RenderTargetSetOutput(g_top, GFX_TOP, GFX_LEFT, XFER);
     g_bot = C2D_CreateScreenTarget(GFX_BOTTOM, GFX_LEFT);
     gfx_init(), hud_init();

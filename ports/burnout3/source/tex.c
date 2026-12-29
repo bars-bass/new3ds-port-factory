@@ -110,8 +110,8 @@ extern unsigned gl_frames; FILE *b3_fopen(const char *, const char *);
 void b3_shot(void)
 {
     static int every = -1, left, from, n; if (every < 0) { every = 0; FILE *f = b3_fopen("shots.txt", "r"); if (f) { if (fscanf(f, "%d %d %d", &every, &left, &from) < 1) every = 0; fclose(f); } }
-    if (!every || !left || (int)gl_frames < from || gl_frames % every) return; left--; gspWaitForVBlank(); gspWaitForVBlank(); static u8 o[54 + 400 * 240 * 3]; u16 h, w; u8 *fb = gfxGetFramebuffer(GFX_TOP, GFX_LEFT, &h, &w);
-    u32 v; memset(o, 0, 54); o[0] = 'B'; o[1] = 'M'; v = sizeof o; memcpy(o + 2, &v, 4); o[10] = 54; o[14] = 40; v = 400; memcpy(o + 18, &v, 4); v = 240; memcpy(o + 22, &v, 4); o[26] = 1; o[28] = 24;
-    GSPGPU_InvalidateDataCache(fb, 400 * 240 * 3); for (int y = 0; y < 240; y++) for (int x = 0; x < 400; x++) memcpy(o + 54 + (y * 400 + x) * 3, fb + (x * 240 + y) * 3, 3);
-    char b[40]; snprintf(b, sizeof b, "shot%03d.bmp", n++); FILE *f = b3_fopen(b, "wb"); if (f) { fwrite(o, 1, sizeof o, f); fclose(f); b3_print("СНИМОК %s: кадр %u", b, gl_frames); }
+    if (!every || !left || (int)gl_frames < from || gl_frames % every) return; left--; gspWaitForVBlank(); gspWaitForVBlank(); static u8 o[54 + 800 * 240 * 3]; u16 h, w; u8 *fb = gfxGetFramebuffer(GFX_TOP, GFX_LEFT, &h, &w); if (!fb || !w || !h || w > 800 || h > 240) return;
+    u32 sz = (u32)w * h * 3, v; memset(o, 0, 54); o[0] = 'B'; o[1] = 'M'; v = 54 + sz; memcpy(o + 2, &v, 4); o[10] = 54; o[14] = 40; v = w; memcpy(o + 18, &v, 4); v = h; memcpy(o + 22, &v, 4); o[26] = 1; o[28] = 24;
+    GSPGPU_InvalidateDataCache(fb, sz); for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) memcpy(o + 54 + (y * w + x) * 3, fb + (x * h + y) * 3, 3);
+    char b[40]; snprintf(b, sizeof b, "shot%03d.bmp", n++); FILE *f = b3_fopen(b, "wb"); if (f) { fwrite(o, 1, 54 + sz, f); fclose(f); b3_print("СНИМОК %s: кадр %u (%ux%u)", b, gl_frames, w, h); }
 }

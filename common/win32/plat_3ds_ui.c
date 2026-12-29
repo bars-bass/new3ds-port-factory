@@ -15,7 +15,7 @@ static void show(void) { u8* f = gfxGetFramebuffer(GFX_BOTTOM, GFX_LEFT, 0, 0); 
 int gfx_hold; void ui_idle(void);                         // 1 – наверху картинка загрузки: пустые кадры игры её не стирают (gfx_pica.c)
 static int pic(const char* path) {
   enum { N = 400 * 240 * 3 }; FILE* f = fopen(path, "rb"); if (!f) return 0; u8* t = malloc(N); int ok = t && fread(t, 1, N, f) == N; fclose(f);
-  if (ok) { gfxSet3D(false); for (int i = 0; i < 2; i++) { u8* b = gfxGetFramebuffer(GFX_TOP, GFX_LEFT, 0, 0); memcpy(b, t, N); GSPGPU_FlushDataCache(b, N); gfxScreenSwapBuffers(GFX_TOP, false); gspWaitForVBlank(); } } else LOG("картинка не прочитана: %s", path);
+  if (ok) { gfxSetWide(false); gfxSet3D(false); for (int i = 0; i < 2; i++) { u8* b = gfxGetFramebuffer(GFX_TOP, GFX_LEFT, 0, 0); memcpy(b, t, N); GSPGPU_FlushDataCache(b, N); gfxScreenSwapBuffers(GFX_TOP, false); gspWaitForVBlank(); } } else LOG("картинка не прочитана: %s", path);
   free(t); return ok; }
 static int pic_own(const char* n) { static const char* D[] = {GAME_DIR, "upd:", "romfs:"}; char p[96]; for (int i = 0; i < 3; i++) { snprintf(p, sizeof p, "%s/pic/%s.pic", D[i], n); if (pic(p)) return 1; } return 0; }      // своя картинка игрока, из обновления, из самой игры
 static void pic_camp(int m) { char p[600]; if (m >= 0 && (mods_path(p, sizeof p, mod_[m].id, "top.pic") && pic(p) || pic_own(mod_[m].id))) return; pic_own("main"); }      // m – номер мода, -1 – основная игра
@@ -125,14 +125,14 @@ enum { UP = 5, DOWN = 6, RIGHT = 7, LEFT = 8, YES = 14, NO = 15 };
 // ---- чем занят нижний экран во время игры: 0 – заставка, 1 – камера и две кнопки, 2 – выключен. Выбор лежит в screen.txt, второе число – правый стик, третье – кадр на весь экран (нет его – да)
 #define MODS_DIR "/3ds/" GAME_ID "/mods"
 #define SCR GAME_DIR "/screen.txt"
-int ui_scr, ui_cst, ui_cam; extern int gfx_wide; u32 ui_keys; static int tz_, sx_, sy_; static const char* SN[3] = {"сведения", "камера", "выключен"};
+int ui_scr, ui_cst, ui_cam; extern int gfx_wide, gfx_sharp; u32 ui_keys; static int tz_, sx_, sy_; static const char* SN[3] = {"сведения", "камера", "выключен"};
 static const char *CN[2] = {"камера", "клавиши"}, *CA[2] = {"Второй джойстик плавно крутит камеру", "Shift и Ctrl (для режима клавиатуры)"};      // ui_cst
 static const char *VN[3] = {"обычная", "верх – низ", "как была"}, *VA[3] = {"Стик вправо – смотрим вправо, вверх – вверх", "Вверх и вниз наоборот, вбок обычно", "Как в самой игре, без поправок"};      // ui_cam: 0 – как в нынешних играх
 static const char* SA[3] = {"Здоровье, шлемы, римляне, кадры и моды", "Палец крутит камеру, кнопки 11 и 12", "Бережёт батарею. Касание – меню"};
 static void light(int on) { static int off; if (on == !off || R_FAILED(gspLcdInit())) return; if (R_SUCCEEDED(on ? GSPLCD_PowerOnBacklight(GSPLCD_SCREEN_BOTTOM) : GSPLCD_PowerOffBacklight(GSPLCD_SCREEN_BOTTOM))) off = !on; gspLcdExit(); }
 static void hook(APT_HookType t, void* p) { static int play; if (t == APTHOOK_ONRESTORE || t == APTHOOK_ONWAKEUP) { if (play) light(0); } else { if (t != APTHOOK_ONEXIT) play = ui_scr == 2 && !tz_; light(1); } }      // меню HOME и сон – с подсветкой
-static void scr_load(void) { static aptHookCookie ck; static int once; if (once) return; once = 1; aptHook(&ck, hook, 0); FILE* f = fopen(SCR, "r"); if (f) { int c = 0, w = 1; if (fscanf(f, "%d %d %d %d", &ui_scr, &c, &w, &ui_cam) < 1 || ui_scr < 0 || ui_scr > 2) ui_scr = 0; ui_cst = !!c; gfx_wide = !!w; if (ui_cam < 0 || ui_cam > 2) ui_cam = 0; fclose(f); } else gfx_wide = 1; }
-static void scr_set(int v, int c) { ui_scr = v; ui_cst = c; FILE* f = fopen(SCR, "w"); if (!f) { LOG("не записан %s", SCR); return; } fprintf(f, "%d %d %d %d\n", v, c, gfx_wide, ui_cam); fclose(f); }
+static void scr_load(void) { static aptHookCookie ck; static int once; if (once) return; once = 1; aptHook(&ck, hook, 0); FILE* f = fopen(SCR, "r"); if (f) { int c = 0, w = 1, sh = 1; if (fscanf(f, "%d %d %d %d %d", &ui_scr, &c, &w, &ui_cam, &sh) < 1 || ui_scr < 0 || ui_scr > 2) ui_scr = 0; ui_cst = !!c; gfx_wide = !!w; gfx_sharp = !!sh; if (ui_cam < 0 || ui_cam > 2) ui_cam = 0; fclose(f); } else { gfx_wide = 1; gfx_sharp = 1; } }
+static void scr_set(int v, int c) { ui_scr = v; ui_cst = c; FILE* f = fopen(SCR, "w"); if (!f) { LOG("не записан %s", SCR); return; } fprintf(f, "%d %d %d %d %d\n", v, c, gfx_wide, ui_cam, gfx_sharp); fclose(f); }
 #define PADH 146                                           // выше – камера, ниже – кнопки, в самом низу – меню
 int ui_touch(int held, int x, int y) {                    // раз в кадр; 1 – открыть меню. Биты ui_keys: 0 и 1 – кнопки, 2..5 – камера влево, вправо, вверх, вниз, пока палец сдвинут от места касания
   if (!held) { tz_ = 0; ui_keys = 0; return 0; }
@@ -181,14 +181,15 @@ enum { MORE = 1 };
 #else
 enum { MORE = 0 };
 #endif
-static int kind(int k, int n, int lock) {                 // строки меню: 0 – мод, 1 – замок, 2 – «всё как в оригинале», 3 – кадр на весь экран, 4 – нижний экран, 5 – правый стик, 6 – строки нет, 11 – направление камеры
-  if (k < n) return 0; k -= n; if (lock && !k--) return 1; if (n && !k--) return 2; return k > 3 + MORE ? 6 : k == 3 ? 11 : k == 4 ? 10 : 3 + k; }      // 10 – язык текста (XXL 2)
+static int kind(int k, int n, int lock) {                 // строки меню: 0 – мод, 1 – замок, 2 – «всё как в оригинале», 3 – кадр на весь экран, 4 – нижний экран, 5 – правый стик, 6 – строки нет, 11 – направление камеры, 12 – чёткость 800x240
+  if (k < n) return 0; k -= n; if (lock && !k--) return 1; if (n && !k--) return 2; return k > 4 + MORE ? 6 : k == 3 ? 11 : k == 4 ? 12 : k == 5 ? 10 : 3 + k; }      // 10 – язык текста (XXL 2)
 static void keys_line(const char* no) { icon(10, 213, UP, WHITE); icon(26, 213, DOWN, WHITE); say(44, 213, 0, WHITE, 0, 104, "Выбор"); KEY_ICON_A(108, 211); say(128, 213, 0, WHITE, 0, 212, "Принять"); if (no) { KEY_ICON_B(220, 211); say(240, 213, 0, WHITE, 0, 316, no); } }
 static void draw(void) {
-  int r[MODS], n = mods_rows(r), lock = mods_locked() > 0, all = n + lock + !!n + 4 + MORE; panel("Моды и экран"); const char* about = "Изменения – после загрузки уровня";
+  int r[MODS], n = mods_rows(r), lock = mods_locked() > 0, all = n + lock + !!n + 5 + MORE; panel("Моды и экран"); const char* about = "Изменения – после загрузки уровня";
   if (!n && !lock && !MORE) say(160, 170, 1, MUTE, 1, 304, "Модов нет, папка для них: " MODS_DIR);
   for (int i = 0; i < VIS && top_ + i < all; i++) { int k = top_ + i, y = Y0 + i * RH, t = kind(k, n, lock); u16 c = k == sel_ ? WHITE : MUTE;
     if (t == 3) { say(30, y + 6, 0, c, 0, 262, "Адаптивное разрешение"); icon(272, y + 6, gfx_wide ? YES : NO, c); if (!gn_) say(262, y + 6, 0, c, 0, 304, gfx_wide ? "да" : "нет"); if (k == sel_) about = gfx_wide ? "Камера видит шире, полос по бокам нет" : "Кадр 4:3 с полосами, как в оригинале"; continue; }
+    if (t == 12) { say(30, y + 6, 0, c, 0, 262, "Чёткость 800x240"); icon(272, y + 6, gfx_sharp ? YES : NO, c); if (!gn_) say(262, y + 6, 0, c, 0, 304, gfx_sharp ? "да" : "нет"); if (k == sel_) about = gfx_sharp ? "Вдвое чётче в 2D, 3D-ползунок сам вернёт стерео" : "Обычные 400x240 в 2D"; continue; }
 #ifdef KAL_XXL2
     if (t == 10) { say(30, y + 6, 0, c, 0, 170, "Текст игры"); icon(166, y + 6, LEFT, c); say(186, y + 6, 0, c, 0, 279, kal_lang ? "русский" : "с диска"); icon(280, y + 6, RIGHT, c); if (k == sel_) about = "Сменится при следующем запуске игры"; continue; }
 #endif
@@ -203,10 +204,10 @@ static void draw(void) {
   if (top_) icon(153, 25, UP, WHITE); if (top_ + VIS < all) icon(153, Y0 + VIS * RH - 4, DOWN, WHITE);
   say(160, 186, 1, RGB(196, 190, 170), 1, 300, about); keys_line("Назад"); show(); }
 int ui_step(u32 down, int tx, int ty) {                   // одно нажатие; 1 – закрыть меню
-  int r[MODS], n = mods_rows(r), lock = mods_locked() > 0, all = n + lock + !!n + 4 + MORE, hit = -1; if (down & (KEY_B | KEY_START)) return 1;
+  int r[MODS], n = mods_rows(r), lock = mods_locked() > 0, all = n + lock + !!n + 5 + MORE, hit = -1; if (down & (KEY_B | KEY_START)) return 1;
   if (down & KEY_TOUCH) { if (ty >= 206) { if (tx >= 214) return 1; if (tx >= 104) hit = sel_; } else if (ty >= Y0 && ty < Y0 + VIS * RH && top_ + (ty - Y0) / RH < all) hit = sel_ = top_ + (ty - Y0) / RH; }
   if (down & KEY_DOWN) sel_ = (sel_ + 1) % all; if (down & KEY_UP) sel_ = (sel_ + all - 1) % all; if (sel_ < top_) top_ = sel_; if (sel_ >= top_ + VIS) top_ = sel_ - VIS + 1; if (down & KEY_A) hit = sel_;
-  switch (hit < 0 ? 6 : kind(hit, n, lock)) { case 0: mods_next(r[hit]); break; case 2: mods_reset(); break; case 3: gfx_wide = !gfx_wide; scr_set(ui_scr, ui_cst); break; case 4: scr_set((ui_scr + 1) % 3, ui_cst); break; case 5: scr_set(ui_scr, !ui_cst); break; case 11: ui_cam = (ui_cam + 1) % 3; scr_set(ui_scr, ui_cst); break;
+  switch (hit < 0 ? 6 : kind(hit, n, lock)) { case 0: mods_next(r[hit]); break; case 2: mods_reset(); break; case 3: gfx_wide = !gfx_wide; scr_set(ui_scr, ui_cst); break; case 4: scr_set((ui_scr + 1) % 3, ui_cst); break; case 5: scr_set(ui_scr, !ui_cst); break; case 11: ui_cam = (ui_cam + 1) % 3; scr_set(ui_scr, ui_cst); break; case 12: gfx_sharp = !gfx_sharp; scr_set(ui_scr, ui_cst); break;
 #ifdef KAL_XXL2
     case 10: kal_lang_set(!kal_lang);
 #endif
@@ -243,7 +244,7 @@ void ui_test(void) {
   mods_test_make(1); top_ = sel_ = 0; u64 t = svcGetSystemTick(); ui_step(0, 0, 0); LOG("меню рисуется %.1f мс", (svcGetSystemTick() - t) / CPU_TICKS_PER_MSEC); ui_shot("ui_off"); ok("при открытии всё выключено", mods_cur(0) + mods_cur(1) + mods_cur(2), -3);
   ui_step(KEY_TOUCH, 100, 50); ok("касание включает мод", mod_[0].on, 1); ui_step(KEY_TOUCH, 100, 106); ok("касание меняет голоса", mod_[2].on, 1); ui_shot("ui_on"); ui_step(KEY_TOUCH, 100, 190); ui_step(KEY_TOUCH, 50, 218); ok("пустое место не нажимается", mods_cur(0) + mods_cur(1) + mods_cur(2), 0 - 1 + 2);
   ui_step(KEY_UP, 0, 0); ui_step(KEY_A, 0, 0); ok("кнопками: второй мод", mod_[1].on, 1); ok("крестик не закрывает", ui_step(KEY_DOWN, 0, 0), 0); ui_step(KEY_TOUCH, 100, 134); ok("всё как в оригинале", mods_cur(0) + mods_cur(1) + mods_cur(2), -3); ok("B закрывает", ui_step(KEY_B, 0, 0), 1); ok("кнопка «Назад»", ui_step(KEY_TOUCH, 250, 218), 1);
-  top_ = sel_ = 0; ui_cam = 0; ui_step(KEY_UP, 0, 0); { extern int cam_flip(void); Pad g; int f = cam_flip(), want[3] = {f, f ^ 2, 0}; for (int i = 0; i < 3; i++) { cst_test[0] = 140; cst_test[1] = 140; cst_test[2] = 1; ui_cst = 0; memset(&g, 0, sizeof g); plat_pad(&g); static int bx, by; if (!i) { bx = f & 1 ? -g.rx : g.rx; by = f & 2 ? -g.ry : g.ry; } ok("камера: направление", (g.rx != bx) | (g.ry != by) << 1, want[i]); ui_cst = 1; ui_step(KEY_A, 0, 0); } cst_test[2] = 0; ok("камера: по кругу", ui_cam, 0); }
+  top_ = sel_ = 0; ui_cam = 0; ui_step(KEY_UP, 0, 0); { int sh = gfx_sharp; ui_step(KEY_A, 0, 0); ok("чёткость 800x240", gfx_sharp, !sh); ui_step(KEY_A, 0, 0); ok("чёткость возвращается", gfx_sharp, sh); } ui_step(KEY_UP, 0, 0); { extern int cam_flip(void); Pad g; int f = cam_flip(), want[3] = {f, f ^ 2, 0}; for (int i = 0; i < 3; i++) { cst_test[0] = 140; cst_test[1] = 140; cst_test[2] = 1; ui_cst = 0; memset(&g, 0, sizeof g); plat_pad(&g); static int bx, by; if (!i) { bx = f & 1 ? -g.rx : g.rx; by = f & 2 ? -g.ry : g.ry; } ok("камера: направление", (g.rx != bx) | (g.ry != by) << 1, want[i]); ui_cst = 1; ui_step(KEY_A, 0, 0); } cst_test[2] = 0; ok("камера: по кругу", ui_cam, 0); }
   ui_step(KEY_UP, 0, 0); ui_step(KEY_A, 0, 0); ok("правый стик: геймпад", ui_cst, 0); ui_shot("ui_stick"); ui_step(KEY_A, 0, 0); ok("правый стик: камера", ui_cst, 1); ui_step(KEY_UP, 0, 0); ui_step(KEY_A, 0, 0); ok("нижний экран: камера", ui_scr, 1); ui_shot("ui_screen"); int v = -1; FILE* q = fopen(SCR, "r"); if (q) { fscanf(q, "%d", &v); fclose(q); } ok("выбор записан", v, 1); ui_idle(); ui_shot("ui_pad");
   Pad p; static u8 k[256]; 
 #define CAM(n, held, x, y, l, r, u, d) memset(k, 0, 256); ui_touch(held, x, y); plat_keys(k); ok(n, !!k[42] | !!k[54] << 1 | !!k[29] << 2 | !!k[157] << 3, l | r << 1 | u << 2 | d << 3)

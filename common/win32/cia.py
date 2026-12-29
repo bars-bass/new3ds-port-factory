@@ -48,12 +48,21 @@ def romfs_mods(game, mods, d, open_all, on_list):
     print(f'внутри модов {len(mods)}: файлов {tot_n}, {tot_sz >> 20} МБ (совпало с игрой и пропущено {skipped})')
 def art(game, d, title, own):
     from PIL import Image, ImageDraw
-    p = game / 'fond.bmp'      # другим играм картинку кладут в ПАПКА/art.png (400x200, середина идёт на значок)
-    if own.exists(): i = Image.open(own).convert('RGB').resize((400, 200), Image.LANCZOS); ban = i.resize((256, 128), Image.LANCZOS); ico = i.crop((100, 0, 300, 200)).resize((48, 48), Image.LANCZOS)
-    elif p.exists(): i = Image.open(p).convert('RGB'); ban = i.crop((60, 25, 640, 315)).resize((256, 128), Image.LANCZOS); ico = i.crop((132, 118, 252, 238)).resize((48, 48), Image.LANCZOS)
-    else:
-        ban = Image.new('RGB', (256, 128), (70, 130, 190)); ico = ban.resize((48, 48))
-        for im, xy in ((ban, (110, 58)), (ico, (12, 18))): ImageDraw.Draw(im).text(xy, 'XXL', fill='white')
+    def fit(im, tw, th):
+        w, h = im.size
+        if w * th > h * tw: k = h * tw // th; im = im.crop(((w - k) // 2, 0, (w - k) // 2 + k, h))
+        elif w * th < h * tw: k = w * th // tw; im = im.crop((0, (h - k) // 2, w, (h - k) // 2 + k))
+        return im.resize((tw, th), Image.LANCZOS)
+    p, bp, ip = game / 'fond.bmp', own.with_name('banner.png'), own.with_name('icon.png')      # отдельные banner.png (256x128) и icon.png (48x48) рядом с art.png
+    ban = fit(Image.open(bp).convert('RGB'), 256, 128) if bp.exists() else None
+    ico = fit(Image.open(ip).convert('RGB'), 48, 48) if ip.exists() else None
+    if not (ban and ico):
+        if own.exists(): i = Image.open(own).convert('RGB').resize((400, 200), Image.LANCZOS); ban = ban or i.resize((256, 128), Image.LANCZOS); ico = ico or i.crop((100, 0, 300, 200)).resize((48, 48), Image.LANCZOS)
+        elif p.exists(): i = Image.open(p).convert('RGB'); ban = ban or i.crop((60, 25, 640, 315)).resize((256, 128), Image.LANCZOS); ico = ico or i.crop((132, 118, 252, 238)).resize((48, 48), Image.LANCZOS)
+        else:
+            fb = Image.new('RGB', (256, 128), (70, 130, 190)); fi = fb.resize((48, 48))
+            for im, xy in ((fb, (110, 58)), (fi, (12, 18))): ImageDraw.Draw(im).text(xy, 'XXL', fill='white')
+            ban = ban or fb; ico = ico or fi
     ban.convert('RGBA').save(d / 'banner.png'); ico.convert('RGBA').save(d / 'icon.png')
     w = wave.open(str(d / 'silence.wav'), 'wb'); w.setparams((2, 2, 32000, 0, 'NONE', '')); w.writeframes(bytes(4 * 16000)); w.close()
     b = get('bannertool'); run(b, 'makebanner', '-i', d / 'banner.png', '-a', d / 'silence.wav', '-o', d / 'banner.bnr')

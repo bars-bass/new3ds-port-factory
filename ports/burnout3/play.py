@@ -35,4 +35,4 @@ un = [l for l in L if 'nmapped' in l or '<Critical>' in l]; print(f'{time.time()
 from PIL import Image
 im = [Image.open(f).convert('RGB') for f in sorted(sd.glob('shot*.bmp'))]
 if im:
-    w = min(3, len(im)); H = im[0].height; sheet = Image.new('RGB', (400 * w, H * ((len(im) + w - 1) // w))); [sheet.paste(x, (i % w * 400, i // w * H)) for i, x in enumerate(im)]; sheet.save(here / f'build/play{N}.png'); print(f'build/play{N}.png', len(im))
+    w = min(3, len(im)); W, H = im[0].width, im[0].height; sheet = Image.new('RGB', (W * w, H * ((len(im) + w - 1) // w))); [sheet.paste(x, (i % w * W, i // w * H)) for i, x in enumerate(im)]; sheet.save(here / f'build/play{N}.png'); print(f'build/play{N}.png', len(im), f'{W}x{H}')
