@@ -37,9 +37,9 @@
       "exh_sha256": ""
     },
     "gt4": {
-      "version": "1.0.0",
-      "build": 100,
-      "notes": "800x240 2D sharpness, custom Home Menu art, OTA patch updater",
+      "version": "1.0.1",
+      "build": 101,
+      "notes": "Animated spectators/flags/signs (G4A2 + live PS2 mdls::Script), visible CLUT fork barriers + ground-aligned cones/boards, PICA200 LogicOp copy + mipmaps, Wi-Fi updater fix",
       "code_url": "",
       "code_size": 0,
       "code_sha256": "",

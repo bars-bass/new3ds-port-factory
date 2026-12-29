@@ -41,6 +41,10 @@ void draw_shadow(const Model& m, const Mat4& body, float drop, float alpha); // 
 void gfx_end();                            // вернуть состояния перед citro2d
 void draw_late();                          // прозрачное трассы
 void draw_dynamic(const G4Vert* v, u32 count, const u16* idx, const Vec3& origin, C3D_Tex* tex, int mode); // дым и следы: четырёхугольники от точки origin; текстура A4 или без неё
+uint8_t* load_file_linear(const std::string& path, const char* magic, u32& size);
+Model::TexCmd make_tex_cmd(const G4Tex& s, const void* tex_data);
+bool box_seen(const float lo[3], const float hi[3]);
+void draw_anim_prim(const G4Prim& p, const Model::TexCmd* texs, const void* owner, u32 vert_at, u32 idx_at, const float org[3], const float* move_row);
 // Отражения: снимки окружения вдоль трассы; рисуются поверх уже нарисованных машин.
 struct Env {
     u8* pics = nullptr;

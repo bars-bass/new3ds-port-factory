@@ -3,6 +3,7 @@
 #include "hud.h"
 #include "music.h"
 #include "model.h"
+#include "anim.h"
 #include "effects.h"
 #include "race.h"
 #include "port_updater.h"
@@ -250,12 +251,14 @@ static After drive() {
     const u64 t0 = osGetTime();
     g_load = {};
     message(course.name.c_str(), "Загрузка трассы...");
-    auto world = std::make_unique<Model>(), sky = std::make_unique<Model>(), far = std::make_unique<Model>();
+    auto world = std::make_unique<Model>(), sky = std::make_unique<Model>(), far = std::make_unique<Model>(), gad = std::make_unique<Model>();
+    auto anim = std::make_unique<CourseAnim>();
     if (!world->load(g_data + "crs/" + course.label + ".g4m")) { LOG("no course model %s\n", course.label.c_str()); return After::Menu; }
     auto env = std::make_unique<Env>();
     env->load(g_data + "crs/" + course.label + ".env");
     auto effects = std::make_unique<Effects>();
     sky->load(g_data + "crs/" + course.label + "_sky.g4m"), far->load(g_data + "crs/" + course.label + "_far.g4m");
+    gad->load(g_data + "crs/" + course.label + "_gad.g4m"), anim->load(g_data + "crs/" + course.label + "_anim.g4a");
     std::vector<std::string> brief;
     for (const std::string& n : names) brief.push_back(short_name(n));
     message(course.name.c_str(), "Загрузка машин...");
@@ -313,7 +316,7 @@ static After drive() {
         sim.input(in, autopilot);
         sim.view(v);
         if (!ready) { ready = true, camera.reset(v.cur[0]), seen = v.steps; LOG("race ready %llu ms, core %d, heap %u KB (top %u), linear free %lu KB\n", osGetTime() - t0, sim.core(), unsigned(mallinfo().uordblks) / 1024, unsigned(mallinfo().arena) / 1024, (unsigned long)linearSpaceFree() / 1024); }
-        for (u32 k = std::min<u32>(v.steps - seen, 8); k > 0; --k) camera.step(v.cur[0], 1 / 60.0f), effects->step(v.cur, widths, v.shadow, env->h ? env->h->env0 : nullptr, last_eye);
+        for (u32 k = std::min<u32>(v.steps - seen, 8); k > 0; --k) camera.step(v.cur[0], 1 / 60.0f), effects->step(v.cur, widths, v.shadow, env->h ? env->h->env0 : nullptr, last_eye), anim->tick(1 / 60.0f, v.cur);
         seen = v.steps;
         if (v.finished) ++end_frames;
         if (v.best_lap > 0 && !autopilot && (record <= 0 || v.best_lap < record)) record = g_records[course.label] = v.best_lap;
@@ -366,10 +369,15 @@ static After drive() {
                 if (lod < 2) for (int w = 0; w < 4; ++w) draw_part(cars[i]->m, (kPartWheel + w) | lod << 8, race::wheel_matrix(now[i], cars[i]->spec, w), light, late);
             });
         };
-        draw_cars(false), mark(T_CARS), draw_course(*world), mark(T_COURSE);
+        draw_cars(false), mark(T_CARS), draw_course(*world);
+        if (gad->h) draw_course(*gad);
+        if (anim->ok()) anim->draw(now, world->vis, pose.eye, false);
+        mark(T_COURSE);
         effects->draw_marks();
         each_car([&](size_t i, float dist) { if (dist < 120 && v.shadow[i] > 0.1f) draw_shadow(cars[i]->m, body[i], -cars[i]->spec.ride_height[0], std::clamp(h.shadow_alpha, 0.3f, 0.75f) * v.shadow[i]); });
-        draw_late(), draw_cars(true);
+        draw_late();
+        if (anim->ok()) anim->draw(now, world->vis, pose.eye, true);
+        draw_cars(true);
         if (env->h) {
             env_begin(*env);
             each_car([&](size_t i, float dist) {
@@ -448,8 +456,8 @@ int main() {
         PortUpdaterCfg u{};
         u.game_id = "gt4";
         u.game_title = "Gran Turismo 4";
-        u.port_version = "1.0.0";
-        u.port_build = 100;
+        u.port_version = "1.0.1";
+        u.port_build = 101;
         u.title_id = 0x000400000FB3A400ull;
         u.data_dir = "sdmc:/3ds/gt4";
         u.skip_check = g_test.every != 0;

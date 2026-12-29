@@ -76,7 +76,7 @@ static std::vector<std::pair<uint32_t, const G4Mesh*>> g_queue;
 
 // Файл целиком в линейную память. Сжатый (squeeze.py: "G4LZ", размер, размер сжатого, 0, один блок LZ4) читается в хвост того же
 // буфера и распаковывается на месте: лишней памяти – доли процента.
-static uint8_t* load_file(const std::string& path, const char* magic, u32& size) {
+uint8_t* load_file_linear(const std::string& path, const char* magic, u32& size) {
     FILE* f = fopen(path.c_str(), "rb");
     if (!f) return nullptr;
     setvbuf(f, nullptr, _IONBF, 0);
@@ -101,10 +101,20 @@ static uint8_t* load_file(const std::string& path, const char* magic, u32& size)
     return p;
 }
 
+Model::TexCmd make_tex_cmd(const G4Tex& s, const void* tex_data) {
+    C3D_Tex x;
+    memset(&x, 0, sizeof x);
+    x.data = const_cast<void*>(tex_data), x.fmt = GPU_TEXCOLOR(s.fmt), x.width = s.w, x.height = s.h, x.maxLevel = s.mips;
+    x.param = GPU_TEXTURE_MODE(GPU_TEX_2D) | (s.fmt == GPU_ETC1 ? GPU_TEXTURE_ETC1_PARAM : 0);
+    C3D_TexSetFilter(&x, GPU_LINEAR, GPU_LINEAR);
+    if (s.mips) C3D_TexSetFilterMipmap(&x, GPU_NEAREST), C3D_TexSetLodBias(&x, -0.35f);
+    C3D_TexSetWrap(&x, s.clamp_u ? GPU_CLAMP_TO_EDGE : GPU_REPEAT, s.clamp_v ? GPU_CLAMP_TO_EDGE : GPU_REPEAT);
+    return {{x.border, 0x800F0081u | 4u << 20, x.dim, x.param, x.lodParam, osConvertVirtToPhys(x.data) >> 3, u32(s.fmt), 0x000F008E, 0, 0}};
+}
 bool Model::load(const std::string& path) {
     unload();
     u32 size = 0;
-    data = load_file(path, "G4M2", size);
+    data = load_file_linear(path, "G4M2", size);
     if (!data) return false;
     h = reinterpret_cast<const G4Head*>(data);
     if (size < sizeof *h || h->size > size) { unload(); return false; }
@@ -113,16 +123,7 @@ bool Model::load(const std::string& path) {
     const G4Tex* s = reinterpret_cast<const G4Tex*>(data + h->off_tex);
     vert_at = osConvertVirtToPhys(vert) - kGpuBase, idx_at = osConvertVirtToPhys(idx) - kGpuBase;
     tex.resize(h->ntex);
-    for (uint32_t i = 0; i < h->ntex; ++i) {
-        C3D_Tex x;
-        memset(&x, 0, sizeof x);
-        x.data = data + s[i].off, x.fmt = GPU_TEXCOLOR(s[i].fmt), x.width = s[i].w, x.height = s[i].h, x.maxLevel = s[i].mips;
-        x.param = GPU_TEXTURE_MODE(GPU_TEX_2D) | (s[i].fmt == GPU_ETC1 ? GPU_TEXTURE_ETC1_PARAM : 0);
-        C3D_TexSetFilter(&x, GPU_LINEAR, GPU_LINEAR);
-        if (s[i].mips) C3D_TexSetFilterMipmap(&x, GPU_LINEAR), C3D_TexSetLodBias(&x, -0.35f);
-        C3D_TexSetWrap(&x, s[i].clamp_u ? GPU_CLAMP_TO_EDGE : GPU_REPEAT, s[i].clamp_v ? GPU_CLAMP_TO_EDGE : GPU_REPEAT);
-        tex[i] = {{x.border, 0x800F0081u | 4u << 20, x.dim, x.param, x.lodParam, osConvertVirtToPhys(x.data) >> 3, u32(s[i].fmt), 0x000F008E, 0, 0}};
-    }
+    for (uint32_t i = 0; i < h->ntex; ++i) tex[i] = make_tex_cmd(s[i], data + s[i].off);
     for (uint32_t i = 0; i < h->nmesh; ++i) {
         const int n = mesh[i].node;
         if (n < 0) continue;
@@ -152,7 +153,7 @@ static void set_view(const Mat4& a) { g_view = a, g_view_new = true; }
 static u32 g_fog_color;
 static C3D_Mtx g_proj;
 static int g_state = -1, g_tex = -2, g_aref = -1; // что уже включено
-static const Model* g_tex_of;
+static const void* g_tex_of;
 static void unlit() { C3D_FVUnifSet(GPU_VERTEX_SHADER, uDir, 0, 0, 0, 0), C3D_FVUnifSet(GPU_VERTEX_SHADER, uAmb, 1, 1, 1, 1), C3D_FVUnifSet(GPU_VERTEX_SHADER, uDif, 0, 0, 0, 0), C3D_FVUnifSet(GPU_VERTEX_SHADER, uHalf, 0, 0, 0, 0), C3D_FVUnifSet(GPU_VERTEX_SHADER, uSpec, 0, 0, 0, 0), g_dirty = true; }
 void gfx_begin(C3D_RenderTarget* t, const Camera& c, const G4Head& course, bool) {
     g_cam = c, g_course = &course;
@@ -177,14 +178,15 @@ void gfx_begin(C3D_RenderTarget* t, const Camera& c, const G4Head& course, bool)
     for (int i = 0; i < 5; ++i) g_plane_n[i] = n[i], g_plane_d[i] = -gt3r::render::dot(n[i], c.eye);
     g_late.clear(), g_stats = {};
 }
-static bool seen(const G4Mesh& m) {
+bool box_seen(const float lo[3], const float hi[3]) {
     for (int i = 0; i < 5; ++i) {
         const Vec3& n = g_plane_n[i];
-        if (n.x * (n.x > 0 ? m.hi[0] : m.lo[0]) + n.y * (n.y > 0 ? m.hi[1] : m.lo[1]) + n.z * (n.z > 0 ? m.hi[2] : m.lo[2]) + g_plane_d[i] < 0) return false;
+        if (n.x * (n.x > 0 ? hi[0] : lo[0]) + n.y * (n.y > 0 ? hi[1] : lo[1]) + n.z * (n.z > 0 ? hi[2] : lo[2]) + g_plane_d[i] < 0) return false;
     }
     return true;
 }
-static void set_state(const Model& m, const G4Prim& p, bool fog) {
+static bool seen(const G4Mesh& m) { return box_seen(m.lo, m.hi); }
+static void set_state_raw(const G4Prim& p, const Model::TexCmd* texs, const void* owner, bool fog) {
     const int st = p.mode | (p.flags & (G4_ALPHATEST | G4_NODEPTH | G4_TWOSIDED | G4_OVERLAY)) << 2 | (p.tex < 0) << 8 | fog << 9;
     if (st != g_state) {
         g_state = st;
@@ -205,7 +207,7 @@ static void set_state(const Model& m, const G4Prim& p, bool fog) {
         if (p.mode == G4_ADD) C3D_AlphaBlend(GPU_BLEND_ADD, GPU_BLEND_ADD, GPU_SRC_ALPHA, GPU_ONE, GPU_ZERO, GPU_ONE);
         else if (p.mode == G4_MULTIPLY) C3D_AlphaBlend(GPU_BLEND_ADD, GPU_BLEND_ADD, GPU_ZERO, GPU_SRC_ALPHA, GPU_ZERO, GPU_ONE);
         else if (p.mode == G4_BLEND) C3D_AlphaBlend(GPU_BLEND_ADD, GPU_BLEND_ADD, GPU_SRC_ALPHA, GPU_ONE_MINUS_SRC_ALPHA, GPU_ZERO, GPU_ONE);
-        else C3D_AlphaBlend(GPU_BLEND_ADD, GPU_BLEND_ADD, GPU_ONE, GPU_ZERO, GPU_ONE, GPU_ZERO);
+        else C3D_ColorLogicOp(GPU_LOGICOP_COPY);
         C3D_DepthTest(true, GPU_GEQUAL, p.flags & G4_NODEPTH ? GPU_WRITE_COLOR : GPU_WRITE_ALL);
         C3D_CullFace(p.flags & G4_TWOSIDED ? GPU_CULL_NONE : GPU_CULL_BACK_CCW);
         C3D_DepthMap(true, -1.0f, p.flags & G4_OVERLAY ? 0.00002f : 0.0f);
@@ -213,7 +215,30 @@ static void set_state(const Model& m, const G4Prim& p, bool fog) {
     }
     const int ar = p.flags & G4_ALPHATEST ? p.aref : p.mode == G4_OPAQUE ? 0 : 1;
     if (ar != g_aref) g_aref = ar, C3D_AlphaTest(ar > 0, GPU_GEQUAL, ar), g_dirty = true;
-    if (p.tex >= 0 && (p.tex != g_tex || &m != g_tex_of)) g_tex = p.tex, g_tex_of = &m, g_tex_cmd = &m.tex[size_t(p.tex)];
+    if (p.tex >= 0 && texs && (p.tex != g_tex || owner != g_tex_of)) g_tex = p.tex, g_tex_of = owner, g_tex_cmd = &texs[size_t(p.tex)];
+}
+static void set_state(const Model& m, const G4Prim& p, bool fog) { set_state_raw(p, m.tex.data(), &m, fog); }
+void draw_anim_prim(const G4Prim& p, const Model::TexCmd* texs, const void* owner, u32 vert_at, u32 idx_at, const float org[3], const float* mv) {
+    if (!mv) {
+        Mat4 v = g_cam.view;
+        const Vec3 d = Vec3{org[0], org[1], org[2]} - g_cam.eye;
+        for (int r = 0; r < 3; ++r) v.at(r, 3) = v.at(r, 0) * d.x + v.at(r, 1) * d.y + v.at(r, 2) * d.z;
+        set_view(v);
+    } else {
+        // mv – строковая матрица v' = v * mv (G4Vert в локальных координатах относительно org).
+        Mat4 w = gt3r::render::scale({1, 1, 1});
+        for (int r = 0; r < 3; ++r) for (int c = 0; c < 3; ++c) w.at(r, c) = mv[c * 4 + r];
+        const float tx = org[0] * mv[0] + org[1] * mv[4] + org[2] * mv[8] + mv[12] - g_cam.eye.x;
+        const float ty = org[0] * mv[1] + org[1] * mv[5] + org[2] * mv[9] + mv[13] - g_cam.eye.y;
+        const float tz = org[0] * mv[2] + org[1] * mv[6] + org[2] * mv[10] + mv[14] - g_cam.eye.z;
+        w.at(0, 3) = tx, w.at(1, 3) = ty, w.at(2, 3) = tz;
+        Mat4 turn = g_cam.view;
+        for (int r = 0; r < 3; ++r) turn.at(r, 3) = 0;
+        set_view(turn * w);
+    }
+    set_state_raw(p, texs, owner, true);
+    emit(vert_at, idx_at, p.nidx);
+    ++g_stats.draws, g_stats.tris += int(p.nidx / 3);
 }
 static void draw(const Model& m, const G4Mesh& mesh, const G4Prim& p, bool fog = true) {
     set_state(m, p, fog);
@@ -365,7 +390,7 @@ void draw_dynamic(const G4Vert* v, u32 count, const u16* idx, const Vec3& origin
 bool Env::load(const std::string& path) {
     unload();
     u32 size = 0;
-    pics = load_file(path, "G4E2", size);
+    pics = load_file_linear(path, "G4E2", size);
     if (!pics) return false;
     h = reinterpret_cast<const G4Env*>(pics);
     if (size < sizeof *h || !h->count || h->count > 256 || size < sizeof *h + h->count * u32(kEnvBytes)) { unload(); return false; }

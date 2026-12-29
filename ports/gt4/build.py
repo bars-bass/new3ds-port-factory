@@ -51,7 +51,7 @@ if lst.exists() and '--all' not in sys.argv:
     if plat == 'pc': # проверка по записям с PS2 есть только на ПК
         more = [src / f'src/gt4r/race/{r}.cpp' for r in 'demonstration_run demonstration_run_prologue race_flow race_start license_rules license_prologue start_rule aspec_points sections display_mode_prologue spec_ii_switches'.split()]
         more += [f for d in ('sim', 'formats/replay', 'formats/db') for f in sorted((src / 'src/gt4r' / d).rglob('*.cpp'))]
-        more += [src / f'src/gt4r/{x}.cpp' for x in 'race/gadgets race/gadget_bodies race/race_display save/codec menu/image_pack race/car_spec race/drive_camera formats/model/car_model'.split()] + [eng / f'src/{x}.cpp' for x in 'render/math3d race/hood_camera race/custom_cameras'.split()]
+        more += [src / f'src/gt4r/{x}.cpp' for x in 'race/gadgets race/gadget_bodies race/race_display save/codec menu/image_pack race/car_spec race/drive_camera formats/model/car_model formats/model/model_script'.split()] + [eng / f'src/{x}.cpp' for x in 'render/math3d race/hood_camera race/custom_cameras'.split()]
         more += [eng / f'src/{x}.cpp' for x in 'vfs/vfs vfs/mod_archive vfs/mod_manifest game/gt_parts game/data/car_database disc/disc disc/region disc/volume formats/png_writer'.split()]
         lib += [f for f in dict.fromkeys(more) if f not in lib]
 else:
@@ -73,7 +73,7 @@ if game:
     exe = out / 'gt4.elf'
     own = [f for f in own if f.name not in ('main_3ds.cpp', 'main_pc.cpp', 'headless.cpp', 'convert.cpp', 'soundtest.cpp')] + sorted((here / 'source/game').glob('*.cpp')) + [root / 'tools/_src/lz4/lz4.c', root / 'common/updater/port_updater.c']
     cxx.extend([f'-I{root}/tools/_src/lz4', f'-I{root}/common/updater'])
-    more = [src / f'src/gt4r/{x}.cpp' for x in 'race/car_pose race/drive_camera'.split()] + [eng / f'src/{x}.cpp' for x in 'formats/course/visibility render/math3d race/wheel_fx race/hood_camera race/custom_cameras'.split()]
+    more = [src / f'src/gt4r/{x}.cpp' for x in 'race/car_pose race/drive_camera formats/model/model_script'.split()] + [eng / f'src/{x}.cpp' for x in 'formats/course/visibility render/math3d race/wheel_fx race/hood_camera race/custom_cameras'.split()]
     lib += [f for f in more if f not in lib]
     for f in (here / 'source/game').glob('*.pica'): # шейдер – сразу в заголовок
         n = f.name.split('.')[0]; bin = out / f'{n}.shbin'

@@ -10,7 +10,7 @@ elf = here / 'build/3ds-hw/gt4.elf'; d = here / 'build/cia'; full = '--full' in 
 if '--luma' in sys.argv:
     idx = sys.argv.index('--luma'); luma_out = Path(sys.argv[idx + 1]).resolve()
 rom = here / 'build/small/gt4' if full else None; dst = here / f'build/gt4{"-full" if full else ""}.cia'; shutil.rmtree(d, ignore_errors=True); d.mkdir(parents=True)
-if full and len([*rom.rglob('*.*')]) != len([*(here / 'build/full/gt4').rglob('*.*')]): sys.exit('сначала python ports/gt4/squeeze.py')
+if full and (here / 'build/full/gt4').exists() and len([*rom.rglob('*.*')]) != len([*(here / 'build/full/gt4').rglob('*.*')]): sys.exit('сначала python ports/gt4/squeeze.py')
 args = [a for i, a in enumerate(sys.argv[1:], 1) if a not in ('--full', '--luma') and sys.argv[i - 1] != '--luma']; own = Path(args[0]) if args else here / 'build/art.png' # 400x200, середина идёт на значок
 if not own.exists():
     from PIL import Image, ImageDraw, ImageFont

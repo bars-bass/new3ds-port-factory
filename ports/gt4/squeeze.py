@@ -11,7 +11,7 @@ def one(f):
     o = dst / f.relative_to(src); o.parent.mkdir(parents=True, exist_ok=True); n = f.stat().st_size
     if o.exists() and o.stat().st_mtime_ns >= f.stat().st_mtime_ns: return n, o.stat().st_size, 0
     o.unlink(missing_ok=True)
-    if f.suffix in ('.g4m', '.env'):
+    if f.suffix in ('.g4m', '.g4a', '.env'):
         d = f.read_bytes(); c = L.compress(d, mode='high_compression', compression=12, store_size=False)
         if len(c) < n * .95:
             t = o.with_name(o.name + '.tmp'); t.write_bytes(struct.pack('<4s3I', b'G4LZ', n, len(c), 0) + c); b = t.read_bytes()

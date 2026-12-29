@@ -1,6 +1,7 @@
 #ifndef __3DS__
 // Конвертер: трасса или машина из своего образа -> модель для 3DS (g4m.h).
 #include "g4m.h"
+#include "g4a.h"
 #include "convert.h"
 #include "setup.h"
 #include "formats/course/course_file.h"
@@ -14,8 +15,11 @@
 #include "gt4r/formats/course/runway.h"
 #include "gt4r/formats/model/car_model.h"
 #include "gt4r/formats/model/mdls.h"
+#include "gt4r/formats/model/model_script.h"
 #include "gt4r/race/car_spec.h"
 #include "gt4r/race/drive_camera.h"
+#include "gt4r/race/gadgets.h"
+#include "gt4r/race/gadget_bodies.h"
 #include "gt4r/audio/car_sound.h"
 #include "gt4r/formats/sound/sound_index.h"
 #include "gt4r/audio/race_tables.h"
@@ -28,6 +32,7 @@
 #include <cstdio>
 #include <cstring>
 #include <map>
+#include <set>
 #include <thread>
 using namespace gt4r;
 namespace scene = gt3r::scene;
@@ -308,8 +313,8 @@ void add_model(Out& o, const scene::Model& m, int part, bool course) {
         o.mesh.push_back(g);
     }
 }
-void write(Out& o, G4Head h, ByteSpan vis, const std::string& path, int top, bool sky = false) {
-    std::vector<std::vector<uint8_t>> data(o.img.size());
+void encode_textures(Out& o, std::vector<std::vector<uint8_t>>& data, int top, bool sky) {
+    data.assign(o.img.size(), {});
     o.tex.resize(o.img.size());
     std::atomic<size_t> next{0};
     auto work = [&] {
@@ -320,6 +325,7 @@ void write(Out& o, G4Head h, ByteSpan vis, const std::string& path, int top, boo
             bool alpha = false;
             if (o.keep_alpha[i]) for (size_t k = 3; k < m.p.size() && !alpha; k += 4) alpha = m.p[k] < 250;
             G4Tex& t = o.tex[i];
+            t = {};
             t.w = uint16_t(m.w), t.h = uint16_t(m.h), t.fmt = weight ? 11 : alpha ? 13 : sky ? 3 : 12, t.clamp_u = o.clamp[i].first, t.clamp_v = o.clamp[i].second;
             const float want = o.cut[i] ? share(o.img[i], o.cut[i]) : 0; // с исходной картинки: тонкие детали пропадают уже при первом уменьшении
             auto thicken = [&](Img& e) { // вырезы вдали не должны редеть
@@ -344,6 +350,10 @@ void write(Out& o, G4Head h, ByteSpan vis, const std::string& path, int top, boo
     std::vector<std::thread> pool;
     for (int i = 0; i < 6; ++i) pool.emplace_back(work);
     for (auto& t : pool) t.join();
+}
+void write(Out& o, G4Head h, ByteSpan vis, const std::string& path, int top, bool sky = false) {
+    std::vector<std::vector<uint8_t>> data;
+    encode_textures(o, data, top, sky);
     std::memcpy(h.magic, "G4M2", 4);
     h.ntex = uint32_t(o.tex.size()), h.nmesh = uint32_t(o.mesh.size()), h.nprim = uint32_t(o.prim.size()), h.nvert = uint32_t(o.vert.size()), h.nidx = uint32_t(o.idx.size()), h.vis_size = uint32_t(vis.size());
     auto up = [](uint32_t v) { return (v + 127) & ~127u; };
@@ -502,6 +512,502 @@ void bake_env(const Out& world, const Out& sky, const Out& far_, const course::R
     for (auto& p : pics) std::fwrite(p.data(), 1, p.size(), f);
     std::fclose(f);
 }
+// ---- CLUT-анимации барьеров, конусы/щиты (GDGT) и анимированные люди/флаги (G4A1) ----
+static int bake_cluts(scene::Model& m, std::vector<gt3r::gtm1::ClutSet>& sets) {
+    // На 45 из 110 трасс стрелки-барьеры перекрытых развилок и знаки хранят прозрачную палитру и видны только в CLUT-анимации.
+    // Прогоняем анимации группы 0 и берём самый яркий/непрозрачный кадр, чтобы все перекрытия на развилках были чётко видны.
+    int lit = 0;
+    for (gt3r::gtm1::ClutSet& cs : sets) {
+        const std::vector<u32> recs = cs.textures.records();
+        if (recs.empty()) continue;
+        std::map<u32, std::pair<double, std::vector<u32>>> best;
+        cs.textures.player().reset();
+        auto sample = [&] {
+            cs.textures.refresh();
+            for (u32 r : recs) {
+                const std::vector<u32>* px = cs.textures.rgba(r);
+                if (!px || px->empty()) continue;
+                double sc = 0;
+                for (u32 c : *px) {
+                    const double a = double((c >> 24) & 255);
+                    sc += a * (double(c & 255) + double((c >> 8) & 255) + double((c >> 16) & 255) + 64.0);
+                }
+                auto& b = best[r];
+                if (b.second.empty() || sc > b.first) b = {sc, *px};
+            }
+        };
+        sample();
+        for (int k = 0; k < 24; ++k) {
+            cs.textures.player().update(0.1f, 0);
+            sample();
+        }
+        for (auto& [r, b] : best) {
+            const size_t ti = size_t(cs.first) + size_t(r);
+            if (ti < m.textures.size() && b.second.size() == m.textures[ti].rgba.size()) {
+                m.textures[ti].rgba = std::move(b.second);
+                ++lit;
+            }
+        }
+    }
+    return lit;
+}
+
+using AnimMat = std::array<float, 16>;
+constexpr AnimMat kAnimId{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};
+static AnimMat anim_mul(const AnimMat& a, const AnimMat& b) {
+    AnimMat r{};
+    for (int i = 0; i < 4; ++i) for (int j = 0; j < 4; ++j) for (int k = 0; k < 4; ++k) r[size_t(i * 4 + j)] += a[size_t(i * 4 + k)] * b[size_t(k * 4 + j)];
+    return r;
+}
+static AnimMat anim_rot(float ax, float ay, float az, float rad) {
+    const float len = std::sqrt(ax * ax + ay * ay + az * az);
+    if (!(len > 0)) return kAnimId;
+    ax /= len, ay /= len, az /= len;
+    const float c = std::cos(rad), s = std::sin(rad), t = 1 - c;
+    return {t * ax * ax + c, t * ax * ay + s * az, t * ax * az - s * ay, 0,
+            t * ax * ay - s * az, t * ay * ay + c, t * ay * az + s * ax, 0,
+            t * ax * az + s * ay, t * ay * az - s * ax, t * az * az + c, 0, 0, 0, 0, 1};
+}
+static AnimMat anim_inv(const AnimMat& m) {
+    const float a = m[0], b = m[1], c = m[2], d = m[4], e = m[5], f = m[6], g = m[8], h = m[9], i = m[10];
+    const float det = a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g);
+    if (std::fabs(det) < 1e-12f) return kAnimId;
+    AnimMat r = kAnimId;
+    r[0] = (e * i - f * h) / det, r[1] = (c * h - b * i) / det, r[2] = (b * f - c * e) / det;
+    r[4] = (f * g - d * i) / det, r[5] = (a * i - c * g) / det, r[6] = (c * d - a * f) / det;
+    r[8] = (d * h - e * g) / det, r[9] = (b * g - a * h) / det, r[10] = (a * e - b * d) / det;
+    for (int j = 0; j < 3; ++j) r[size_t(12 + j)] = -(m[12] * r[size_t(j)] + m[13] * r[size_t(4 + j)] + m[14] * r[size_t(8 + j)]);
+    return r;
+}
+
+struct AnimUse {
+    int switch_cell = -1, weight_cell = -1, cases = 0;
+    int switch2_cell = -1, cases2 = 0;
+    bool other = false, calls = false, drawn = false;
+    std::set<u32> texture_sets;
+    std::vector<G4AMove> moves;
+    AnimMat pivot = kAnimId;
+};
+static AnimUse scan_anim_prog(ByteSpan b, size_t start) {
+    AnimUse use;
+    std::set<size_t> seen;
+    std::vector<size_t> work{start};
+    std::vector<AnimMat> stack{kAnimId};
+    bool several = false, third = false;
+    auto rd16u = [&](size_t o) { return u16(b[o] | u16(b[o + 1]) << 8); };
+    auto s16_at = [&](size_t o) { return s32(s16(rd16u(o))); };
+    auto op_sz = [](u8 op) -> int {
+        switch (op) {
+        case 0x01: case 0x0B: case 0x0C: case 0x0D: case 0x17: case 0x18: case 0x1A: case 0x1B: case 0x1D: case 0x1E: case 0x22: case 0x23: case 0x25: case 0x26:
+        case 0x2D: case 0x2E: case 0x30: case 0x38: case 0x39: case 0x3A: case 0x3B: case 0x3C: case 0x3D: case 0x3E: case 0x3F: case 0x40: case 0x43: case 0x47:
+        case 0x4E: case 0x4F: case 0x56: case 0x57: case 0x58: return 0;
+        case 0x02: case 0x04: case 0x0E: case 0x19: case 0x1F: case 0x29: case 0x2A: case 0x2B: case 0x2F: case 0x50: case 0x59: return 1;
+        case 0x03: case 0x05: case 0x1C: case 0x20: case 0x2C: case 0x44: case 0x45: case 0x46: case 0x48: case 0x49: case 0x4A: case 0x4B: case 0x4C: case 0x51: case 0x5A: return 2;
+        case 0x41: case 0x42: return 3;
+        case 0x14: case 0x15: case 0x16: case 0x21: case 0x24: case 0x27: case 0x32: case 0x34: case 0x35: case 0x36: return 4;
+        case 0x54: case 0x55: return 8;
+        case 0x11: case 0x12: case 0x31: return 12;
+        case 0x13: case 0x28: case 0x33: case 0x37: case 0x52: case 0x53: return 16;
+        case 0x0F: case 0x10: return 64;
+        default: return -1;
+        }
+    };
+    while (!work.empty()) {
+        size_t pc = work.back();
+        work.pop_back();
+        while (pc < b.size() && seen.insert(pc).second) {
+            const u8 op = b[pc];
+            const size_t a = pc + 1;
+            if (op == 0x00) break;
+            if (op == 0x06 || op == 0x4D) {
+                if (a + 3 > b.size()) return use;
+                const u32 n = b[a + 2];
+                const size_t tab = a + 3;
+                if (tab + 2 * size_t(n) > b.size()) return use;
+                for (u32 k = 0; k < n; ++k) work.push_back(size_t(s64(tab + 2 * k) + s16_at(tab + 2 * k)));
+                if (op == 0x4D) {
+                    const int cell = int(rd16u(a));
+                    if (use.switch_cell < 0) use.switch_cell = cell, use.cases = int(n);
+                    else if (use.switch_cell != cell) {
+                        if (use.switch2_cell < 0) use.switch2_cell = cell, use.cases2 = int(n);
+                        else if (use.switch2_cell != cell) third = true;
+                    }
+                }
+                pc = tab + 2 * size_t(n);
+                continue;
+            }
+            if (op == 0x07) {
+                if (a + 17 > b.size()) return use;
+                const u32 n = b[a + 16];
+                for (u32 k = 0; k < n && a + 19 + 2 * k <= b.size(); ++k) work.push_back(size_t(s64(a + 17 + 2 * k) + s16_at(a + 17 + 2 * k)));
+                if (n) break;
+                pc = a + 17;
+                continue;
+            }
+            if (op == 0x08) { if (a + 1 > b.size()) return use; pc = size_t(s64(a) + std::int8_t(b[a])); continue; }
+            if (op == 0x09) { if (a + 2 > b.size()) return use; pc = size_t(s64(a) + s16_at(a)); continue; }
+            if (op == 0x0A) {
+                if (a + 1 > b.size()) return use;
+                const size_t skip = a + 1 + 12 * size_t(b[a]);
+                if (skip + 2 > b.size()) return use;
+                work.push_back(size_t(s64(skip) + s16_at(skip)));
+                pc = skip + 2;
+                continue;
+            }
+            const int n = op_sz(op);
+            if (n < 0 || a + size_t(n) > b.size()) { use.other = true; return use; }
+            if (op == 0x4C) {
+                if (use.weight_cell < 0) use.weight_cell = int(rd16u(a));
+                else if (use.weight_cell != int(rd16u(a))) several = true;
+            }
+            if (op >= 0x02 && op <= 0x05) use.drawn = true;
+            use.calls |= op == 0x02 || op == 0x03;
+            if (use.moves.empty() && !use.drawn) {
+                auto f = [&](size_t o) { float v; std::memcpy(&v, b.data() + o, 4); return v; };
+                AnimMat& top = stack.back();
+                if (op == 0x0C) stack.push_back(top);
+                else if (op == 0x0D && stack.size() > 1) stack.pop_back();
+                else if (op == 0x0F || op == 0x10) { AnimMat m; for (int k = 0; k < 16; ++k) m[size_t(k)] = f(a + 4 * size_t(k)); top = op == 0x0F ? m : anim_mul(m, top); }
+                else if (op == 0x11) { for (int j = 0; j < 4; ++j) top[size_t(12 + j)] += f(a) * top[size_t(j)] + f(a + 4) * top[size_t(4 + j)] + f(a + 8) * top[size_t(8 + j)]; }
+                else if (op == 0x12) { for (int r = 0; r < 3; ++r) for (int j = 0; j < 4; ++j) top[size_t(r * 4 + j)] *= f(a + 4 * size_t(r)); }
+                else if (op == 0x13) top = anim_mul(anim_rot(f(a), f(a + 4), f(a + 8), f(a + 12)), top);
+                else if (op >= 0x14 && op <= 0x16) top = anim_mul(anim_rot(op == 0x14, op == 0x15, op == 0x16, f(a) * 3.14159265f / 180.0f), top);
+            }
+            if (op >= 0x44 && op <= 0x4B && op != 0x47) {
+                G4AMove mv{op, {}, int32_t(rd16u(a))};
+                bool known = false;
+                for (const G4AMove& have : use.moves) known |= have.op == mv.op && have.cell == mv.cell;
+                if (use.drawn) use.other = true;
+                else if (!known) { if (use.moves.empty()) use.pivot = stack.back(); use.moves.push_back(mv); }
+            }
+            if (op == 0x54 || op == 0x55) use.other = true;
+            if (op == 0x2B) use.texture_sets.insert(b[a]);
+            if (op == 0x2C) use.texture_sets.insert(rd16u(a));
+            pc = a + size_t(n);
+        }
+    }
+    use.other |= several || third;
+    return use;
+}
+
+static std::vector<u32> export_anim(ByteSpan set, float color_scale, const gt3r::gtm1::Options& decode, const std::string& path, int top) {
+    std::vector<u32> moved_nodes;
+    if (!mdls::is_mdls(set)) return moved_nodes;
+    const mdls::Header mh = mdls::read_header(set);
+    const mdls::Script script = mdls::Script::parse(set);
+    if (script.empty()) return moved_nodes;
+    struct AItem {
+        u32 model = 0;
+        int switch_cell = -1, weight_cell = -1, switch2_cell = -1, cases2 = 1;
+        std::vector<G4AMove> moves;
+        AnimMat pivot = kAnimId, pivot_inv = kAnimId;
+        struct KPair { scene::Mesh first, second; };
+        std::vector<KPair> keys;
+        bool alpha_anim = false;
+    };
+    std::vector<AItem> items;
+    std::set<u32> used_sets, calling;
+    int most_cases = 1;
+    bool any_weight = false;
+    for (u32 i = 0; i < mh.models && i < script.models.size(); ++i) {
+        if (script.models[i].draw < 0 && script.models[i].tick < 0) continue;
+        const u32 prog = rd32(set, mh.model_table + 0x28 * size_t(i) + 0x18);
+        if (!prog || prog >= mh.size) continue;
+        const AnimUse use = scan_anim_prog(set.first(mh.size), prog);
+        if (use.other || (use.switch_cell < 0 && use.weight_cell < 0 && use.moves.empty())) continue;
+        if (use.switch2_cell >= 0 && use.cases * use.cases2 > 256) continue;
+        AItem a;
+        a.model = i, a.switch_cell = use.switch_cell, a.weight_cell = use.weight_cell, a.moves = use.moves;
+        if (use.switch2_cell >= 0) a.switch2_cell = use.switch2_cell, a.cases2 = std::max(use.cases2, 1);
+        a.pivot = use.pivot, a.pivot_inv = anim_inv(use.pivot);
+        a.keys.resize(size_t(use.switch_cell >= 0 ? std::max(use.cases, 1) : 1) * size_t(a.cases2));
+        if (a.switch2_cell < 0) most_cases = std::max(most_cases, int(a.keys.size()));
+        any_weight |= use.weight_cell >= 0;
+        used_sets.insert(use.texture_sets.begin(), use.texture_sets.end());
+        if (use.calls) calling.insert(i);
+        items.push_back(std::move(a));
+    }
+    if (items.empty()) return moved_nodes;
+    Bytes trimmed(set.begin(), set.begin() + mh.size);
+    for (u32 l = 0; l < mh.texture_lists; ++l) {
+        const u32 list = rd32(set, mh.texture_table + 4 * size_t(l));
+        for (u32 t = 0; t < mh.texture_sets && list && list + 4 * size_t(t) + 4 <= mh.size; ++t)
+            if (!used_sets.count(t)) std::memset(trimmed.data() + list + 4 * size_t(t), 0, 4);
+    }
+    struct Decode { const AItem* model = nullptr; int end = 0; std::vector<std::pair<u32, u32>> regs; scene::Mesh* out = nullptr; };
+    struct Batch { bool alone = false; int end = 0; std::set<u32> models; std::map<u32, u32> regs; std::vector<Decode> decodes; };
+    std::vector<Batch> batches;
+    auto add_dec = [&](Decode d) {
+        const bool alone = calling.count(d.model->model) != 0;
+        auto takes = [&](const Batch& b) {
+            if (b.alone || b.end != d.end || b.models.count(d.model->model)) return false;
+            for (const auto& [c, v] : d.regs) if (auto it = b.regs.find(c); it != b.regs.end() && it->second != v) return false;
+            return true;
+        };
+        auto it = alone ? batches.end() : std::find_if(batches.begin(), batches.end(), takes);
+        if (it == batches.end()) it = batches.insert(it, Batch{}), it->alone = alone, it->end = d.end;
+        it->models.insert(d.model->model);
+        it->regs.insert(d.regs.begin(), d.regs.end());
+        it->decodes.push_back(std::move(d));
+    };
+    const int ends = any_weight ? 2 : 1;
+    for (int end = 0; end < ends; ++end)
+        for (int k = 0; k < most_cases; ++k)
+            for (AItem& a : items) {
+                if (a.switch2_cell >= 0 || size_t(k) >= a.keys.size()) continue;
+                Decode d{&a, end, {}, end ? &a.keys[size_t(k)].second : &a.keys[size_t(k)].first};
+                if (a.switch_cell >= 0) d.regs.push_back({u32(a.switch_cell), u32(k)});
+                add_dec(std::move(d));
+            }
+    for (AItem& a : items) {
+        if (a.switch2_cell < 0) continue;
+        for (size_t key = 0; key < a.keys.size(); ++key)
+            for (int end = 0; end < ends; ++end) {
+                Decode d{&a, end, {{u32(a.switch_cell), u32(key / size_t(a.cases2))}, {u32(a.switch2_cell), u32(key % size_t(a.cases2))}}, end ? &a.keys[key].second : &a.keys[key].first};
+                add_dec(std::move(d));
+            }
+    }
+    scene::Model tex_holder;
+    for (const Batch& b : batches) {
+        mdls::Scene sc;
+        sc.color_scale = color_scale;
+        sc.only_models.assign(b.models.begin(), b.models.end());
+        sc.others_empty = !b.alone;
+        sc.registers.assign(script.register_cells, 0);
+        for (const auto& [c, v] : b.regs) if (c < sc.registers.size()) sc.registers[c] = v;
+        sc.morph_weight = float(b.end);
+        const Bytes block = mdls::to_gtm1(trimmed, nullptr, sc);
+        const gt3r::gtm1::Gtm1 g = gt3r::gtm1::Gtm1::parse(block);
+        gt3r::gtm1::Options o = decode;
+        o.textures = true;
+        if (b.alone) o.node = int(*b.models.begin());
+        scene::Model built = gt3r::gtm1::build_model(g, o, "anim");
+        std::set<u32> adds;
+        for (u32 model : b.models) for (const gt3r::gtm1::Draw& dr : g.run(model)) if (dr.alpha_mode == 0x48) adds.insert(model);
+        std::vector<int> to(built.textures.size(), -1);
+        std::map<int, scene::Mesh*> by_node;
+        for (scene::Mesh& mesh : built.meshes) by_node.try_emplace(mesh.node, &mesh);
+        for (const Decode& d : b.decodes) {
+            scene::Mesh mesh;
+            if (auto it = by_node.find(int(d.model->model)); it != by_node.end()) mesh = std::move(*it->second);
+            for (scene::Primitive& p : mesh.primitives) {
+                if (adds.count(d.model->model) && (p.flags & scene::kAlphaBlend)) p.flags = (p.flags & ~u32(scene::kAlphaBlend)) | scene::kAdditive | scene::kNoDepthWrite;
+                if (p.texture < 0 || size_t(p.texture) >= to.size()) continue;
+                int& at = to[size_t(p.texture)];
+                if (at < 0) {
+                    scene::Texture& t = built.textures[size_t(p.texture)];
+                    auto same = [&](const scene::Texture& hv) { return hv.width == t.width && hv.height == t.height && hv.clamp_u == t.clamp_u && hv.clamp_v == t.clamp_v && hv.rgba == t.rgba; };
+                    auto ti = std::find_if(tex_holder.textures.begin(), tex_holder.textures.end(), same);
+                    at = int(ti - tex_holder.textures.begin());
+                    if (ti == tex_holder.textures.end()) tex_holder.textures.push_back(std::move(t));
+                }
+                p.texture = at;
+            }
+            *d.out = std::move(mesh);
+        }
+    }
+    if (ends == 1) for (AItem& a : items) for (auto& k : a.keys) k.second = k.first;
+    // Конвертируем в компактный формат G4A2: общие текстуры, дедуплицированные G4AAttr (12 Б), G4APos (6 Б) и индексы u16.
+    Out o;
+    std::vector<int> tmap(tex_holder.textures.size(), -1);
+    auto get_tex = [&](int idx, bool alpha_test, bool soft, uint8_t aref, uint8_t mode) -> int16_t {
+        if (idx < 0 || size_t(idx) >= tex_holder.textures.size()) return -1;
+        int& r = tmap[size_t(idx)];
+        if (r < 0) {
+            const scene::Texture& s = tex_holder.textures[size_t(idx)];
+            Img im{int(s.width), int(s.height), std::vector<uint8_t>(size_t(s.width) * s.height * 4)};
+            if (s.rgba.size() >= size_t(s.width) * s.height && s.width && s.height) std::memcpy(im.p.data(), s.rgba.data(), im.p.size());
+            for (size_t k = 0; k < o.img.size() && r < 0; ++k) if (o.img[k].w == im.w && o.img[k].h == im.h && o.clamp[k] == std::pair(s.clamp_u, s.clamp_v) && o.img[k].p == im.p) r = int(k);
+            if (r < 0) { r = int(o.img.size()); o.img.push_back(std::move(im)); o.cut.push_back(0); o.keep_alpha.push_back(false); o.no_mips.push_back(s.no_mips); o.weight.push_back(false); o.clamp.push_back({s.clamp_u, s.clamp_v}); }
+        }
+        if (alpha_test && !soft) o.cut[size_t(r)] = std::max(o.cut[size_t(r)], int(aref));
+        if (mode != G4_OPAQUE || alpha_test) o.keep_alpha[size_t(r)] = true;
+        return int16_t(r);
+    };
+    auto to_attrs = [](const scene::Mesh& mesh) -> std::vector<G4AAttr> {
+        std::vector<uint8_t> twice(mesh.vertices.size(), 0);
+        for (const scene::Primitive& p : mesh.primitives) if (p.flags & scene::kVertexColor2x) for (uint32_t i = 0; i < p.index_count; ++i) twice[mesh.indices[p.first_index + i]] = 1;
+        std::vector<const scene::Primitive*> of(mesh.vertices.size(), nullptr);
+        for (const scene::Primitive& p : mesh.primitives) for (uint32_t i = 0; i < p.index_count; ++i) of[mesh.indices[p.first_index + i]] = &p;
+        std::vector<G4AAttr> as(mesh.vertices.size());
+        for (size_t i = 0; i < mesh.vertices.size(); ++i) {
+            const scene::Vertex& v = mesh.vertices[i];
+            G4AAttr& q = as[i];
+            q.u = v.uv[0], q.v = v.uv[1];
+            const scene::Material* mat = of[i] && !(of[i]->flags & scene::kUnlit) && of[i]->material.valid ? &of[i]->material : nullptr;
+            for (int k = 0; k < 4; ++k) {
+                float c = float((v.color >> (8 * k)) & 255);
+                if (k < 3) { if (!twice[i]) c *= 128.0f / 255; if (mat) c *= std::min(2.0f, mat->diffuse[k] * mat->scale); }
+                q.rgba[k] = uint8_t(std::clamp(std::lround(c), 0L, 255L));
+            }
+        }
+        return as;
+    };
+    auto hash_bytes = [](const void* p, size_t n) -> uint64_t {
+        uint64_t h = 1469598103934665603ull;
+        const uint8_t* b = static_cast<const uint8_t*>(p);
+        for (size_t i = 0; i < n; ++i) h = (h ^ b[i]) * 1099511628211ull;
+        return h;
+    };
+    std::vector<G4AAttr> gattrs;
+    std::vector<G4APos> gpos;
+    std::map<std::pair<uint64_t, uint32_t>, std::vector<uint32_t>> attr_pool, pos_pool, idx_pool;
+    auto intern_attr = [&](const std::vector<G4AAttr>& v) -> uint32_t {
+        const uint64_t hk = hash_bytes(v.data(), v.size() * sizeof(G4AAttr));
+        auto& bucket = attr_pool[{hk, uint32_t(v.size())}];
+        for (uint32_t off : bucket) if (std::memcmp(gattrs.data() + off, v.data(), v.size() * sizeof(G4AAttr)) == 0) return off;
+        const uint32_t off = uint32_t(gattrs.size());
+        gattrs.insert(gattrs.end(), v.begin(), v.end());
+        bucket.push_back(off);
+        return off;
+    };
+    auto intern_pos = [&](const std::vector<G4APos>& v) -> uint32_t {
+        const uint64_t hk = hash_bytes(v.data(), v.size() * sizeof(G4APos));
+        auto& bucket = pos_pool[{hk, uint32_t(v.size())}];
+        for (uint32_t off : bucket) if (std::memcmp(gpos.data() + off, v.data(), v.size() * sizeof(G4APos)) == 0) return off;
+        const uint32_t off = uint32_t(gpos.size());
+        gpos.insert(gpos.end(), v.begin(), v.end());
+        bucket.push_back(off);
+        return off;
+    };
+    auto intern_idx = [&](const std::vector<uint16_t>& v) -> uint32_t {
+        const uint64_t hk = hash_bytes(v.data(), v.size() * 2);
+        auto& bucket = idx_pool[{hk, uint32_t(v.size())}];
+        for (uint32_t off : bucket) if (std::memcmp(o.idx.data() + off, v.data(), v.size() * 2) == 0) return off;
+        const uint32_t off = uint32_t(o.idx.size());
+        o.idx.insert(o.idx.end(), v.begin(), v.end());
+        bucket.push_back(off);
+        return off;
+    };
+    std::vector<G4AModel> gmodels;
+    std::vector<G4AKey> gkeys;
+    std::vector<G4AMove> gmoves;
+    for (AItem& a : items) {
+        G4AModel gm{};
+        gm.node = a.model;
+        gm.switch_cell = a.switch_cell, gm.weight_cell = a.weight_cell, gm.switch2_cell = a.switch2_cell, gm.cases2 = a.cases2;
+        gm.key_first = uint32_t(gkeys.size()), gm.key_count = uint32_t(a.keys.size());
+        gm.move_first = uint32_t(gmoves.size()), gm.move_count = uint32_t(a.moves.size());
+        std::memcpy(gm.pivot, a.pivot.data(), 64);
+        std::memcpy(gm.pivot_inv, a.pivot_inv.data(), 64);
+        gmoves.insert(gmoves.end(), a.moves.begin(), a.moves.end());
+        // Общие org и scale для всей модели, чтобы смежные позы (key[k].second == key[k+1].first) квантовались в ОДИНАКОВЫЕ int16 и дедуплицировались!
+        float mlo[3] = {1e9f, 1e9f, 1e9f}, mhi[3] = {-1e9f, -1e9f, -1e9f};
+        for (auto& kp : a.keys) {
+            for (const scene::Vertex& v : kp.first.vertices) for (int k = 0; k < 3; ++k) mlo[k] = std::min(mlo[k], v.pos[k]), mhi[k] = std::max(mhi[k], v.pos[k]);
+            for (const scene::Vertex& v : kp.second.vertices) for (int k = 0; k < 3; ++k) mlo[k] = std::min(mlo[k], v.pos[k]), mhi[k] = std::max(mhi[k], v.pos[k]);
+        }
+        float morg[3] = {}, mext = 0.01f;
+        for (int k = 0; k < 3; ++k) { morg[k] = std::round((mlo[k] + mhi[k]) * 0.5f); mext = std::max({mext, std::fabs(mhi[k] - morg[k]), std::fabs(mlo[k] - morg[k])}); }
+        const float mscale = mext / 32000.0f;
+        auto pack_pos = [&](const scene::Mesh& mesh) -> std::vector<G4APos> {
+            std::vector<G4APos> pv(mesh.vertices.size());
+            const float inv = 1.0f / mscale;
+            for (size_t i = 0; i < mesh.vertices.size(); ++i) {
+                const scene::Vertex& v = mesh.vertices[i];
+                pv[i] = {int16_t(std::clamp(std::lround((v.pos[0] - morg[0]) * inv), -32767L, 32767L)),
+                         int16_t(std::clamp(std::lround((v.pos[1] - morg[1]) * inv), -32767L, 32767L)),
+                         int16_t(std::clamp(std::lround((v.pos[2] - morg[2]) * inv), -32767L, 32767L))};
+            }
+            return pv;
+        };
+        bool any_valid = false;
+        for (auto& kp : a.keys) {
+            G4AKey gk{};
+            const scene::Mesh& m1 = kp.first;
+            const bool same_topo = kp.second.vertices.size() == m1.vertices.size() && kp.second.indices.size() == m1.indices.size();
+            const scene::Mesh& m2 = same_topo ? kp.second : m1;
+            if (m1.vertices.empty() || m1.vertices.size() > 65535) { gkeys.push_back(gk); continue; }
+            for (int k = 0; k < 3; ++k) gk.lo[k] = 1e9f, gk.hi[k] = -1e9f, gk.org[k] = morg[k];
+            gk.scale = mscale;
+            for (const scene::Vertex& v : m1.vertices) for (int k = 0; k < 3; ++k) gk.lo[k] = std::min(gk.lo[k], v.pos[k]), gk.hi[k] = std::max(gk.hi[k], v.pos[k]);
+            for (const scene::Vertex& v : m2.vertices) for (int k = 0; k < 3; ++k) gk.lo[k] = std::min(gk.lo[k], v.pos[k]), gk.hi[k] = std::max(gk.hi[k], v.pos[k]);
+            gk.prim_first = uint32_t(o.prim.size());
+            for (const scene::Primitive& p : m1.primitives) {
+                if (!p.index_count || (p.flags & (scene::kAlphaOnly | scene::kDepthOnly))) continue;
+                if (p.env_kind != 0 || (p.flags & scene::kDestAlphaAdd) || p.material.specular_local) continue;
+                G4Prim q{};
+                q.mode = p.flags & scene::kMultiplyDest ? G4_MULTIPLY : p.flags & scene::kAdditive ? G4_ADD : p.flags & scene::kAlphaBlend ? G4_BLEND : G4_OPAQUE;
+                q.flags = uint8_t((p.flags & scene::kAlphaTest ? G4_ALPHATEST : 0) | (p.flags & scene::kNoDepthWrite ? G4_NODEPTH : 0) | (p.flags & scene::kDoubleSided ? G4_TWOSIDED : 0) | (p.flags & scene::kCoplanarOverlay ? G4_OVERLAY : 0));
+                q.aref = uint8_t(std::clamp(std::lround((p.alpha_ref >= 0 ? p.alpha_ref : 0.5f) * 255), 1L, 254L));
+                const bool soft = p.flags & scene::kAlphaFailBlend;
+                if (soft) q.aref = 32;
+                q.tex = get_tex(p.texture, (q.flags & G4_ALPHATEST) != 0, soft, q.aref, q.mode);
+                std::vector<uint16_t> pidx;
+                const uint32_t end = std::min<uint32_t>(p.first_index + p.index_count, uint32_t(m1.indices.size()));
+                for (uint32_t i = p.first_index; i + 2 < end; i += 3) {
+                    const u32 i0 = m1.indices[i], i1 = m1.indices[i + 1], i2 = m1.indices[i + 2];
+                    if (i0 < m1.vertices.size() && i1 < m1.vertices.size() && i2 < m1.vertices.size()) pidx.insert(pidx.end(), {uint16_t(i0), uint16_t(i1), uint16_t(i2)});
+                }
+                if (!pidx.empty()) { q.idx = intern_idx(pidx), q.nidx = uint32_t(pidx.size()); o.prim.push_back(q); }
+            }
+            gk.prim_count = uint32_t(o.prim.size()) - gk.prim_first;
+            if (!gk.prim_count) { gkeys.push_back(gk); continue; }
+            gk.nvert = uint32_t(m1.vertices.size());
+            const std::vector<G4AAttr> a1 = to_attrs(m1);
+            gk.attr_first = intern_attr(a1);
+            bool col_diff = false;
+            if (&m2 != &m1) for (size_t v = 0; v < m1.vertices.size(); ++v) if (m2.vertices[v].color != m1.vertices[v].color) { col_diff = true; break; }
+            if (col_diff) { a.alpha_anim = true; gk.attr_second = intern_attr(to_attrs(m2)); } else gk.attr_second = gk.attr_first;
+            const std::vector<G4APos> p1 = pack_pos(m1);
+            gk.pos_first = intern_pos(p1);
+            if (&m2 != &m1) {
+                const std::vector<G4APos> p2 = pack_pos(m2);
+                gk.pos_second = (std::memcmp(p1.data(), p2.data(), p1.size() * sizeof(G4APos)) == 0) ? gk.pos_first : intern_pos(p2);
+            } else gk.pos_second = gk.pos_first;
+            any_valid = true;
+            gkeys.push_back(gk);
+        }
+        gm.alpha_anim = a.alpha_anim ? 1 : 0;
+        if (any_valid) { gmodels.push_back(gm); moved_nodes.push_back(a.model); }
+    }
+    if (gmodels.empty()) return moved_nodes;
+    std::vector<std::vector<uint8_t>> tdata;
+    encode_textures(o, tdata, top, false);
+    std::vector<G4AScrEntry> smods(script.models.size());
+    for (size_t i = 0; i < script.models.size(); ++i) smods[i] = {script.models[i].setup, script.models[i].tick, script.models[i].draw};
+    auto up = [](uint32_t v) { return (v + 127) & ~127u; };
+    G4AHead h{};
+    std::memcpy(h.magic, "G4A2", 4);
+    h.ntex = uint32_t(o.tex.size()), h.nmodel = uint32_t(gmodels.size()), h.nkey = uint32_t(gkeys.size()), h.nmove = uint32_t(gmoves.size());
+    h.nprim = uint32_t(o.prim.size()), h.nattr = uint32_t(gattrs.size()), h.npos = uint32_t(gpos.size()), h.nidx = uint32_t(o.idx.size());
+    h.scr_reg_cells = script.register_cells, h.scr_sec_cells = script.second_cells, h.scr_nmod = uint32_t(smods.size()), h.scr_code_bytes = uint32_t(script.code.size());
+    h.time_cell = script.host_cell("time"), h.step_cell = script.host_cell("deltaT");
+    h.off_tex = up(sizeof h);
+    h.off_model = up(h.off_tex + h.ntex * uint32_t(sizeof(G4Tex)));
+    h.off_key = up(h.off_model + h.nmodel * uint32_t(sizeof(G4AModel)));
+    h.off_move = up(h.off_key + h.nkey * uint32_t(sizeof(G4AKey)));
+    h.off_prim = up(h.off_move + h.nmove * uint32_t(sizeof(G4AMove)));
+    h.off_scr_mod = up(h.off_prim + h.nprim * uint32_t(sizeof(G4Prim)));
+    h.off_scr_code = up(h.off_scr_mod + h.scr_nmod * uint32_t(sizeof(G4AScrEntry)));
+    h.off_attr = up(h.off_scr_code + h.scr_code_bytes);
+    h.off_pos = up(h.off_attr + h.nattr * uint32_t(sizeof(G4AAttr)));
+    h.off_idx = up(h.off_pos + h.npos * uint32_t(sizeof(G4APos)));
+    h.off_data = up(h.off_idx + h.nidx * 2);
+    uint32_t at = h.off_data;
+    for (G4Tex& t : o.tex) t.off = at, at = up(at + t.bytes);
+    h.size = at;
+    std::vector<uint8_t> buf(h.size);
+    auto put = [&](uint32_t to, const void* p, size_t n) { if (n) std::memcpy(&buf[to], p, n); };
+    put(0, &h, sizeof h);
+    put(h.off_tex, o.tex.data(), o.tex.size() * sizeof(G4Tex));
+    put(h.off_model, gmodels.data(), gmodels.size() * sizeof(G4AModel));
+    put(h.off_key, gkeys.data(), gkeys.size() * sizeof(G4AKey));
+    put(h.off_move, gmoves.data(), gmoves.size() * sizeof(G4AMove));
+    put(h.off_prim, o.prim.data(), o.prim.size() * sizeof(G4Prim));
+    put(h.off_scr_mod, smods.data(), smods.size() * sizeof(G4AScrEntry));
+    put(h.off_scr_code, script.code.data(), script.code.size());
+    put(h.off_attr, gattrs.data(), gattrs.size() * sizeof(G4AAttr));
+    put(h.off_pos, gpos.data(), gpos.size() * sizeof(G4APos));
+    put(h.off_idx, o.idx.data(), o.idx.size() * 2);
+    for (size_t i = 0; i < tdata.size(); ++i) put(o.tex[i].off, tdata[i].data(), tdata[i].size());
+    FILE* q = std::fopen(path.c_str(), "wb");
+    if (!q) throw std::runtime_error("convert: cannot write " + path);
+    std::fwrite(buf.data(), 1, buf.size(), q), std::fclose(q);
+    std::printf("%s: %.2f MB; anim models %u, keys %u, attrs %u, pos %u, idx %u, tex %u\n", path.c_str(), buf.size() / 1048576.0, h.nmodel, h.nkey, h.nattr, h.npos, h.nidx, h.ntex);
+    std::sort(moved_nodes.begin(), moved_nodes.end());
+    return moved_nodes;
+}
 }
 void convert_course(Disc& disc, const std::string& name, const std::string& dir, int top) {
     const Bytes data = file(disc, "crs/" + name);
@@ -523,21 +1029,82 @@ void convert_course(Disc& disc, const std::string& name, const std::string& dir,
     for (size_t i = 0; i < road.checkpoints.size(); ++i) if (std::fabs(road.checkpoints[i].v) < std::fabs(road.checkpoints[line].v)) line = i;
     for (uint32_t i = 0; i < h.nmap; ++i) { const auto& q = road.checkpoints[(line + i * road.checkpoints.size() / h.nmap) % road.checkpoints.size()].middle; h.map[i][0] = q.x, h.map[i][1] = q.z; }
     Pack::write(dir + "/crs/" + name + ".run", {{"road", Bytes(rnw.begin(), rnw.end())}, {"ai", file(disc, "crs/" + name + ".ad")}, {"sound", Bytes(snd.begin(), snd.end())}});
+    const float cscale = course::scenery_color_scale(env);
     const struct { int slot; const char* tag; } parts[] = {{course::kSlotWorld, ""}, {course::kSlotSky, "_sky"}, {course::kSlotFar, "_far"}};
     Out outs[3];
     for (const auto& p : parts) {
         const ByteSpan s = f.section(data, p.slot);
         if (!mdls::is_mdls(s)) continue;
         mdls::Scene sc;
-        sc.color_scale = course::scenery_color_scale(env);
+        sc.color_scale = cscale;
         const Bytes block = mdls::to_gtm1(s, nullptr, sc);
         gt3r::gtm1::Options o;
         o.reflection = true, o.road_sheen = true, o.course_env_maps = true, o.alpha_test = true, o.gs_state = true; // проходы блеска помечены, add_model их пропускает
+        std::vector<gt3r::gtm1::ClutSet> clut_sets;
+        if (p.slot == course::kSlotWorld) o.clut_sets = &clut_sets;
         scene::Model m = gt3r::gtm1::build_model(gt3r::gtm1::Gtm1::parse(block), o, name);
+        o.clut_sets = nullptr;
+        if (p.slot == course::kSlotWorld) {
+            const int lit = bake_cluts(m, clut_sets);
+            if (lit) std::printf("  %s: CLUT-анимации барьеров/знаков: %d текстур\n", name.c_str(), lit);
+            try {
+                const std::vector<u32> moving = export_anim(s, cscale, o, dir + "/crs/" + name + "_anim.g4a", top);
+                if (!moving.empty()) std::erase_if(m.meshes, [&](const scene::Mesh& mesh) { return mesh.node >= 0 && std::binary_search(moving.begin(), moving.end(), u32(mesh.node)); });
+            } catch (const std::exception& e) { std::printf("  %s: anim skip (%s)\n", name.c_str(), e.what()); }
+        }
         for (scene::Mesh& mesh : m.meshes) gt3r::gtm1::mark_coplanar_overlays(mesh);
         Out& out = outs[&p - parts];
         add_model(out, m, 0, true);
         write(out, h, p.slot == course::kSlotWorld ? f.section(data, course::kSlotWorldVis) : ByteSpan{}, dir + "/crs/" + name + p.tag + ".g4m", top, p.slot == course::kSlotSky);
+    }
+    // Конусы, щиты, перегородки шикан (slot 47 GDGT) и объекты поверх трассы (slot 17) -> _gad.g4m
+    {
+        Out gad;
+        int ngad = 0;
+        try {
+            const race::Gadgets g = race::Gadgets::parse(f.section(data, course::kSlotGadgets), rnw, -1);
+            if (!g.models.empty() && !g.placements.empty() && mdls::is_mdls(g.models)) {
+                mdls::Scene sc;
+                sc.color_scale = cscale;
+                const Bytes block = mdls::to_gtm1(g.models, nullptr, sc);
+                gt3r::gtm1::Options o;
+                o.alpha_test = true, o.gs_state = true;
+                const scene::Model gm = gt3r::gtm1::build_model(gt3r::gtm1::Gtm1::parse(block), o, name + "/gad");
+                race::GadgetBodies bodies;
+                bodies.reset(g, road);
+                scene::Model placed;
+                placed.textures = gm.textures;
+                for (size_t i = 0; i < g.placements.size() && i < bodies.bodies().size(); ++i) {
+                    const int want_node = 2 * g.placements[i].kind;
+                    const auto& b = bodies.bodies()[i];
+                    std::array<float, 16> tr{b.rot[0], b.rot[3], b.rot[6], 0, b.rot[1], b.rot[4], b.rot[7], 0, b.rot[2], b.rot[5], b.rot[8], 0, b.pos.x, b.pos.y, b.pos.z, 1};
+                    for (const scene::Mesh& sm : gm.meshes) {
+                        if (sm.node != want_node) continue;
+                        scene::Mesh copy = sm;
+                        copy.node = -1;
+                        copy.transform = tr;
+                        placed.meshes.push_back(std::move(copy));
+                        ++ngad;
+                    }
+                }
+                if (!placed.meshes.empty()) add_model(gad, placed, 0, true);
+            }
+        } catch (const std::exception&) {}
+        const ByteSpan after = f.section(data, course::kSlotAfter);
+        if (mdls::is_mdls(after)) {
+            mdls::Scene sc;
+            sc.color_scale = cscale;
+            const Bytes block = mdls::to_gtm1(after, nullptr, sc);
+            gt3r::gtm1::Options o;
+            o.alpha_test = true, o.gs_state = true;
+            scene::Model am = gt3r::gtm1::build_model(gt3r::gtm1::Gtm1::parse(block), o, name + "/after");
+            for (scene::Mesh& mesh : am.meshes) mesh.node = -1, gt3r::gtm1::mark_coplanar_overlays(mesh);
+            if (!am.meshes.empty()) add_model(gad, am, 0, true);
+        }
+        if (!gad.mesh.empty()) {
+            write(gad, h, ByteSpan{}, dir + "/crs/" + name + "_gad.g4m", top, false);
+            std::printf("  %s: конусы/щиты/барьеры: %d шт.\n", name.c_str(), ngad);
+        }
     }
     bake_env(outs[0], outs[1], outs[2], road, h, env, f.section(data, course::kSlotSmoke), dir + "/crs/" + name + ".env");
 }
