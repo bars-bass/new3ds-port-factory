@@ -5,8 +5,8 @@ static inline void put(int r, v4 a) { memcpy(U[r], &a, 16); }
 static C3D_Tex white, proj; static float *quad; static struct { float a, b, cap, far, n; C3D_FogLut l; } fogs[4]; static int fog_n, fog_cur = -1;
 static void draw_init(void)
 {
-    if (quad) return; quad = linearAlloc(64); for (int i = 0; i < 4; i++) quad[i * 4] = i & 1 ? 1 : -1, quad[i * 4 + 1] = i & 2 ? 1 : -1, quad[i * 4 + 2] = 0, quad[i * 4 + 3] = 1; GSPGPU_FlushDataCache(quad, 64);
-    C3D_TexInit(&white, 8, 8, GPU_RGBA8); memset(white.data, 255, white.size); C3D_TexFlush(&white);
+    if (quad) return; quad = linearAlloc(64); for (int i = 0; i < 4; i++) quad[i * 4] = i & 1 ? 1 : -1, quad[i * 4 + 1] = i & 2 ? 1 : -1, quad[i * 4 + 2] = 0, quad[i * 4 + 3] = 1; svcFlushProcessDataCache(CUR_PROCESS_HANDLE, (u32)quad, 64);
+    C3D_TexInit(&white, 8, 8, GPU_RGBA8); memset(white.data, 255, white.size); svcFlushProcessDataCache(CUR_PROCESS_HANDLE, (u32)white.data, white.size);
 }
 // ---------- какие входы у варианта: цвет, координаты, вторые координаты или нормаль (-1 – нет) ----------
 static const signed char inputs[33][3] = { { -1, 2, 1 }, { -1, 2, 1 }, { 2, 1, -1 }, { -1, -1, -1 }, { 1, 2, -1 }, { 1, 2, -1 }, { 1, 2, -1 }, { 3, 2, 1 }, { 1, -1, -1 }, { -1, 1, -1 }, { 1, 2, 3 }, { -1, 1, -1 }, { -1, 1, 2 }, { 1, 2, -1 }, { 1, 2, 3 }, { -1, -1, -1 }, { 1, 2, 3 }, { -1, 1, 2 }, { 1, 2, -1 }, { 1, 2, 3 }, { -1, 3, 1 }, { 2, 1, -1 }, { 1, 2, -1 }, { 2, 3, 1 }, { 1, 2, -1 }, { 2, -1, 1 }, { -1, 1, -1 }, { -1, -1, -1 }, { -1, -1, -1 }, { -1, -1, -1 }, { -1, 1, -1 }, { 2, 1, -1 }, { 1, 2, -1 } };

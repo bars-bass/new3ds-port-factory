@@ -151,23 +151,6 @@ static void upload(C3D_Tex* t, u32 hl, u32 o, u32 lv) {    // уровень lv 
       else d[k] = r[sx]; } }
   free(tmp); }
 static int opaque(u32 o) { if (F(o, O_FMT) == 22) return 1; if (F(o, O_FMT) != 21) return 0; const u32* p = (u32*)(M + F(o, O_DATA)); for (u32 n = F(o, O_SIZE) / 4; n--;) if (p[n] < 0xff000000) return 0; return 1; }
-static void upload_automip(C3D_Tex* t, u32 o) {           // авто-мипмапы для 3D-текстур без уровней (64..256): убирают промахи кэша PICA200
-  u32 w = t->width, h = t->height, sz; u32* tmp = malloc(w * h * 4); if (!tmp) { upload(t, 0, o, 0); return; }
-  const u32* src = (const u32*)(M + F(o, O_DATA)); u32 f = F(o, O_FMT);
-  for (u32 i = 0; i < w * h; i++) tmp[i] = f == 22 ? (src[i] | 0xff000000u) : src[i];
-  for (u32 l = 0; l <= t->maxLevel; l++) {
-    u32 lw = w >> l, lh = h >> l; u8* d = C3D_Tex2DGetImagePtr(t, l, &sz);
-    etc_up(d, t->fmt, lw, lh, (const u8*)tmp, lw, lh, lw * 4);
-    if (l < t->maxLevel) {
-      u32 nw = lw >> 1, nh = lh >> 1;
-      for (u32 y = 0; y < nh; y++) for (u32 x = 0; x < nw; x++) {
-        u32 c0 = tmp[(2 * y) * lw + 2 * x], c1 = tmp[(2 * y) * lw + 2 * x + 1], c2 = tmp[(2 * y + 1) * lw + 2 * x], c3 = tmp[(2 * y + 1) * lw + 2 * x + 1];
-        u32 a = ((c0 >> 24) + (c1 >> 24) + (c2 >> 24) + (c3 >> 24) + 2) >> 2;
-        u32 r = ((c0 >> 16 & 255) + (c1 >> 16 & 255) + (c2 >> 16 & 255) + (c3 >> 16 & 255) + 2) >> 2;
-        u32 g = ((c0 >> 8 & 255) + (c1 >> 8 & 255) + (c2 >> 8 & 255) + (c3 >> 8 & 255) + 2) >> 2;
-        u32 b = ((c0 & 255) + (c1 & 255) + (c2 & 255) + (c3 & 255) + 2) >> 2;
-        tmp[y * nw + x] = a << 24 | r << 16 | g << 8 | b; } } }
-  free(tmp); }
 void gfx_restore(u32 o) {                                 // 32-битные текстуры без изменения размера: плитки -> строки; уровни меньше 8 точек видеочипу не нужны
   if (isrt(o)) { u32 a = F(o, O_DATA); F(o, O_DATA) = 0; gfx_read(o, a, level_size(F(o, O_FMT), F(o, O_W), 1), F(o, O_FMT)); F(o, O_DATA) = a; return; }      // иначе target() примет пустую копию за новую картинку и освободит её до чтения
   u32 h = F(o, O_HOST); if (!h || tx_[h].obj != o || !tx_[h].ok) return; C3D_Tex* t = &tx_[h].t; int rgb = t->fmt == GPU_RGB8;
@@ -198,9 +181,7 @@ static C3D_Tex* texture(u32 o) {
   if (!F(o, O_DATA)) return t->ok ? &t->t : 0;
   if (t->ok) { bury(t->t.data, 0); t->ok = 0; }               // старая картинка могла уйти в текущий кадр
   u32 w = pot(F(o, O_W)), g = pot(F(o, O_H)), mx = 0; while (mx + 1 < F(o, O_LEVELS) && (w >> (mx + 1)) >= 8 && (g >> (mx + 1)) >= 8) mx++;
-  int automip = gfx_lean && (F(o, O_FMT) == 21 || F(o, O_FMT) == 22) && F(o, O_LEVELS) == 1 && !(F(o, O_USAGE) & 0x200) && w == F(o, O_W) && g == F(o, O_H) && w >= 64 && g >= 64 && w <= 256 && g <= 256;
-  if (automip) { while ((w >> (mx + 1)) >= 8 && (g >> (mx + 1)) >= 8) mx++; }
-  int op = opaque(o), fm = op ? GPU_RGB8 : hostfmt(F(o, O_FMT)); if (gfx_lean && F(o, O_FMT) >= 21 && F(o, O_FMT) <= 22) fm = mx ? op ? GPU_ETC1 : GPU_ETC1A4 : op ? GPU_RGB565 : leanfmt(o);      // без уменьшенных копий – обычно значки и надписи, их ETC1 портит
+  int op = opaque(o), fm = op ? GPU_RGB8 : hostfmt(F(o, O_FMT)); if (gfx_lean && F(o, O_FMT) >= 21 && F(o, O_FMT) <= 22) fm = mx ? op ? GPU_ETC1 : GPU_ETC1A4 : op ? GPU_RGB565 : leanfmt(o);      // без уменьшенных копий – обычно атласы, значки и надписи: синтетические мипмапы и ETC1 их портят
   int bits = fm == GPU_RGBA8 ? 32 : fm == GPU_RGB8 ? 24 : fm == GPU_L8 || fm == GPU_A8 || fm == GPU_ETC1A4 ? 8 : fm == GPU_ETC1 ? 4 : 16, good = 0, on_vram = 0;
   u32 l0sz = w * g * bits / 8, tot = C3D_TexCalcTotalSize(l0sz, mx);
   /* Используем свободную видеопамять VRAM (оставляем 1.2 МБ под цели рисования): в разы быстрее FCRAM для PICA200 */
@@ -215,8 +196,7 @@ static C3D_Tex* texture(u32 o) {
   }
   if (!good) { LOG("нет памяти под текстуру %ux%u, свободно %u КБ", w, g, (u32)linearSpaceFree() >> 10); return 0; }
   u32 fr = linearSpaceFree(); if (fr < low_) low_ = fr;
-  if (automip && isetc(t->t.fmt)) upload_automip(&t->t, o);
-  else for (u32 i = 0; i <= mx; i++) upload(&t->t, i, o, i);
+  for (u32 i = 0; i <= mx; i++) upload(&t->t, i, o, i);
   if (!on_vram) C3D_TexFlush(&t->t); else __dsb();
   t->ok = 1;
   u32 f = F(o, O_FMT); if ((f == 21 || f == 22) && !(F(o, O_USAGE) & 0x200) && w == F(o, O_W) && g == F(o, O_H)) { gfree(F(o, O_DATA)); F(o, O_DATA) = 0; }   // вторая копия не нужна
@@ -245,16 +225,16 @@ static void side(C3D_TexEnv* e, int st, u32 op, u32 a1, u32 a2, u32 a0, int al, 
   C3D_TexEnvSrc(e, m, s1, s2, s0); if (al) C3D_TexEnvOpAlpha(e, o1, o2, o0); else C3D_TexEnvOpRgb(e, o1, o2, o0); C3D_TexEnvFunc(e, m, fn); C3D_TexEnvScale(e, m, sc); }
 static int mid_;
 static void combiners(int rhw) {
+  (void)rhw;
   int n = 0; u32 tfac = d3.rs[60]; tfac = (tfac & 0xff00ff00) | (tfac >> 16 & 255) | (tfac & 255) << 16;
-  int world3d = !rhw && !g_.flat && !mid_;
   for (; n < 3; n++) { u32* t = d3.tss[n]; if (t[1] == 1) break;
     C3D_Tex* x = d3.tex[n] ? texture(d3.tex[n]) : 0;
     int uses_rgb = (t[2] & 15) == 2 || (t[3] & 15) == 2 || t[1] == 13 || (t[1] >= 25 && (t[26] & 15) == 2);
     int uses_alp = t[4] != 1 && ((t[5] & 15) == 2 || (t[6] & 15) == 2 || t[4] == 13 || (t[4] >= 25 && (t[27] & 15) == 2));
     if (d3.tex[n] && x) { u32* s = d3.samp[n]; static const u8 W[6] = {GPU_REPEAT, GPU_REPEAT, GPU_MIRRORED_REPEAT, GPU_CLAMP_TO_EDGE, GPU_CLAMP_TO_BORDER, GPU_CLAMP_TO_EDGE};
       C3D_TexSetWrap(x, W[s[1] > 5 ? 1 : s[1]], W[s[2] > 5 ? 1 : s[2]]); C3D_TexSetFilter(x, s[5] >= 2 ? GPU_LINEAR : GPU_NEAREST, s[6] >= 2 ? GPU_LINEAR : GPU_NEAREST);
-      C3D_TexSetFilterMipmap(x, GPU_NEAREST);                 // ближайший мип вместо трилинейного: вдвое меньше чтений текстуры на PICA200
-      C3D_Tex q = *x; if (!s[7] && !world3d) q.maxLevel = 0; float lb; memcpy(&lb, &s[8], 4); if (wd_ && q.maxLevel) lb -= .35f; C3D_TexSetLodBias(&q, lb); static C3D_Tex slot[3]; slot[n] = q; C3D_TexBind(n, &slot[n]); }
+      C3D_TexSetFilterMipmap(x, s[7] >= 2 ? GPU_LINEAR : GPU_NEAREST);
+      C3D_Tex q = *x; if (!s[7]) q.maxLevel = 0; float lb; memcpy(&lb, &s[8], 4); if (wd_ && q.maxLevel) lb -= .35f; C3D_TexSetLodBias(&q, lb); static C3D_Tex slot[3]; slot[n] = q; C3D_TexBind(n, &slot[n]); }
     else if (white_.data) C3D_TexBind(n, &white_);
     C3D_TexEnv* e = C3D_GetTexEnv(n); C3D_TexEnvInit(e); C3D_TexEnvColor(e, tfac);
     if ((uses_rgb || uses_alp) && !x) {

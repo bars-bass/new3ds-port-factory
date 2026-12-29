@@ -49,7 +49,7 @@ void glTexParameteri(GLenum t, GLenum p, GLint v)
 static void tex_ready(tx_t *x) { tex_moved = 1; if (!x->t.ok) return; C3D_TexSetWrap(&x->t.tex, x->ws, x->wt); C3D_TexSetFilter(&x->t.tex, x->near ? GPU_NEAREST : GPU_LINEAR, x->near ? GPU_NEAREST : GPU_LINEAR); if (x->t.tex.maxLevel) { C3D_TexSetFilterMipmap(&x->t.tex, GPU_NEAREST); C3D_TexSetLodBias(&x->t.tex, -.35f); } }
 void b3_film_bind(GLuint id, const void *frame, int w, int h) // кадр ролика вместо картинки игры w×h; ниже кадра – чёрное: край квадрата тянется дальше
 {
-    if (!id || id >= N_TEX) return; const b3film_t *f = frame; tx_t *x = &tx[id]; if (!x->film) kill_tex(x); C3D_Tex *t = &x->t.tex; memset(t, 0, sizeof *t); t->data = f->data; t->fmt = GPU_ETC1; t->size = f->W * f->H / 2; t->width = f->W; t->height = f->H; t->param = GPU_TEXTURE_MODE(GPU_TEX_2D);
+    if (!id || id >= N_TEX) return; const b3film_t *f = frame; tx_t *x = &tx[id]; if (!x->film) kill_tex(x); C3D_Tex *t = &x->t.tex; memset(t, 0, sizeof *t); t->data = f->data; t->fmt = GPU_ETC1; t->size = f->W * f->H / 2; t->width = f->W; t->height = f->H; t->param = GPU_TEXTURE_MODE(GPU_TEX_2D) | GPU_TEXTURE_ETC1_PARAM;
     t->border = 0; x->film = 1; x->rt = 0; x->t.ok = 1; x->t.w = w; x->t.h = h; x->t.pw = f->w; x->t.ph = f->h; x->t.us = (float)f->w / f->W; x->t.vs = (float)h / f->sh * f->h / f->H; x->ws = x->wt = GPU_CLAMP_TO_EDGE; x->near = 0; tex_ready(x);
 }
 void glTexImage2D(GLenum t, GLint l, GLint fi, GLsizei w, GLsizei h, GLint b, GLenum f, GLenum y, const void *p)

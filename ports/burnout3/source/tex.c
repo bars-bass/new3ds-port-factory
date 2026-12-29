@@ -85,8 +85,8 @@ void b3tex_dxt(b3tex_t *t, int type, int w, int h, const void *src)
     int more = !lv && !half && type != 1 && ow >= 64 && oh >= 64; lv += more; // шрифты и значки меню: игра хранит один размер, а на экране они вдвое меньше – делаем половинный сами
     C3D_TexInitParams tp = { ow, oh, lv, alpha ? GPU_ETC1A4 : GPU_ETC1, GPU_TEX_2D, false }; if (!C3D_TexInitWithParams(&t->tex, NULL, tp) && !(b3_tex_room() && C3D_TexInitWithParams(&t->tex, NULL, tp))) { b3_print("картинка %dx%d: нет памяти", ow, oh); return; }
     job_t now = { .t = t, .src = (u8 *)s, .data = t->tex.data, .type = type, .w = w, .h = h, .ow = ow, .oh = oh, .lv = lv, .alpha = alpha, .half = half, .more = more, .size = t->tex.size }; int from = 0; while (from < lv && (ow >> from) * (oh >> from) > 32 * 32) from++;
-    u32 bytes = 0; for (int k = 0, a = w / 4, b = h / 4; k < (more ? 1 : lv + 1); k++, a /= 2, b /= 2) bytes += a * b * bs; levels(&now, from, lv); if (from) { C3D_TexFlush(&t->tex); if (later(&now, s, bytes, from)) t->tex.minLevel = from; else levels(&now, 0, from - 1); }
-    C3D_TexFlush(&t->tex); t->pw = ow; t->ph = oh; t->ok = 1; b3_tex_us += (unsigned)((svcGetSystemTick() - t0) / 268); b3_tex_n++;
+    u32 bytes = 0; for (int k = 0, a = w / 4, b = h / 4; k < (more ? 1 : lv + 1); k++, a /= 2, b /= 2) bytes += a * b * bs; levels(&now, from, lv); if (from) { svcFlushProcessDataCache(CUR_PROCESS_HANDLE, (u32)t->tex.data, C3D_TexCalcTotalSize(t->tex.size, t->tex.maxLevel)); if (later(&now, s, bytes, from)) t->tex.minLevel = from; else levels(&now, 0, from - 1); }
+    svcFlushProcessDataCache(CUR_PROCESS_HANDLE, (u32)t->tex.data, C3D_TexCalcTotalSize(t->tex.size, t->tex.maxLevel)); t->pw = ow; t->ph = oh; t->ok = 1; b3_tex_us += (unsigned)((svcGetSystemTick() - t0) / 268); b3_tex_n++;
 }
 void b3tex_rgba(b3tex_t *t, int w, int h, const void *src, int bgra)
 {
@@ -103,7 +103,7 @@ void b3tex_rgba(b3tex_t *t, int w, int h, const void *src, int bgra)
         int c[4]; PIX(c, x, y); int Y = y + by, at = (Y >> 3) * (W >> 3) * 64 + (x >> 3) * 64 + mort[(Y & 7) * 8 + (x & 7)];
         if (small) ((u32 *)t->tex.data)[at] = (u32)c[r] << 24 | c[1] << 16 | c[b] << 8 | c[3]; else ((u16 *)t->tex.data)[at] = (c[r] >> 3) << 11 | (c[1] >> 2) << 5 | c[b] >> 3;
     }
-    C3D_TexFlush(&t->tex); t->pw = pw; t->ph = ph; t->us = (float)pw / W; t->vs = (float)ph / H; t->ok = 1;
+    svcFlushProcessDataCache(CUR_PROCESS_HANDLE, (u32)t->tex.data, t->tex.size); t->pw = pw; t->ph = ph; t->us = (float)pw / W; t->vs = (float)ph / H; t->ok = 1;
 }
 // ---------- снимки для проверки без окна: shots.txt = «каждые N кадров, сколько, с какого кадра» ----------
 extern unsigned gl_frames; FILE *b3_fopen(const char *, const char *);

@@ -5,6 +5,7 @@
 .ivec nLights
 .bool isRhw, isLit, anyLight, normN, isFlat, gen0, gen1, anyGen
 .constf k(0.0, 1.0, -1.0, 0.00392156862)
+.constf eps(0.000001, 0.0, 0.0, 0.0)
 .alias pos v0
 .alias nrm v1
 .alias col v2
@@ -25,7 +26,11 @@
 		mad r0.x, r1.zzzz, pos.wwww, r0.xxxx
 		mov r0.z, pos.z
 		mov r0.w, k.y
-		rcp r1.x, pos.w
+		; D3D9 XYZRHW с pos.w <= 0 трактует w как 1.0; на настоящем PICA200 rcp(0) даёт +INF -> 0*INF = NaN -> вечный стоп чипа
+		max r1.x, k.xxxx, pos.w
+		sge r1.y, eps.xxxx, r1.x
+		add r1.x, r1.x, r1.y
+		rcp r1.x, r1.x
 		mul r0, r0, r1.xxxx
 	.else
 		mov r2.xyz, pos.xyz
@@ -43,6 +48,7 @@
 			dp3 r4.z, world[2], nrm
 			ifu normN
 				dp3 r5.x, r4, r4
+				max r5.x, eps.xxxx, r5.x
 				rsq r5.x, r5.x
 				mul r4.xyz, r4.xyz, r5.xxx
 			.end
@@ -58,12 +64,14 @@
 					mul r12.xyz, r3.xyz, r11.www
 					add r11.xyz, r11.xyz, -r12.xyz
 					dp3 r12.x, r11, r11
+					max r12.x, eps.xxxx, r12.x
 					rsq r12.y, r12.x
 					mul r11.xyz, r11.xyz, r12.yyy
 					mul r12.z, r12.x, r12.y
 					mov r13, latt[aL]
 					mad r13.x, r12.z, r13.y, r13.x
 					mad r13.x, r12.x, r13.z, r13.x
+					max r13.x, eps.xxxx, r13.x
 					rcp r13.x, r13.x
 					dp3 r12.w, r11, r4
 					max r12.w, k.x, r12.w
@@ -107,10 +115,12 @@
 		dp3 r6.z, wv[2], nrm
 		ifu normN
 			dp3 r7.x, r6, r6
+			max r7.x, eps.xxxx, r7.x
 			rsq r7.x, r7.x
 			mul r6.xyz, r6.xyz, r7.xxx
 		.end
 		dp3 r7.x, r5, r5
+		max r7.x, eps.xxxx, r7.x
 		rsq r7.x, r7.x
 		mul r10.xyz, -r5.xyz, r7.xxx
 		dp3 r7.x, r10, r6

@@ -4,9 +4,9 @@
   "updated": "29.12.2026",
   "ports": {
     "xxl": {
-      "version": "1.0.2",
-      "build": 102,
-      "notes": "Release GIL during GPU/VBlank waits for smoother voice/music streaming, 60 ms NDSP ring with svcFlushProcessDataCache, VRAM barrier and shader uniform sync",
+      "version": "1.0.3",
+      "build": 103,
+      "notes": "Guard rcp(0)/rsq(0) in PICA200 vertex shader against NaN GPU lockups, respect game mipmap settings without synthetic atlas mip-bleeding, and 5s GPU/VBlank watchdog",
       "code_url": "",
       "code_size": 0,
       "code_sha256": "",
@@ -15,9 +15,9 @@
       "exh_sha256": ""
     },
     "xxl2": {
-      "version": "1.0.2",
-      "build": 102,
-      "notes": "Release GIL during GPU/VBlank waits for smoother voice/music streaming, 60 ms NDSP ring with svcFlushProcessDataCache, VRAM barrier and shader uniform sync",
+      "version": "1.0.3",
+      "build": 103,
+      "notes": "Fix real-3DS PICA200 hang right after startup (guard XYZRHW pos.w==0 rcp(0)->NaN and all rsq/rcp in gfx_pica.v.pica) and respect game mipmap settings",
       "code_url": "",
       "code_size": 0,
       "code_sha256": "",
@@ -26,9 +26,9 @@
       "exh_sha256": ""
     },
     "olympic": {
-      "version": "1.0.2",
-      "build": 102,
-      "notes": "Fix flickering/overlapping environment textures (remove depth-axis zr culling, add VRAM DSB + isFlat uniform sync) and voiceover audio stutter (release GIL across GPU/VBlank waits, 60 ms NDSP ring + svcFlushProcessDataCache)",
+      "version": "1.0.3",
+      "build": 103,
+      "notes": "Fix environment texture flickering/overlapping on camera/hero movement (remove synthetic automip on O_LEVELS==1 texture atlases and restore game mipmap filter/D3DTEXF_NONE) + guard rcp(0)/rsq(0) in vertex shader",
       "code_url": "",
       "code_size": 0,
       "code_sha256": "",
@@ -48,9 +48,9 @@
       "exh_sha256": ""
     },
     "burnout3": {
-      "version": "1.0.2",
-      "build": 102,
-      "notes": "Fix real-3DS PICA200 frame-4 hang: exact C3D_DrawArrays GPUREG_GEOSTAGE_CONFIG2=1/0, trailing vertex stride padding, all v0..v3 shader inputs bound with fixed slots, explicit FB flush/invalidate + C3D_FrameSplit, direct svcFlushProcessDataCache across cores, and GPU hardware watchdog",
+      "version": "1.0.3",
+      "build": 103,
+      "notes": "Fix scrambled ETC1 video frames on real PICA200 (add missing GPU_TEXTURE_ETC1_PARAM bit in b3_film_bind) and fix menu/video-switch freeze (replace cross-core GSPGPU_FlushDataCache/C3D_TexFlush/DSP_FlushDataCache IPC with direct svcFlushProcessDataCache + fsync GPU watchdog)",
       "code_url": "",
       "code_size": 0,
       "code_sha256": "",
