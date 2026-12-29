@@ -1,9 +1,12 @@
 # Building and testing
 
 ```bash
-bash tools/build.sh platform-test
+python tools/audit_3ds.py ports/<game>   # MANDATORY BEFORE compiling or running Azahar (F1-F8)
+bash tools/build.sh platform-test        # runs tools/audit_3ds.py automatically before make
 python tools/emutest.py platform-test mods.txt
 ```
+
+- **Pre-build gate (BEFORE compiling and BEFORE the emulator):** always run `python tools/audit_3ds.py <port_dirs>` first and resolve all `ERROR` findings across the 8 universal bug families ([families.md](families.md)). For release builds also pass `--romfs <dir>` and `--bin <code.bin>`.
 
 - The program reads `autotest.txt` from the SD card, presses the buttons itself, writes a log and screenshots. Format: `common/platform-test/tests/README.md`.
 - Close every change with a line `#! field sign number`. Look at the screenshots yourself: the automatic check does not see hidden text or a hero behind a wall.
