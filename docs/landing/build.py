@@ -88,7 +88,7 @@ for i, p in enumerate(D['ports']):
     on = ' on' if i == 0 else ''
     st_en, st_uk, st_ru = STATUS[p['status']]
     if p['images']:
-        top.append(f'<img class="s{on}" data-for="{p["id"]}" src="{img(p, p["images"][0])}" width="400" height="240" alt="{alt}">')
+        top.append(f'<img class="s{on}" data-for="{p["id"]}" src="{img(p, p["images"][0])}" width="800" height="480" alt="{alt}">')
     else:
         top.append(MOON.format(a=f'class="s{on}" data-for="{p["id"]}"', alt=alt))
     word = SHORT_STATUS[p['status']]
@@ -97,14 +97,14 @@ for i, p in enumerate(D['ports']):
         f'{escape(p["short"])}<small>{t(*word)}</small></button>'
     )
     pic = (
-        f'<img class="shot" src="{img(p, p["images"][0])}" width="400" height="240" alt="{alt}" loading="lazy">'
+        f'<img class="shot" src="{img(p, p["images"][0])}" width="800" height="480" alt="{alt}" loading="lazy">'
         if p['images']
         else MOON.format(a='class="shot"', alt=alt)
     )
     if len(p['images']) > 1:
         pic += '<div class="thumbs">' + ''.join(
             f'<button type="button" data-shot="{img(p, n)}" aria-pressed="{"true" if k == 0 else "false"}" aria-label="{escape(p["title"])}: {k + 1}">'
-            f'<img src="{img(p, n)}" width="400" height="240" alt="" loading="lazy"></button>'
+            f'<img src="{img(p, n)}" width="800" height="480" alt="" loading="lazy"></button>'
             for k, n in enumerate(p['images'])
         ) + '</div>'
     rows = ''.join(

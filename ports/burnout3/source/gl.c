@@ -56,7 +56,7 @@ void glTexImage2D(GLenum t, GLint l, GLint fi, GLsizei w, GLsizei h, GLint b, GL
 {
     tx_t *x = &tx[bound[unit]]; if (!bound[unit]) return; kill_tex(x);
     if (p) { x->t.w = w; x->t.h = h; b3tex_rgba(&x->t, w, h, p, f == GL_BGRA); tex_ready(x); return; }
-    int pw = w, ph = h; if (w >= 640) pw = 800, ph = 240; int TW = 8, TH = 8; while (TW < pw) TW *= 2; while (TH < ph) TH *= 2; // картина игры – сразу в широкий 800x240 экран 3DS
+    int pw = w, ph = h; if (w >= 640) pw = 512, ph = 240; int TW = 8, TH = 8; while (TW < pw) TW *= 2; while (TH < ph) TH *= 2; // 512x240 помещается в VRAM вместе с широким 800x240 экраном и глубиной
     x->t.w = w; x->t.h = h; x->t.us = (float)pw / TW; x->t.vs = (float)ph / TH; x->rt = 1; x->t.pw = pw; x->t.ph = ph; x->ws = x->wt = GPU_CLAMP_TO_EDGE;
     x->t.ok = C3D_TexInitVRAM(&x->t.tex, TW, TH, GPU_RGBA8) || C3D_TexInit(&x->t.tex, TW, TH, GPU_RGBA8); b3_print("GL: холст %d: %dx%d -> %dx%d%s, видеопамяти %lu КБ", (int)bound[unit], w, h, pw, ph, x->t.ok ? "" : " – НЕТ ПАМЯТИ", vramSpaceFree() >> 10); tex_ready(x);
 }

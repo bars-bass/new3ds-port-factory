@@ -100,7 +100,7 @@ def build(D, STATUS):
         up = '..' if lang == 'en' else '../..'
         low = lambda s: s[0].lower() + s[1:]
         foot = lambda: f'</main>\n<footer><p>{W["note"]}</p><p>{W["upd"]}: <time datetime="{day}">{D["updated"]}</time></p></footer>\n</body>\n</html>\n'
-        shots = lambda p, k=9: '<div class="shots">' + ''.join(f'<img src="{up}/img/{i}.webp" width="400" height="240" alt="{escape(p["title"])}, New 3DS: {escape(p["alt"][lang])}">' for i in p['images'][:k]) + '</div>'
+        shots = lambda p, k=9: '<div class="shots">' + ''.join(f'<img src="{up}/img/{i}.webp" width="800" height="480" alt="{escape(p["title"])}, New 3DS: {escape(p["alt"][lang])}">' for i in p['images'][:k]) + '</div>'
         for i, slug in SLUG.items():
             p = P[i]
             st = STATUS[p['status']][n]

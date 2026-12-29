@@ -119,8 +119,20 @@ static void shot() { // снимки обоих экранов для прове
         for (int y = 0; y < 240; ++y) for (int x = 0; x < W; ++x) memcpy(&o[size_t(54 + ((y + (s ? 0 : 240)) * 400 + x + x0) * 3)], fb + ((x * step) * 240 + y) * 3, 3);
     }
     char f[64];
-    snprintf(f, sizeof f, DIR_ "shot%02d.bmp", g_test.taken++);
+    const int idx = g_test.taken++;
+    snprintf(f, sizeof f, DIR_ "shot%02d.bmp", idx);
     if (FILE* q = fopen(f, "wb")) fwrite(o.data(), 1, o.size(), q), fclose(q);
+    u16 th, tw;
+    u8* tfb = gfxGetFramebuffer(GFX_TOP, GFX_LEFT, &th, &tw);
+    if (tw == 800 && th == 240) {
+        std::vector<u8> hi(54 + 800 * 240 * 3);
+        auto hp = [&](int at, u32 v) { memcpy(&hi[size_t(at)], &v, 4); };
+        hi[0] = 'B', hi[1] = 'M', hp(2, u32(hi.size())), hp(10, 54), hp(14, 40), hp(18, 800), hp(22, 240), hi[26] = 1, hi[28] = 24;
+        GSPGPU_InvalidateDataCache(tfb, 800 * 240 * 3);
+        for (int y = 0; y < 240; ++y) for (int x = 0; x < 800; ++x) memcpy(&hi[size_t(54 + (y * 800 + x) * 3)], tfb + (x * 240 + y) * 3, 3);
+        snprintf(f, sizeof f, DIR_ "top%02d.bmp", idx);
+        if (FILE* q = fopen(f, "wb")) fwrite(hi.data(), 1, hi.size(), q), fclose(q);
+    }
 }
 static std::vector<std::string> g_sweep; // sweep.txt: трассы для обхода, по снимку на каждой
 static bool shot_next() { return g_test.every && (g_test.frames + 1) % g_test.every == 0; }

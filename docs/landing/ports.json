@@ -17,9 +17,9 @@
         "ru": "Астерикс, Обеликс и Идефикс на заснеженной палубе"
       },
       "about": {
-        "en": "The Gauls cross six countries, throwing Romans around. The whole Windows program is translated to C, so levels, enemies and cutscenes are the original ones. Includes optional localization mods and a menu on the bottom screen.",
-        "uk": "Галли проходять шість країн і розкидають римлян. Весь машинний код гри для Windows перекладено в C, тож рівні, вороги та ролики ті самі, що в оригіналі. Є додаткові моди локалізації та меню на нижньому екрані.",
-        "ru": "Галлы идут через шесть стран и раскидывают римлян. Весь машинный код игры для Windows переведён в C, поэтому уровни, враги и ролики те же, что в оригинале. Есть дополнительные моды локализации и меню на нижнем экране."
+        "en": "The Gauls cross six countries, throwing Romans around. The whole Windows program is translated to C, so levels, enemies and cutscenes are the original ones. Runs in wide 800×240 2D mode (with 3D slider support), custom Home Menu art, optional localization mods and a bottom-screen menu, packed into one self-contained CIA.",
+        "uk": "Галли проходять шість країн і розкидають римлян. Весь машинний код гри для Windows перекладено в C, тож рівні, вороги та ролики ті самі, що в оригіналі. Працює в широкому 2D-режимі 800×240 (з підтримкою 3D), має власний банер та іконку, моди локалізації, меню на нижньому екрані й пакується в один CIA.",
+        "ru": "Галлы идут через шесть стран и раскидывают римлян. Весь машинный код игры для Windows переведён в C, поэтому уровни, враги и ролики те же, что в оригинале. Работает в широком 2D-режиме 800×240 (с поддержкой 3D), имеет свой баннер и иконку, моды локализации, меню на нижнем экране и пакуется в один CIA."
       },
       "whole": {
         "mark": "yes",
@@ -65,9 +65,9 @@
         "ru": "Астерикс и Обеликс смотрят на парк развлечений в Лас-Вегуме"
       },
       "about": {
-        "en": "Las Vegum, a Roman theme park full of jokes about other games. The program comes from the Windows demo; levels, sound, films and the boss code come from the PlayStation 2 disc.",
-        "uk": "Лас-Вегум — римський парк розваг із пародіями на інші ігри. Програма взята з демоверсії для Windows, а рівні, звук, ролики та код босів — із диска PlayStation 2.",
-        "ru": "Лас-Вегум, римский парк развлечений с пародиями на другие игры. Программа взята из демоверсии для Windows, а уровни, звук, ролики и код боссов – с диска PlayStation 2."
+        "en": "Las Vegum, a Roman theme park full of jokes about other games. The program comes from the Windows demo; levels, sound, films and the boss code come from the PlayStation 2 disc. Runs in wide 800×240 2D mode (with 3D slider support) and packs into a single CIA.",
+        "uk": "Лас-Вегум — римський парк розваг із пародіями на інші ігри. Програма взята з демоверсії для Windows, а рівні, звук, ролики та код босів — із диска PlayStation 2. Працює в широкому 2D-режимі 800×240 (із підтримкою 3D) і пакується в один CIA.",
+        "ru": "Лас-Вегум, римский парк развлечений с пародиями на другие игры. Программа взята из демоверсии для Windows, а уровни, звук, ролики и код боссов – с диска PlayStation 2. Работает в широком 2D-режиме 800×240 (с поддержкой 3D) и пакуется в один CIA."
       },
       "whole": {
         "mark": "part",
@@ -113,9 +113,9 @@
         "ru": "Забег на олимпийском стадионе"
       },
       "about": {
-        "en": "An adventure in Greece plus Olympic events: running, throwing, jumping. Button hints are redrawn for the 3DS in five languages.",
-        "uk": "Пригода в Греції та олімпійські змагання: біг, метання, стрибки. Підказки кнопок перемальовано під 3DS п’ятьма мовами.",
-        "ru": "Приключение в Греции и олимпийские состязания: бег, метание, прыжки. Кнопки в подсказках перерисованы под 3DS на пяти языках."
+        "en": "An adventure in Greece plus Olympic events: running, throwing, jumping. Button hints are redrawn for the 3DS in five languages, running in wide 800×240 2D mode (with 3D slider support) inside one self-contained CIA.",
+        "uk": "Пригода в Греції та олімпійські змагання: біг, метання, стрибки. Підказки кнопок перемальовано під 3DS п’ятьма мовами, працює в широкому 2D-режимі 800×240 (з підтримкою 3D) і пакується в один CIA.",
+        "ru": "Приключение в Греции и олимпийские состязания: бег, метание, прыжки. Кнопки в подсказках перерисованы под 3DS на пяти языках, работает в широком 2D-режиме 800×240 (с поддержкой 3D) и пакуется в один CIA."
       },
       "whole": {
         "mark": "part",
@@ -156,14 +156,14 @@
       "status": "work",
       "images": ["gt4-1", "gt4-2", "gt4-3"],
       "alt": {
-        "en": "A blue car chases rivals at Suzuka",
-        "uk": "Синя машина наздоганяє суперників на Судзуці",
-        "ru": "Синяя машина догоняет соперников на Судзуке"
+        "en": "A race car chases rivals at Suzuka",
+        "uk": "Гоночна машина наздоганяє суперників на Судзуці",
+        "ru": "Гоночная машина догоняет соперников на Судзуке"
       },
       "about": {
-        "en": "Quick race: 95 tracks, 722 cars, up to five rivals and a track map on the bottom screen. Physics comes from the GT4 Revisited project; the 3DS renderer is new.",
-        "uk": "Швидкий заїзд: 95 трас, 722 авто, до п’яти суперників і карта траси на нижньому екрані. Фізика — з проєкту GT4 Revisited, рендерер для 3DS написано з нуля.",
-        "ru": "Быстрая гонка: 95 трасс, 722 машины, до пяти соперников, карта трассы на нижнем экране. Физика – из проекта GT4 Revisited, отрисовка для 3DS написана заново."
+        "en": "Quick race: 95 tracks, 722 cars, up to five rivals and a track map on the bottom screen. Physics comes from the GT4 Revisited project; the 3DS renderer is new, running in wide 800×240 2D mode inside a single self-contained CIA.",
+        "uk": "Швидкий заїзд: 95 трас, 722 авто, до п’яти суперників і карта траси на нижньому екрані. Фізика — з проєкту GT4 Revisited, рендерер для 3DS написано з нуля у широкому 2D-режимі 800×240, усе пакується в один CIA.",
+        "ru": "Быстрая гонка: 95 трасс, 722 машины, до пяти соперников, карта трассы на нижнем экране. Физика – из проекта GT4 Revisited, отрисовка для 3DS написана заново в широком 2D-режиме 800×240, всё пакуется в один CIA."
       },
       "whole": {
         "mark": "no",
@@ -209,9 +209,9 @@
         "ru": "Красная машина обгоняет соперника в дожде искр"
       },
       "about": {
-        "en": "Races, Road Rage, crashes and the career. It is based on a PS Vita port that already turned the Xbox code into C. Graphics, sound and controls for the 3DS are ours.",
-        "uk": "Перегони, Road Rage, аварії та кар’єра. Основа — порт для PS Vita, де код Xbox уже перекладено в C. Графіка, звук і керування для 3DS написані нами.",
-        "ru": "Гонки, Road Rage, аварии и карьера. Основа – порт для PS Vita, где код игры для Xbox уже переведён в C. Для 3DS сделаны свои графика, звук и управление."
+        "en": "Races, Road Rage, crashes and the career. It is based on a PS Vita port that already turned the Xbox code into C. Graphics, sound and controls for the 3DS are ours, with wide 800×240 UI/HUD sharpness and full single-CIA RomFS packaging.",
+        "uk": "Перегони, Road Rage, аварії та кар’єра. Основа — порт для PS Vita, де код Xbox уже перекладено в C. Графіка, звук і керування для 3DS написані нами, з чітким широким режимом 800×240 для інтерфейсу та пакуванням усіх даних в один CIA.",
+        "ru": "Гонки, Road Rage, аварии и карьера. Основа – порт для PS Vita, где код игры для Xbox уже переведён в C. Для 3DS сделаны свои графика, звук и управление, чёткий широкий режим 800×240 для интерфейса и упаковка всех данных в один CIA."
       },
       "whole": {
         "mark": "part",
