@@ -26,7 +26,7 @@ static u32 ids = 2; // буфер 1 – сама память Xbox (patch.py: vb
 
 // ---------- состояние ----------
 static struct { int blend, eq, sf, df, dt, df_, dm, cull, cm, ff, mask, st, sfn, sref, smsk, swm, sop[3], sc, scr[4], vp[4]; } S = { .eq = GL_FUNC_ADD, .sf = GL_ONE, .df_ = GL_LESS, .dm = 1, .cm = GL_BACK, .ff = GL_CCW, .mask = 15, .sfn = GL_ALWAYS, .smsk = 255, .swm = 255, .sop = { GL_KEEP, GL_KEEP, GL_KEEP } };
-static float cc[4]; static int inited, in_frame; static C3D_RenderTarget *screen; static u32 cur_fbo; static C3D_RenderTarget *cur_rt; static int unit; static u32 bound[4], ab, eb;
+static float cc[4]; static int inited, in_frame, fb_drawn; volatile int b3_gpu_stage; static C3D_RenderTarget *screen; static u32 cur_fbo; static C3D_RenderTarget *cur_rt; static int unit; static u32 bound[4], ab, eb;
 
 // ---------- текстуры ----------
 typedef struct { b3tex_t t; u8 used, rt, ws, wt, near, film; C3D_RenderTarget *target; } tx_t; static tx_t tx[N_TEX]; unsigned tx_seen[N_TEX];
@@ -71,7 +71,7 @@ void glDeleteBuffers(GLsizei n, const GLuint *p) { for (; n--; p++) { int i = bf
 void glBufferData(GLenum t, GLsizeiptr n, const void *d, GLenum u)
 {
     u32 id = t == GL_ARRAY_BUFFER ? ab : eb; int i = bf_at(id); if (i >= 0) glDeleteBuffers(1, (GLuint *)&id); if ((i = bf_at(0)) < 0) { b3_print("GL: буферы кончились"); return; }
-    u8 *m = linearAlloc(n); if (!m) return; memcpy(m, d, n); GSPGPU_FlushDataCache(m, n); bf[i].id = id; bf[i].p = m; bf[i].own = 1;
+    u8 *m = linearAlloc(n); if (!m) return; memcpy(m, d, n); svcFlushProcessDataCache(CUR_PROCESS_HANDLE, (u32)m, n); bf[i].id = id; bf[i].p = m; bf[i].own = 1;
 }
 static const u8 *buf_ptr(u32 id) { if (id == 1) return (const u8 *)0x14000000; int i = bf_at(id); return i < 0 ? 0 : bf[i].p; }
 #define RING (3u << 19)
@@ -139,11 +139,12 @@ int b3g_iniciar(void)
     screen = C3D_RenderTargetCreate(240, 800, GPU_RB_RGBA8, GPU_RB_DEPTH24_STENCIL8); C3D_RenderTargetSetOutput(screen, GFX_TOP, GFX_LEFT, GX_TRANSFER_FLIP_VERT(0) | GX_TRANSFER_OUT_TILED(0) | GX_TRANSFER_RAW_COPY(0) | GX_TRANSFER_IN_FORMAT(GX_TRANSFER_FMT_RGBA8) | GX_TRANSFER_OUT_FORMAT(GX_TRANSFER_FMT_RGB8) | GX_TRANSFER_SCALING(GX_TRANSFER_SCALE_NO));
     dvlb = DVLB_ParseFile((u32 *)shaders_bin, sizeof shaders_bin); for (int i = 0; i < S_COUNT; i++) { shaderProgramInit(&prog[i]); shaderProgramSetVsh(&prog[i], &dvlb->DVLE[i]); }
 #define L(n) shaderInstanceGetUniformLocation(prog[S_mesh].vertexShader, #n)
-    uM = L(M); uCM = 4; uCA = 5; uT0 = 6; uT1 = 7; uX = 8; for (int i = 0; i < 4; i++) C3D_FixedAttribSet(i, 0, 0, 0, 1); for (int i = 0; i < 2; i++) { ring[i] = linearAlloc(RING); if (ring[i]) memset(ring[i], 0, RING), GSPGPU_FlushDataCache(ring[i], RING); } b3_print("GL: citro3d готов, линейной памяти %lu КБ", linearSpaceFree() >> 10); return 1;
+    uM = L(M); uCM = 4; uCA = 5; uT0 = 6; uT1 = 7; uX = 8; for (int i = 0; i < 12; i++) C3D_FixedAttribSet(i, 0, 0, 0, 1); for (int i = 0; i < 2; i++) { ring[i] = linearAlloc(RING); if (ring[i]) memset(ring[i], 0, RING), svcFlushProcessDataCache(CUR_PROCESS_HANDLE, (u32)ring[i], RING); } b3_print("GL: citro3d готов, линейной памяти %lu КБ", linearSpaceFree() >> 10); return 1;
 }
 static void forget(void);
-extern u64 gl_us[4]; static void frame(void) { if (in_frame) return; u64 t = svcGetSystemTick(); C3D_FrameBegin(0); gl_us[3] += svcGetSystemTick() - t; in_frame = 1; ring_at = 0; prog_cur = -1; cur_rt = 0; b3comb_reset(); forget(); }
-static void wipe(GLbitfield m); static C3D_RenderTarget *target(void) { frame(); C3D_RenderTarget *t = cur_fbo ? tx[fb[cur_fbo].tex].target : screen; if (t && t != cur_rt) { C3D_FrameDrawOn(t); cur_rt = t; wipe(GL_DEPTH_BUFFER_BIT); } return t; } // как на Vita: глубина при смене холста начинается заново, цвет остаётся
+static void fb_flush(void) { if (!fb_drawn) return; GPUCMD_AddWrite(GPUREG_FRAMEBUFFER_FLUSH, 1); GPUCMD_AddWrite(GPUREG_FRAMEBUFFER_INVALIDATE, 1); GPUCMD_AddWrite(GPUREG_EARLYDEPTH_CLEAR, 1); fb_drawn = 0; }
+extern u64 gl_us[4]; static void frame(void) { if (in_frame) return; b3_gpu_stage = 1; u64 t = svcGetSystemTick(); C3D_FrameBegin(0); gl_us[3] += svcGetSystemTick() - t; b3_gpu_stage = 2; in_frame = 1; fb_drawn = 0; ring_at = 0; prog_cur = -1; cur_rt = 0; b3comb_reset(); forget(); }
+static void wipe(GLbitfield m); static C3D_RenderTarget *target(void) { frame(); C3D_RenderTarget *t = cur_fbo ? tx[fb[cur_fbo].tex].target : screen; if (t && t != cur_rt) { fb_flush(); C3D_FrameDrawOn(t); cur_rt = t; wipe(GL_DEPTH_BUFFER_BIT); } return t; } // как на Vita: глубина при смене холста начинается заново, цвет остаётся
 static void rows_box(float *x, float *y) { if (cur_fbo) { tx_t *t = &tx[fb[cur_fbo].tex]; *x = (float)t->t.pw / t->t.w; *y = (float)t->t.ph / t->t.h; } else { *x = 800.f / 960; *y = 240.f / 544; } }
 static void window_(void) // окно и обрезка: на экране картинка повёрнута
 {
@@ -176,7 +177,7 @@ static void wipe(GLbitfield m)
     use(S_mesh); UF(0, 1, 0, 0, 0); UF(1, 0, 1, 0, 0); UF(2, 0, 0, 0, -.5f); UF(3, 0, 0, 0, 1); UF(uCM, 0, 0, 0, 0); UF(uCA, cc[0], cc[1], cc[2], cc[3]); UF(uT0, 0, 0, 0, 0);
     C3D_DepthMap(true, 0, 1); C3D_CullFace(GPU_CULL_NONE); C3D_AlphaTest(false, GPU_ALWAYS, 0); C3D_StencilTest(false, GPU_ALWAYS, 0, 255, 255); C3D_ColorLogicOp(GPU_LOGICOP_COPY);
     C3D_DepthTest(true, GPU_ALWAYS, (m & GL_COLOR_BUFFER_BIT ? 15 : 0) | (m & GL_DEPTH_BUFFER_BIT ? GPU_WRITE_DEPTH : 0)); C3D_FogGasMode(GPU_NO_FOG, GPU_PLAIN_DENSITY, false); b3comb_flat();
-    C3D_AttrInfo *ai = C3D_GetAttrInfo(); C3D_BufInfo *bi = C3D_GetBufInfo(); AttrInfo_Init(ai); BufInfo_Init(bi); AttrInfo_AddLoader(ai, 0, GPU_FLOAT, 4); BufInfo_Add(bi, quad, 16, 1, 0); C3Di_UpdateContext(); flush_u(0); C3D_DrawArrays(GPU_TRIANGLE_STRIP, 0, 4); c3d_dirty = 1; memset(&K, 255, sizeof K); fog_cur = -1;
+    C3D_AttrInfo *ai = C3D_GetAttrInfo(); C3D_BufInfo *bi = C3D_GetBufInfo(); AttrInfo_Init(ai); BufInfo_Init(bi); AttrInfo_AddLoader(ai, 0, GPU_FLOAT, 4); AttrInfo_AddFixed(ai, 1); AttrInfo_AddFixed(ai, 2); AttrInfo_AddFixed(ai, 3); BufInfo_Add(bi, quad, 16, 1, 0); C3Di_UpdateContext(); flush_u(0); C3D_DrawArrays(GPU_TRIANGLE_STRIP, 0, 4); fb_drawn = 1; c3d_dirty = 1; memset(&K, 255, sizeof K); fog_cur = -1;
 }
 void glClear(GLbitfield m) { m &= GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT; if (m && target()) wipe(m); }
 static void mem_report(void) // куда ушла память
@@ -192,7 +193,7 @@ static void mem_report(void) // куда ушла память
 void b3g_presentar(int d)
 {
     if (dump_on) b3_print("ПОКАЗ %d", d);
-    static unsigned long long t; frame(); if (!cur_rt) { C3D_FrameDrawOn(screen); } u64 t1 = svcGetSystemTick(); if (ring_at) GSPGPU_FlushDataCache(ring[gl_frames & 1], ring_at); GSPGPU_FlushDataCache((void *)0x14000000, 64 << 20); C3D_FrameEnd(0); gl_us[2] += svcGetSystemTick() - t1; in_frame = 0; bury(); if (b3tex_pump()) tex_moved = 1; b3_shot();
+    static unsigned long long t; frame(); if (!cur_rt) { C3D_FrameDrawOn(screen); } b3_gpu_stage = 3; u64 t1 = svcGetSystemTick(); fb_flush(); if (ring_at) svcFlushProcessDataCache(CUR_PROCESS_HANDLE, (u32)ring[gl_frames & 1], ring_at); svcFlushProcessDataCache(CUR_PROCESS_HANDLE, 0x14000000u, 64 << 20); C3D_FrameSplit(GX_CMDLIST_FLUSH); C3D_FrameEnd(0); b3_gpu_stage = 0; gl_us[2] += svcGetSystemTick() - t1; in_frame = 0; bury(); if (b3tex_pump()) tex_moved = 1; b3_shot();
     if (gl_frames < 10) b3_print("КАДР %u: вызовов %u, кольцо %lu, холст %d", gl_frames + 1, gl_draws, ring_at, cur_rt == screen ? 0 : 1);
     static int dump = -1, dump_step; if (dump < 0) { dump = 0; FILE *f = fopen("dump.txt", "r"); if (f) { fscanf(f, "%d %d", &dump, &dump_step); fclose(f); } } dump_on = dump && ((int)gl_frames + 1 == dump || dump_step && (int)gl_frames + 1 > dump && ((int)gl_frames + 1 - dump) % dump_step == 0); // разбор одного кадра по вызовам
     unsigned long long n = svcGetSystemTick(); if (++gl_frames % 30 == 0) { if (gl_frames % 150 == 0) mem_report(); b3_print("КАДРЫ %u: %u мкс на кадр, вызовов %u, вершин %u, чип %d%%, команд %d%%, линейной %lu КБ, видео %lu КБ, кольцо %lu, мкс: рисование %u (отправка %u), конец %u, ожидание %u, картинок %u за %u, часы %u", gl_frames, (unsigned)((n - t) / 268 / 30), gl_draws / 30, gl_verts / 30, (int)(C3D_GetDrawingTime() * 6), (int)(C3D_GetCmdBufUsage() * 100), linearSpaceFree() >> 10, vramSpaceFree() >> 10, ring_at, (unsigned)(gl_us[0] / 268), (unsigned)(gl_us[1] / 268), (unsigned)(gl_us[2] / 8040), (unsigned)(gl_us[3] / 8040), b3_tex_n, b3_tex_us, b3_clocks / 30); b3_clocks = 0; memset(gl_us, 0, sizeof gl_us); b3_tex_n = b3_tex_us = 0; t = n; gl_draws = gl_verts = 0; }

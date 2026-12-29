@@ -48,7 +48,7 @@ void gfx_init(u32 w, u32 h) {
   for (int i = 0; i < U_N; i++) if ((u_[i] = shaderInstanceGetUniformLocation(pr_.vertexShader, un_[i])) < 0) LOG("шейдер: нет %s", un_[i]);
   fdv_ = DVLB_ParseFile((u32*)gfx_fast_shbin, gfx_fast_shbin_size); shaderProgramInit(&fpr_); shaderProgramSetVsh(&fpr_, &fdv_->DVLE[0]);
   fu_wvp_ = shaderInstanceGetUniformLocation(fpr_.vertexShader, "wvp");
-  if (C3D_TexInitVRAM(&white_, 8, 8, GPU_RGBA8) || C3D_TexInit(&white_, 8, 8, GPU_RGBA8)) { memset(white_.data, 0xff, 8 * 8 * 4); C3D_TexFlush(&white_); }
+  if (C3D_TexInitVRAM(&white_, 8, 8, GPU_RGBA8) || C3D_TexInit(&white_, 8, 8, GPU_RGBA8)) { memset(white_.data, 0xff, 8 * 8 * 4); C3D_TexFlush(&white_); __dsb(); }
   for (int i = 0; i < 2; i++) if (!(ring_[i] = linearAlloc(RING))) LOG("нет памяти под буфер кадра");
   selftest(); }
 // Режим SYNCDRAW ждёт следующего обновления экрана всегда, даже если кадр уже опоздал: в среднем это полобновления, 8 мс впустую. Поэтому ждём только видеочип, а перед показом проверяем,
@@ -81,7 +81,7 @@ static void begin(void) {
   sh_ = sl * gfx_deep;
   if (st != st_ || wd != wd_) { extern int gfx_hold; st_ = st; wd_ = wd; fit(); C3D_RenderTargetSetOutput(wd_ ? eye_[2] : eye_[0], GFX_TOP, GFX_LEFT, XFER); if (!gfx_hold) { if (st_) { gfxSetWide(false); gfxSet3D(true); } else { gfxSet3D(false); gfxSetWide(wd_ != 0); } }      // картинка загрузки плоская, одна на оба глаза
     LOG(st_ ? "3D включено (400x240 x2)" : wd_ ? "2D чёткий 800x240" : "2D обычный 400x240"); }
-  plat_at = 1; u64 t0 = svcGetSystemTick(); C3D_FrameBegin(0); vb_ = C3D_FrameCounter(0); twait_ += svcGetSystemTick() - t0; plat_at = 0; if (gdn_) drain(0); if (wide_ != gfx_wide) fit(); focus(); top_->frameBuf.height = (st_ || wd_) ? 800 : 400; fast_on_ = 0; C3D_BindProgram(&pr_); }
+  plat_at = 1; u64 t0 = svcGetSystemTick(); int rel = !threadGetCurrent(); if (rel) gil_give(); C3D_FrameBegin(0); if (rel) gil_take(); vb_ = C3D_FrameCounter(0); twait_ += svcGetSystemTick() - t0; plat_at = 0; if (gdn_) drain(0); if (wide_ != gfx_wide) fit(); focus(); top_->frameBuf.height = (st_ || wd_) ? 800 : 400; fast_on_ = 0; C3D_BindProgram(&pr_); }
 static void bury(void* p, C3D_RenderTarget* rt) { if (deadn_ < 1024) { dead_[deadn_].p = p; dead_[deadn_].rt = rt; dead_[deadn_++].fr = fr_; } else LOG1("очередь освобождения полна"); }
 #define EXT (1 << 20)                                     // тяжёлому кадру (Unfair XXL, уровень 6) двух мегабайт мало: берём добавочные куски, если память есть, и держим до выхода
 static void* ring(u32 n) {
@@ -217,7 +217,7 @@ static C3D_Tex* texture(u32 o) {
   u32 fr = linearSpaceFree(); if (fr < low_) low_ = fr;
   if (automip && isetc(t->t.fmt)) upload_automip(&t->t, o);
   else for (u32 i = 0; i <= mx; i++) upload(&t->t, i, o, i);
-  if (!on_vram) C3D_TexFlush(&t->t);
+  if (!on_vram) C3D_TexFlush(&t->t); else __dsb();
   t->ok = 1;
   u32 f = F(o, O_FMT); if ((f == 21 || f == 22) && !(F(o, O_USAGE) & 0x200) && w == F(o, O_W) && g == F(o, O_H)) { gfree(F(o, O_DATA)); F(o, O_DATA) = 0; }   // вторая копия не нужна
   return &t->t; }
@@ -292,7 +292,7 @@ static void uniforms(int rhw, int hascol, int hasnorm) {
     float wv[16], m[16]; mul(wv, d3.world[0], d3.view); mul(m, wv, d3.proj); for (int j = 1; j < 4; j++) V4(fu_wvp_ + j, m[j], m[4 + j], m[8 + j], m[12 + j]);
     int persp = d3.proj[15] == 0 && d3.proj[11] != 0; for (int j = 0; j < 4; j++) { wx_[j] = m[4 * j]; ww_[j] = persp ? m[4 * j + 3] : 0; } if (persp && !g_.flat) { pj_[0] = d3.proj[10]; pj_[1] = d3.proj[14]; } if (!persp) ww_[3] = conv_; pm_ = 1; chg_ = 1; return;
   }
-  C3D_BoolUnifSet(GPU_VERTEX_SHADER, u_[U_RHW], rhw); int lit = d3.rs[137] && !rhw; C3D_BoolUnifSet(GPU_VERTEX_SHADER, u_[U_LIT], lit); uvm(u_[U_UV0], 0); uvm(u_[U_UV1], 1);
+  C3D_BoolUnifSet(GPU_VERTEX_SHADER, u_[U_FLAT], g_.flat); C3D_BoolUnifSet(GPU_VERTEX_SHADER, u_[U_RHW], rhw); int lit = d3.rs[137] && !rhw; C3D_BoolUnifSet(GPU_VERTEX_SHADER, u_[U_LIT], lit); uvm(u_[U_UV0], 0); uvm(u_[U_UV1], 1);
   if (rhw) { for (int i = U_GEN0; i <= U_GEN; i++) C3D_BoolUnifSet(GPU_VERTEX_SHADER, u_[i], false); V4(u_[U_VPS], 2.f / d3.vp[2], -2.f / d3.vp[3], 0, 0); vo_[0] = -1 - 2.f * d3.vp[0] / d3.vp[2]; vo_[1] = 1 + 2.f * d3.vp[1] / d3.vp[3]; pm_ = rhw == 2 ? 2 : 0; chg_ = 1; return; }
   float wv[16], m[16]; mul(wv, d3.world[0], d3.view); mul(m, wv, d3.proj); for (int j = 1; j < 4; j++) V4(u_[U_WVP] + j, m[j], m[4 + j], m[8 + j], m[12 + j]);
   int persp = d3.proj[15] == 0 && d3.proj[11] != 0; for (int j = 0; j < 4; j++) { wx_[j] = m[4 * j]; ww_[j] = persp ? m[4 * j + 3] : 0; } if (persp && !g_.flat) { pj_[0] = d3.proj[10]; pj_[1] = d3.proj[14]; } if (!persp) ww_[3] = conv_; pm_ = 1; chg_ = 1;      // без перспективы сдвига нет
@@ -345,16 +345,12 @@ static int hidden(const Draw* d, const El* p, u32 nv) {
   float g = st_ && !g_.flat && d3.proj[15] == 0 && d3.proj[11] != 0 ? fabsf(sh_) : 0;      // 3D сдвигает точку не дальше g * (w + conv_)
   for (int s = 0; s < 6; s++) { float v = 0, r = 0, big = 0; for (int j = 0; j < 4; j++) { float q = s < 2 ? m[4 * j + 3] * (1 + g) + (s ? -m[4 * j] : m[4 * j]) : s < 4 ? m[4 * j + 3] + (s & 1 ? -m[4 * j + 1] : m[4 * j + 1]) : s == 4 ? m[4 * j + 2] : m[4 * j + 3] - m[4 * j + 2]; if (j < 3) { v += q * b->c[j]; r += fabsf(q) * b->e[j]; big += fabsf(q * b->c[j]); } else { v += q; big += fabsf(q); } }
     if (s < 2) v += g * conv_; if (v + r < -1e-3f - big * 1e-5f) { culled_++; return 1; } }      // запас на округление
-  if (d3.proj[15] == 0 && d3.proj[11] > .99f && d3.proj[11] < 1.01f) {      // отсечение за стеной тумана (без потери картинки) и далёких кустов/мелочи в «Олимпийских играх»
+  if (d3.proj[15] == 0 && d3.proj[11] > .99f && d3.proj[11] < 1.01f) {      // отсечение только за стеной тумана (без потери картинки и мигания плоских стен)
     float zc = m[3] * b->c[0] + m[7] * b->c[1] + m[11] * b->c[2] + m[15];
     float zr = fabsf(m[3]) * b->e[0] + fabsf(m[7]) * b->e[1] + fabsf(m[11]) * b->e[2];
     float zmin = zc - zr;
     u32 md = d3.rs[35] ? d3.rs[35] : d3.rs[140];
     if (d3.rs[28] && md == 3) { float fe = fl(d3.rs[37]); if (fe > 1.f && zmin > fe) { culled_++; return 1; } }
-#ifdef KAL_OLYMPIC
-    if (zmin > 55.f && (d3.rs[15] || (d3.rs[27] && d3.rs[19] == 5 && d3.rs[20] == 6))) { culled_++; return 1; }
-    if (zmin > 12.f && zr * fabsf(d3.proj[5]) < zmin * .014f) { culled_++; return 1; }
-#endif
   }
   return 0; }
 // ---- проба: вызов нового вида (вершины, слои, режимы) первый раз рисуем отдельно и по частям и ждём видеочип. Встал – журнал назовёт вызов и часть. Каждый вид пробуется один раз, дальше всё идёт как обычно
@@ -500,7 +496,7 @@ extern int gfx_hold;                                     // plat_3ds_ui.c: на�
 void gfx_present(void) {
   begin(); use(d3.back); int W = scrw();
   if (ox_ || oy_) { plain(); if (ox_) { overlay(0, 0, ox_, 240, 0, 0xff000000, 0); overlay(W - ox_, 0, W, 240, 0, 0xff000000, 0); } if (oy_) { overlay(0, 0, W, oy_, 0, 0xff000000, 0); overlay(0, 240 - oy_, W, 240, 0, 0xff000000, 0); } }
-  if (d3.draws && gfx_hold) { gfx_hold = 0; C3D_RenderTargetSetOutput(wd_ ? eye_[2] : eye_[0], GFX_TOP, GFX_LEFT, XFER); if (st_) { gfxSetWide(false); gfxSet3D(true); } else { gfxSet3D(false); gfxSetWide(wd_ != 0); } } eye_[0]->used = !gfx_hold && !wd_; eye_[1]->used = st_ && !gfx_hold; eye_[2]->used = !gfx_hold && wd_; float cb = C3D_GetCmdBufUsage(); plat_at = 2; { u64 t0 = svcGetSystemTick(); vsync(); twait_ += svcGetSystemTick() - t0; } C3D_FrameSplit(GX_CMDLIST_FLUSH); C3D_FrameEnd(0); plat_at = 0; inframe_ = 0; if (cb > .8f) LOG1("буфер команд занят на %d %%", (int)(cb * 100));
+  if (d3.draws && gfx_hold) { gfx_hold = 0; C3D_RenderTargetSetOutput(wd_ ? eye_[2] : eye_[0], GFX_TOP, GFX_LEFT, XFER); if (st_) { gfxSetWide(false); gfxSet3D(true); } else { gfxSet3D(false); gfxSetWide(wd_ != 0); } } eye_[0]->used = !gfx_hold && !wd_; eye_[1]->used = st_ && !gfx_hold; eye_[2]->used = !gfx_hold && wd_; float cb = C3D_GetCmdBufUsage(); plat_at = 2; { u64 t0 = svcGetSystemTick(); int rel = !threadGetCurrent(); if (rel) gil_give(); vsync(); if (rel) gil_take(); twait_ += svcGetSystemTick() - t0; } C3D_FrameSplit(GX_CMDLIST_FLUSH); C3D_FrameEnd(0); plat_at = 0; inframe_ = 0; if (cb > .8f) LOG1("буфер команд занят на %d %%", (int)(cb * 100));
   if (d3.frame < 5 || d3.frame % 120 == 0) LOG("кадр %u: вызовов %u (за кадром %u), треугольников %u, отрисовка %.2f мс из %.1f, память игры %u КБ (пик %u), linear свободно %u КБ, VRAM %u КБ, куча %u КБ", d3.frame, d3.draws, culled_, d3.prims, tdraw_ / (SYSCLOCK_ARM11 / 1000.0), (double)C3D_GetProcessingTime(), mem_used >> 10, mem_peak >> 10, (u32)linearSpaceFree() >> 10, (u32)vramSpaceFree() >> 10, (u32)mallinfo().arena >> 10);
   { static u32 n, k; static u64 s0; u64 t = svcGetSystemTick(); if (!s0) s0 = tlast_ = t; u32 ms = (t - tlast_) / (SYSCLOCK_ARM11 / 1000); tlast_ = t; if (ms > tmax_) tmax_ = ms; tsum_ += tdraw_; gsum_ += (u64)(C3D_GetDrawingTime() * 1000); n++;      // раз в секунду – кадры в секунду, раз в 10 секунд – строка в журнал
     if (t - s0 >= SYSCLOCK_ARM11) { gfx_fps = (int)(n * (float)SYSCLOCK_ARM11 / (t - s0) + .5f); static u32 N; N += n; n = 0; s0 = t; if (++k == 10) { const float q = SYSCLOCK_ARM11 / 1000.f; LOG("скорость: %.1f кадров в секунду, худший кадр %u мс; на кадр: отрисовка %.1f, ожидание %.1f, видеочип %.1f мс; звук %u мс в секунду", N / 10.f, tmax_, tsum_ / q / N, twait_ / q / N, gsum_ / 1000.f / N, (u32)(snd_time / q / 10)); snd_time = 0; k = N = tmax_ = 0; tsum_ = twait_ = gsum_ = 0; } } }

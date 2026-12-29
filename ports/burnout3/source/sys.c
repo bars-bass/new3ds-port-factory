@@ -150,8 +150,17 @@ static char lb[16384]; static int lb_n; static LightLock lb_l = 1;
 void b3_print(const char *f, ...) { char b[514]; va_list a; va_start(a, f); int n = vsnprintf(b, 512, f, a); va_end(a); if (n > 511) n = 511; if (n < 0) return; svcOutputDebugString(b, n); b[n++] = '\n'; LightLock_Lock(&lb_l); if (lb_n + n <= (int)sizeof lb) memcpy(lb + lb_n, b, n), lb_n += n; LightLock_Unlock(&lb_l); }
 static void log_file(void *x)
 {
+    extern unsigned gl_frames; extern volatile int b3_gpu_stage; unsigned last_f = 0; int stall = 0;
     static char o[sizeof lb]; FILE *f = fopen(BASE "b3.log", "wb"); if (!f) return; setvbuf(f, 0, _IONBF, 0);
-    for (int all = 0; all < 4 << 20;) { svcSleepThread(3000000000ll); LightLock_Lock(&lb_l); int n = lb_n; memcpy(o, lb, n); lb_n = 0; LightLock_Unlock(&lb_l); if (n) fwrite(o, 1, n, f), all += n; }
+    for (int all = 0; all < 4 << 20;) {
+        svcSleepThread(3000000000ll);
+        if (gl_frames != last_f) { last_f = gl_frames; stall = 0; }
+        else if (gl_frames > 0 && (++stall == 2 || stall == 5)) {
+            u32 s = 0, c[5] = { 0 }; GSPGPU_ReadHWRegs(0x400034, &s, 4); GSPGPU_ReadHWRegs(0x4018E0, c, 20);
+            b3_print("СТОРОЖ GPU: кадр %u стоит %d с, этап %d, видеочип %08lx, команды: размер %lx адрес %lx идут %lx", gl_frames, stall * 3, b3_gpu_stage, s, c[0], c[2], c[4]);
+        }
+        LightLock_Lock(&lb_l); int n = lb_n; memcpy(o, lb, n); lb_n = 0; LightLock_Unlock(&lb_l); if (n) fwrite(o, 1, n, f), all += n;
+    }
     fclose(f);
 }
 int sceClibPrintf(const char *f, ...) { char b[600]; va_list a; va_start(a, f); int n = vsnprintf(b, sizeof b, f, a); va_end(a); if (n > 599) n = 599; if (n && b[n - 1] == '\n') n--; svcOutputDebugString(b, n); return n; }
@@ -207,7 +216,7 @@ int main(void)
 {
     t0 = svcGetSystemTick(); osSetSpeedupEnable(true); APT_SetAppCpuTimeLimit(30); gfxInitDefault(); gfxSetWide(true); mkdir("sdmc:/3ds", 0777); mkdir("sdmc:/3ds/burnout3", 0777);
     { struct stat as; int is_auto = !stat(BASE "auto.txt", &as);
-      PortUpdaterCfg u = { "burnout3", "Burnout 3: Takedown", "1.0.1", 101, 0x000400000FB3A500ull, "sdmc:/3ds/burnout3", NULL, NULL, NULL, is_auto };
+      PortUpdaterCfg u = { "burnout3", "Burnout 3: Takedown", "1.0.2", 102, 0x000400000FB3A500ull, "sdmc:/3ds/burnout3", NULL, NULL, NULL, is_auto };
       if (port_updater_run(&u)) { gfxExit(); return 0; } }
     romfsInit(); irrstInit(); defaults(); gspSetEventCallback(GSPGPU_EVENT_VBlank0, vbl, 0, false);
     b3_print("память: приложению %lu МБ, куча %lu КБ, линейная %lu КБ", b3_total_kb >> 10, __ctru_heap_size >> 10, __ctru_linear_heap_size >> 10);

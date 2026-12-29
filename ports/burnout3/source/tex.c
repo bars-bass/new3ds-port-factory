@@ -60,7 +60,7 @@ static void worker(void *a)
     for (;;)
     {
         job_t *j = 0; LightLock_Lock(&jl); for (int i = 0; i < JOBS; i++) if (jobs[i].st == WAIT && (!j || (int)(jobs[i].no - j->no) < 0)) j = &jobs[i]; if (j) j->st = WORK; LightLock_Unlock(&jl);
-        if (!j) { LightEvent_Wait(&je); continue; } if (levels(j, 0, j->upto)) GSPGPU_FlushDataCache(j->data, j->size); LightLock_Lock(&jl); j->st = DONE; LightLock_Unlock(&jl);
+        if (!j) { LightEvent_Wait(&je); continue; } if (levels(j, 0, j->upto)) svcFlushProcessDataCache(CUR_PROCESS_HANDLE, (u32)j->data, j->size); LightLock_Lock(&jl); j->st = DONE; LightLock_Unlock(&jl);
     }
 }
 static void job_free(job_t *j) { free(j->src); j->src = 0; job_mem -= j->size; j->st = FREE; }

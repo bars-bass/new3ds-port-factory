@@ -209,13 +209,13 @@ void plat_snd_lock(void) { LightLock_Lock(&sl_); }
 void plat_snd_unlock(void) { LightLock_Unlock(&sl_); }
 volatile u64 snd_time;                                    // время смешивания, такты: gfx_pica.c пишет его в журнал
 static LightEvent se_; static void scb(void* p) { LightEvent_Signal(&se_); }
-static void audio(void* live) {                          // четыре куска по 10 мс; без DSP звук считается по часам и никуда не идёт
+static void audio(void* live) {                          // шесть кусков по 10 мс (60 мс запас против подгрузок озвучки); без DSP звук считается по часам
   static s16 dump[2 * SND_N]; if (!live) { u64 n = 0, t = plat_us(); for (;;) { svcSleepThread(5000000); if (limit_ && plat_us() > (limit_ + 15) * 1000000ull) { plat_log("зависло"); rt_trace(rt_ctx); plat_exit(5); } while (n * SND_N * 1000000 / SND_RATE < plat_us() - t) { snd_mix(dump); n++; } } }
-  s16* m = linearAlloc(4 * 4 * SND_N); if (!m) { plat_log("нет памяти под звук"); return; } static ndspWaveBuf w[4]; for (int i = 0; i < 4; i++) { w[i].data_vaddr = m + i * 2 * SND_N; w[i].nsamples = SND_N; w[i].status = NDSP_WBUF_DONE; }
+  s16* m = linearAlloc(6 * 4 * SND_N); if (!m) { plat_log("нет памяти под звук"); return; } static ndspWaveBuf w[6]; for (int i = 0; i < 6; i++) { w[i].data_vaddr = m + i * 2 * SND_N; w[i].nsamples = SND_N; w[i].status = NDSP_WBUF_DONE; }
 #ifdef REC
   snd_capmax = REC * SND_RATE; snd_cap = linearAlloc(snd_capmax * 4); plat_log("запись звука: %s", snd_cap ? "идёт" : "нет памяти");
 #endif
-  for (;;) { for (int i = 0; i < 4; i++) { while (w[i].status != NDSP_WBUF_DONE) { LightEvent_Wait(&se_); while (!snd_on_) svcSleepThread(1000000000); if (limit_ && plat_us() > (limit_ + 15) * 1000000ull) { plat_log("зависло"); rt_trace(rt_ctx); plat_exit(5); } } if (stop_) memset((void*)w[i].data_vaddr, 0, 4 * SND_N); else { u64 t = svcGetSystemTick(); snd_mix((s16*)w[i].data_vaddr); snd_time += svcGetSystemTick() - t; } DSP_FlushDataCache(w[i].data_vaddr, 4 * SND_N); ndspChnWaveBufAdd(0, &w[i]); } } }
+  for (;;) { for (int i = 0; i < 6; i++) { while (w[i].status != NDSP_WBUF_DONE) { LightEvent_Wait(&se_); while (!snd_on_) svcSleepThread(1000000000); if (limit_ && plat_us() > (limit_ + 15) * 1000000ull) { plat_log("зависло"); rt_trace(rt_ctx); plat_exit(5); } } if (stop_) memset((void*)w[i].data_vaddr, 0, 4 * SND_N); else { u64 t = svcGetSystemTick(); snd_mix((s16*)w[i].data_vaddr); snd_time += svcGetSystemTick() - t; } svcFlushProcessDataCache(CUR_PROCESS_HANDLE, (u32)w[i].data_vaddr, 4 * SND_N); ndspChnWaveBufAdd(0, &w[i]); } } }
 static void tick(void* p);
 int plat_audio_start(void) {
   Result r = ndspInit(); int live = snd_on_ = R_SUCCEEDED(r); if (!live) plat_log("звука не будет: ndspInit %08lx. Нужен файл sdmc:/3ds/dspfirm.cdc (меню Rosalina, Dump DSP firmware)", r);
@@ -273,7 +273,7 @@ int main(void) {
   static char test[32], camp[48];
   osSetSpeedupEnable(true); gfxInitDefault(); LightLock_Init(&gil_); LightLock_Init(&lg_); LightLock_Init(&sl_); CondVar_Init(&cv_); t0_ = svcGetSystemTick();
   mkdir("sdmc:/3ds", 0777); mkdir(DIR, 0777); log_ = fopen(DIR "/log.txt", "w"); FILE* f = fopen(DIR "/autotest.txt", "r"); if (f) { int v = 0; fscanf(f, "%lu %d %31s %47s", (unsigned long*)&limit_, &v, test, camp); rt_verbose = v % 10; snap_ = v / 10; fclose(f); } play_ = !strcmp(test, "play"); if (play_) *test = 0; con_ = limit_ && !play_;
-  { PortUpdaterCfg u = { GAME_ID, game_title_en(), "1.0.1", 101, GAME_TID, DIR, NULL, NULL, NULL, limit_ != 0 };
+  { PortUpdaterCfg u = { GAME_ID, game_title_en(), "1.0.2", 102, GAME_TID, DIR, NULL, NULL, NULL, limit_ != 0 };
     if (port_updater_run(&u)) { gfxExit(); return 0; } }
   consoleInit(GFX_BOTTOM, 0); fontEnsureMapped();
   plat_log("программа от " __DATE__ " " __TIME__); int pack = base(); if (!envIsHomebrew()) update(); snprintf(rt_root, 256, pack ? "romfs:/game" : DIR "/game"); if (pack) k_pack("romfs:/alias.txt");      // CIA со всей игрой внутри или файлы на SD
