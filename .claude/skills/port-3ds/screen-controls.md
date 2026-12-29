@@ -46,6 +46,16 @@ Mandatory (owner's request of 29.12.2026):
 - Before any release, **visually inspect emulator screenshots** of the main menu, pause menu, settings, save/load screens, dialogue/prompts, and in-level HUD. Never rely on logs alone.
 - Unreadable pixel-mush UI text is a release blocker. Fix it by scaling up text/UI elements, adjusting font texture filtering/mipmaps, redrawing or replacing tiny bitmap fonts, or mirroring critical fine text cleanly on the bottom screen.
 
+## In-game image sharpness without losing FPS (2D 800×240 wide mode, mipmaps, filtering)
+
+Mandatory (owner's request of 29.12.2026):
+
+- **True 2D `800×240` wide mode (`gfxSetWide(true)`):** the New 3DS top screen physically has 800 horizontal pixels. Whenever the 3D slider is at zero, render a single `800×240` frame instead of pixel-doubling `400×240` — this doubles horizontal sharpness for both 3D geometry and fine text at the same CPU and vertex cost (one pass instead of two eyes). Automatically switch back to stereoscopic `400×240` per eye as soon as the 3D slider is raised.
+- **FPS check and toggle:** GPU fillrate doubles in wide mode. When the port is CPU-bound (GPU < 3–4 ms), `800×240` is free; for fillrate-heavy scenes, measure real hardware FPS and provide a quick bottom-screen toggle (**"Sharp 800×240 (2D)"**).
+- **Mipmaps and hardware filtering:** generate mipmaps with `GPU_LINEAR` filtering and a mild negative `LOD bias` (`-0.25 .. -0.5`) for 3D world textures to eliminate distant shimmering/pixel-mush at zero FPS penalty.
+- **No ETC1 on text, UI, or sky gradients:** keep fonts, icons, and smooth gradients out of ETC1 (`RGBA8`, `LA8`, `RGBA4`, or dithered `RGB565`).
+- Follow the polish bar of top native 3DS ports (e.g., `EstebanPdN`): sharp presentation, legible fonts, offloading dense UI to the bottom screen when helpful, and custom Home Menu banners/icons.
+
 ## Home Menu icon and banner
 
 Mandatory (owner's request of 29.12.2026):
