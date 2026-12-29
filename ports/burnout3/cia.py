@@ -16,7 +16,8 @@ cia.art(d, d, 'Burnout 3: Takedown', own)
 r = cia.rsf(rom).replace('EnableCompress: true', f'EnableCompress: {"true" if ("--cia" in sys.argv or full) else "false"}').replace('StackSize: 0x40000', 'StackSize: 0x10000')
 if '--178' in sys.argv: r = r.replace('SystemModeExt: 124MB', 'SystemModeExt: 178MB')
 (d / 'app.rsf').write_text(r, encoding='utf-8', newline='\n')
-for k in ['cxi'] + ['cia'] * ('--cia' in sys.argv or full):
+kinds = ['cia'] if (full and '--cxi' not in sys.argv) else ['cxi'] + ['cia'] * ('--cia' in sys.argv or full)
+for k in kinds:
     o = b / f'burnout3{"-full" if full else ""}.{k}'; cia.run(cia.get('makerom'), '-f', k, '-o', o, '-rsf', d / 'app.rsf', '-elf', b / 'burnout3.elf', '-icon', d / 'icon.icn', '-banner', d / 'banner.bnr', '-target', 't', '-exefslogo')
     if k == 'cia':
         h = struct.unpack('<IHHIIIIQ', o.open('rb').read(32)); need = sum((x + 63) & ~63 for x in (h[0], h[3], h[4], h[5], h[7])) + h[6]
