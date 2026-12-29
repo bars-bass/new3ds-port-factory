@@ -82,7 +82,7 @@ git submodule update --init --depth 1      # fetch both forks into third_party
 
 ## Other public repositories
 
-This project builds on open-source work by others. Code from these repositories is not copied here: [tools/fetch.py](tools/fetch.py) downloads what is needed from the authors' sites, and versions and licences are recorded in [tools/manifest.json](tools/manifest.json).
+This project builds on open-source work by others. Apart from the parts listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md), their code is not copied here: [tools/fetch.py](tools/fetch.py) downloads what is needed from the authors' sites, and versions and licences are recorded in [tools/manifest.json](tools/manifest.json).
 
 | Purpose | Repositories |
 |---|---|
@@ -95,6 +95,8 @@ This project builds on open-source work by others. Code from these repositories 
 Full list: [docs/links.md](docs/links.md).
 
 ## Legal
+
+Our own code is under the [MIT licence](LICENSE). Third-party parts and what the licence does not cover are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 XXL engine addresses and struct fields come from xxl-inspector (Adrian Geuss) and aoxxl_coop (Qupci); the level file format is documented in XXL-Editor (AdrienTD); all three projects are under the MIT licence. InstallShield installer archives are unpacked following [unshield](https://github.com/twogood/unshield) (MIT).
 

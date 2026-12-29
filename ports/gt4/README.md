@@ -1,6 +1,6 @@
 # Gran Turismo 4 for New 3DS
 
-Port based on [GT4 Revisited](https://github.com/matt-pulsipher/GT4-revisited) (MIT, commit `2be85efd`, `gt3r` engine `91905059`).
+Port based on [GT4 Revisited](https://github.com/matt-pulsipher/GT4-revisited) (MIT, commit `2be85efd`, `gt3r` engine `91905059`). Copyright (c) 2026 Matthew Pulsipher and the contributors, [licence text](LICENSE-GT4-Revisited.txt).
 Requires your own SCUS-97328 v1.01 disc image. Game assets live on the SD card or inside your personal CIA and are never published.
 
 ## Current status (28.12.2026)
