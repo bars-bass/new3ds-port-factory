@@ -1,0 +1,28 @@
+; Быстрый шейдер 3D-мира без света, генерации UV и второго слоя (~85% треугольников): без ветвлений.
+.fvec wvp[4]
+.constf k(0.0, 1.0, 0.00392156862, 0.0)
+.alias pos v0
+.alias col v2
+.alias tc0 v3
+.out outpos position
+.out outclr color
+.out outtc0 texcoord0
+.proc main
+	mov r2.xyz, pos.xyz
+	mov r2.w, k.yyyy
+	dp4 r0.x, wvp[0], r2
+	dp4 r0.y, wvp[1], r2
+	dp4 r0.z, wvp[2], r2
+	dp4 r0.w, wvp[3], r2
+	mov r3.x, r0.y
+	mov r3.y, -r0.x
+	add r3.z, r0.z, -r0.w
+	mov r3.w, r0.w
+	mov outpos, r3
+	mul outclr, k.zzzz, col.zyxw
+	mov r1.x, tc0.x
+	add r1.y, k.yyyy, -tc0.y
+	mov r1.zw, k.xxxx
+	mov outtc0, r1
+	end
+.end

@@ -101,10 +101,11 @@ static void watch(void* p) {
     svcSleepThread(1000000000); { static int syn; FILE* l = log_; if (l && !once_ && syn != rn_) { syn = rn_; fsync(fileno(l)); } }      // libctru пишет без сброса: если консоль выключить кнопкой, хвост журнала пропадёт
     if (exc_[0] && !ex++) { svcSleepThread(2000000000); plat_log("сторож: сбой вида %lu, код %lx, вызван из %lx, адрес %lx, повторных %lu", exc_[0] - 1, exc_[1], exc_[2], exc_[3], exc_[4]); }
     if (n >= 20) { hidScanInput(); if ((hidKeysHeld() & (KEY_START | KEY_SELECT)) == (KEY_START | KEY_SELECT)) { plat_log("игра висит, выход по START+SELECT"); plat_exit(6); } }
-    if (stop_ || d3.frame != f) { f = d3.frame; n = said = 0; continue; } if (++n % 20 && !(n == 5 && plat_at == 1) || said++ > 5) continue;
+    if (stop_ || d3.frame != f) { f = d3.frame; n = said = 0; continue; } if (++n % 15 && !(n == 5 && plat_at == 1) || said++ > 5) continue;
     u32 a[4] = {0}, b[4] = {0}, s = 0, t = 0, c[5] = {0}; GSPGPU_ReadHWRegs(0x400010, a, 16); GSPGPU_ReadHWRegs(0x400020, b, 16); GSPGPU_ReadHWRegs(0x400034, &s, 4); GSPGPU_ReadHWRegs(0x400C18, &t, 4); GSPGPU_ReadHWRegs(0x4018E0, c, 20);
     plat_log("сторож: кадр %lu стоит %lu с, главный поток: %s; видеочип %08lx, заливка %lx %lx, перенос %lx, команды: размер %lx адрес %lx идут %lx", f, n, W[plat_at & 3], s, a[3], b[3], t, c[0], c[2], c[4]); if (!plat_at) { void k_threads(void); rt_trace(rt_ctx); k_threads(); }
-    if (plat_at == 1 && n >= 20) ui_lines("Видеочип остановился", ring_, rn_ < 10 ? rn_ : 10, rn_ < 10 ? 0 : rn_ % 10, "START+SELECT – выход"); } }
+    if (log_) fsync(fileno(log_));
+    if (plat_at == 1 && n >= 10) ui_lines("Видеочип остановился", ring_, rn_ < 10 ? rn_ : 10, rn_ < 10 ? 0 : rn_ % 10, "START+SELECT – выход"); } }
 typedef struct { void (*fn)(void*); void* a; } Tr;
 static void tramp(void* p) { Tr t = *(Tr*)p; free(p); threadOnException(crash, est_ + sizeof est_, WRITE_DATA_TO_HANDLER_STACK); t.fn(t.a); }      // сбой в любом потоке попадает в журнал
 void plat_thread(void (*fn)(void*), void* a) { Tr* t = malloc(sizeof *t); if (t) *t = (Tr){fn, a}; if (!t || !threadCreate(tramp, t, 256 << 10, 0x2F, -2, true)) { plat_log("нет памяти под поток"); plat_exit(1); } }
@@ -272,7 +273,7 @@ int main(void) {
   static char test[32], camp[48];
   osSetSpeedupEnable(true); gfxInitDefault(); LightLock_Init(&gil_); LightLock_Init(&lg_); LightLock_Init(&sl_); CondVar_Init(&cv_); t0_ = svcGetSystemTick();
   mkdir("sdmc:/3ds", 0777); mkdir(DIR, 0777); log_ = fopen(DIR "/log.txt", "w"); FILE* f = fopen(DIR "/autotest.txt", "r"); if (f) { int v = 0; fscanf(f, "%lu %d %31s %47s", (unsigned long*)&limit_, &v, test, camp); rt_verbose = v % 10; snap_ = v / 10; fclose(f); } play_ = !strcmp(test, "play"); if (play_) *test = 0; con_ = limit_ && !play_;
-  { PortUpdaterCfg u = { GAME_ID, game_title_en(), "1.0.0", 100, GAME_TID, DIR, NULL, NULL, NULL, limit_ != 0 };
+  { PortUpdaterCfg u = { GAME_ID, game_title_en(), "1.0.1", 101, GAME_TID, DIR, NULL, NULL, NULL, limit_ != 0 };
     if (port_updater_run(&u)) { gfxExit(); return 0; } }
   consoleInit(GFX_BOTTOM, 0); fontEnsureMapped();
   plat_log("программа от " __DATE__ " " __TIME__); int pack = base(); if (!envIsHomebrew()) update(); snprintf(rt_root, 256, pack ? "romfs:/game" : DIR "/game"); if (pack) k_pack("romfs:/alias.txt");      // CIA со всей игрой внутри или файлы на SD

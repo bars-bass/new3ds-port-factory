@@ -4,9 +4,9 @@
   "updated": "29.12.2026",
   "ports": {
     "xxl": {
-      "version": "1.0.0",
-      "build": 100,
-      "notes": "800x240 2D sharpness, custom Home Menu art, OTA patch updater",
+      "version": "1.0.1",
+      "build": 101,
+      "notes": "PICA200 fast shader, VRAM textures, LogicOp copy, 3D output fix, Wi-Fi updater fix",
       "code_url": "",
       "code_size": 0,
       "code_sha256": "",
@@ -15,9 +15,9 @@
       "exh_sha256": ""
     },
     "xxl2": {
-      "version": "1.0.0",
-      "build": 100,
-      "notes": "800x240 2D sharpness, 6 boss fixes, custom Home Menu art, OTA patch updater",
+      "version": "1.0.1",
+      "build": 101,
+      "notes": "Fix real-hardware startup hang, PICA200 fast shader + VRAM textures, 3D output fix, Wi-Fi updater fix",
       "code_url": "",
       "code_size": 0,
       "code_sha256": "",
@@ -26,9 +26,9 @@
       "exh_sha256": ""
     },
     "olympic": {
-      "version": "1.0.0",
-      "build": 100,
-      "notes": "800x240 2D sharpness, custom Home Menu art, OTA patch updater",
+      "version": "1.0.1",
+      "build": 101,
+      "notes": "Major PICA200 FPS boost (fast shader, VRAM textures, auto-mipmaps, LogicOp copy, dynamic 400x240 3D / 800x240 UI), 3D fix, Wi-Fi updater fix",
       "code_url": "",
       "code_size": 0,
       "code_sha256": "",

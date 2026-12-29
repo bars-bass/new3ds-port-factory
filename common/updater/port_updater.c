@@ -427,21 +427,67 @@ static int tcp_connect_timeout(const char* host, int port, int timeout_ms) {
     }
 
     if (rc < 0) {
-        fd_set wfds;
-        FD_ZERO(&wfds);
-        FD_SET(fd, &wfds);
-        struct timeval tv;
-        tv.tv_sec = timeout_ms / 1000;
-        tv.tv_usec = (timeout_ms % 1000) * 1000;
-        rc = select(fd + 1, NULL, &wfds, NULL, &tv);
-        if (rc <= 0) { ULOG("connect select rc=%d errno=%d", rc, errno); close(fd); return -1; }
-        int so_err = 0;
-        socklen_t slen = sizeof(so_err);
-        if (getsockopt(fd, SOL_SOCKET, SO_ERROR, &so_err, &slen) == 0 && so_err != 0) {
-            ULOG("connect so_err=%d", so_err);
-            close(fd);
-            return -1;
+        /* On real 3DS soc:U, select() may wake before TCP handshake finishes and
+         * getsockopt(SO_ERROR) returns raw 3DS SOC error codes (-26 = EINPROGRESS,
+         * -7 = EALREADY, -6 = EAGAIN, -38 = EISCONN). Loop until connected or deadline. */
+        uint64_t deadline = svcGetSystemTick() + (uint64_t)timeout_ms * (SYSCLOCK_ARM11 / 1000);
+        int connected = 0;
+        for (;;) {
+            uint64_t now = svcGetSystemTick();
+            if (now >= deadline) {
+                ULOG("connect timeout errno=%d", errno);
+                close(fd);
+                return -1;
+            }
+            int rem_ms = (int)((deadline - now) / (SYSCLOCK_ARM11 / 1000));
+            if (rem_ms > 250) rem_ms = 250;
+            if (rem_ms < 20) rem_ms = 20;
+
+            fd_set wfds;
+            FD_ZERO(&wfds);
+            FD_SET(fd, &wfds);
+            struct timeval tv;
+            tv.tv_sec = rem_ms / 1000;
+            tv.tv_usec = (rem_ms % 1000) * 1000;
+            rc = select(fd + 1, NULL, &wfds, NULL, &tv);
+            if (rc < 0) {
+                if (errno == EINTR) continue;
+                ULOG("connect select rc=%d errno=%d", rc, errno);
+                close(fd);
+                return -1;
+            }
+            if (rc == 0) continue;
+
+            int so_err = 0;
+            socklen_t slen = sizeof(so_err);
+            if (getsockopt(fd, SOL_SOCKET, SO_ERROR, &so_err, &slen) == 0) {
+                if (so_err == 0 || so_err == -38 || so_err == EISCONN) {
+                    connected = 1;
+                    break;
+                }
+                if (so_err == -26 || so_err == EINPROGRESS ||
+                    so_err == -7  || so_err == EALREADY ||
+                    so_err == -6  || so_err == EAGAIN || so_err == EWOULDBLOCK) {
+                    int rc2 = connect(fd, (struct sockaddr*)&sin, sizeof(sin));
+                    if (rc2 == 0 || errno == EISCONN) {
+                        connected = 1;
+                        break;
+                    }
+                    if (errno == EINPROGRESS || errno == EALREADY || errno == EAGAIN || errno == EWOULDBLOCK) {
+                        svcSleepThread(25000000LL);
+                        continue;
+                    }
+                    ULOG("connect retry fail errno=%d so_err=%d", errno, so_err);
+                    close(fd);
+                    return -1;
+                }
+                ULOG("connect so_err=%d", so_err);
+                close(fd);
+                return -1;
+            }
+            svcSleepThread(25000000LL);
         }
+        if (!connected) { close(fd); return -1; }
     }
     return fd; /* stays O_NONBLOCK; all I/O uses select() with timeout_ms */
 }

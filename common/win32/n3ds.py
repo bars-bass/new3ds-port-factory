@@ -21,7 +21,7 @@ def one(f):
     r = subprocess.run([B / f'arm-none-eabi-gcc{EXE}', '-c', *F, '-o', str(o3 / (f.stem + '.o')), str(f)], env=env, capture_output=True, text=True, errors='replace')
     if r.returncode: err.append((f.name, r.stderr[:2500]))
 t = time.time(); T = kit / 'tools/bin'
-for n in ('gfx_pica', 'film'):
+for n in ('gfx_pica', 'gfx_fast', 'film'):
     subprocess.run([str(T / f'picasso{EXE}'), '-o', str(o3 / f'{n}.shbin'), str(here / f'{n}.v.pica')], check=True)
     (o3 / f'{n}_s.s').write_text(subprocess.run([str(T / f'bin2s{EXE}'), '-a', '4', '-H', str(o3 / f'{n}_shbin.h'), str(o3 / f'{n}.shbin')], check=True, capture_output=True, text=True).stdout + '\n')
     subprocess.run([str(B / f'arm-none-eabi-gcc{EXE}'), *A, '-c', '-o', str(o3 / f'{n}_s.o'), str(o3 / f'{n}_s.s')], check=True, env=env, capture_output=True)
@@ -35,7 +35,7 @@ for i, p in enumerate(P):
     if not K: continue
     P[i] = o3 / ('w_' + p.name); subprocess.run([str(B / f'arm-none-eabi-objcopy{EXE}'), *(q for n in K for q in (f'--weaken-symbol={n}', f'--add-symbol=x_{n}=.text.{n}:0,global,function')), str(p), str(P[i])], check=True, env=env); NAT = [n for n in NAT if n not in K]
 if NAT: sys.exit(f'нет функций для подмены: {NAT}')
-rsp = o3 / 'link.rsp'; rsp.write_text('\n'.join('"' + str(p).replace('\\', '/') + '"' for p in [*P, *(o3 / (f.stem + '.o') for f in src), o3 / 'gfx_pica_s.o', o3 / 'film_s.o']))
+rsp = o3 / 'link.rsp'; rsp.write_text('\n'.join('"' + str(p).replace('\\', '/') + '"' for p in [*P, *(o3 / (f.stem + '.o') for f in src), o3 / 'gfx_pica_s.o', o3 / 'gfx_fast_s.o', o3 / 'film_s.o']))
 elf = o3 / 'xxl.elf'
 for cmd in ([B / f'arm-none-eabi-gcc{EXE}', '-specs=3dsx.specs', '-g', *A, f'-Wl,-Map,{o3 / "xxl.map"}', f'@{rsp}', f'-L{kit / "portlibs/3ds/lib"}', f'-L{kit / "libctru/lib"}', '-lmbedtls', '-lmbedx509', '-lmbedcrypto', '-lcitro3d', '-lctru', '-lm', *(['-Wl,--wrap=f_004600a0'] if X1 else []), *os.environ.get('LD_EXTRA', '').split(), '-o', elf], [B / f'arm-none-eabi-size{EXE}', elf],
             [kit / f'tools/bin/smdhtool{EXE}', '--create', 'XXL', 'Ported with New 3DS Port Factory', 'New 3DS Port Factory', kit / 'libctru/default_icon.png', o3 / 'xxl.smdh'], [kit / f'tools/bin/3dsxtool{EXE}', elf, o3 / 'xxl.3dsx', f'--smdh={o3 / "xxl.smdh"}']):
