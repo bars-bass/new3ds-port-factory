@@ -37,3 +37,29 @@ There are two layouts, so the port must know what is on screen now. The overlay 
 - The bottom-screen menu has a "Camera" entry: normal, inverted up/down, as in the original. Tastes differ, let the human choose.
 - The check: `-DPAD_SEQ` and the signs `> < ^ v` in `seq.txt` with pauses between them; compare the screenshots before and after. **A picture that stands still is not "right" but "not checked"**: the camera may be fixed, no gamepad may be chosen, or `screen.txt` may be set to the "keys" mode.
 - If you jumped into a level past the menu, the buttons may be silent: the game picks the gamepad on the title screen. Press a button there first, then jump.
+
+## UI text readability (400×240 / 320×240)
+
+Mandatory (owner's request of 29.12.2026):
+
+- The New 3DS top screen is **400×240** (bottom screen 320×240). PC/PS2/Xbox UI text designed for 640×480+ often collapses into an unreadable smear of pixels when naively downscaled.
+- Before any release, **visually inspect emulator screenshots** of the main menu, pause menu, settings, save/load screens, dialogue/prompts, and in-level HUD. Never rely on logs alone.
+- Unreadable pixel-mush UI text is a release blocker. Fix it by scaling up text/UI elements, adjusting font texture filtering/mipmaps, redrawing or replacing tiny bitmap fonts, or mirroring critical fine text cleanly on the bottom screen.
+
+## Home Menu icon and banner
+
+Mandatory (owner's request of 29.12.2026):
+
+- **Never use** raw gameplay screenshots (especially with timers or HUD) or bare abbreviation placeholders on a flat background (`B3`, `XXL`, `GT4`).
+- Create **dedicated, properly composed** assets for every port:
+  - **Banner (`256×128`)** — recognizable cover art and game logo with clean framing and no clipped letters;
+  - **Icon (`48×48`)** — a dedicated square composition (bold emblem, logo, or character art legible at 48×48 on the Home Menu), not a blind center crop of the banner;
+  - **Full title** in SMDH (e.g., `Asterix & Obelix XXL 2`, `Burnout 3: Takedown`, `Gran Turismo 4`), never shortened codes.
+- Visually inspect the generated `banner.png` and `icon.png` before packing the CIA.
+
+## Self-contained CIA packaging (no SD "forwarder" shortcuts)
+
+Mandatory (owner's request of 29.12.2026):
+
+- Pack all game assets (losslessly compressed) **directly inside the `.cia` (`RomFS`)**, so the user can install and cleanly uninstall the entire game in one step via FBI (`Delete Title and Ticket`). Keep only saves, settings, and logs on the SD card under `/3ds/<game>/`.
+- A "shortcut CIA + separate asset folder on SD" layout is allowed only as a last resort when compressed assets physically exceed the 4 GB FAT32/NCCH size limit — and in that case, explicitly warn the user and document the exact SD asset folder path to delete when uninstalling.
