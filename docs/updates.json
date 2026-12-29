@@ -48,9 +48,9 @@
       "exh_sha256": ""
     },
     "burnout3": {
-      "version": "1.0.0",
-      "build": 100,
-      "notes": "800x240 UI + 512x240 3D FBO, full RomFS CIA, custom art, OTA patch updater",
+      "version": "1.0.1",
+      "build": 101,
+      "notes": "Fix real-3DS loading screen GPU hang (GSPGPU_FlushDataCache on dynamic vertex/index ring and glBufferData, C3D_FixedAttribSet, rsq/rcp shader guards), PICA200 LogicOp copy + nearest mipmaps, Wi-Fi updater fix",
       "code_url": "",
       "code_size": 0,
       "code_sha256": "",

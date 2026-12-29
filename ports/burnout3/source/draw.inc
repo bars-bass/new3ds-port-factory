@@ -110,7 +110,7 @@ static void draw_(int prim, int first, int n, const u16 *ix)
     if (memcmp(e, K.e, sizeof e))
     {
         memcpy(K.e, e, sizeof e); C3D_AlphaTest(af != GPU_ALWAYS, af, ar); if (sh_ == S_screen) C3D_DepthMap(true, 0, 0); else C3D_DepthMap(false, 0, 1.f / b3_far);
-        if (S.blend) C3D_AlphaBlend(gpu_eq(S.eq), gpu_eq(S.eq), gpu_bf(S.sf), gpu_bf(S.df), gpu_bf(S.sf), gpu_bf(S.df)); else C3D_AlphaBlend(GPU_BLEND_ADD, GPU_BLEND_ADD, GPU_ONE, GPU_ZERO, GPU_ONE, GPU_ZERO);
+        if (S.blend) C3D_AlphaBlend(gpu_eq(S.eq), gpu_eq(S.eq), gpu_bf(S.sf), gpu_bf(S.df), gpu_bf(S.sf), gpu_bf(S.df)); else C3D_ColorLogicOp(GPU_LOGICOP_COPY);
         C3D_DepthTest(depth, gpu_fn(S.df_), S.mask | (depth && S.dm ? GPU_WRITE_DEPTH : 0)); C3D_CullFace(!S.cull ? GPU_CULL_NONE : (S.cm == GL_BACK) == (S.ff == GL_CCW) ? GPU_CULL_BACK_CCW : GPU_CULL_FRONT_CCW);
         C3D_StencilTest(S.st, gpu_fn(S.sfn), S.sref, S.smsk, S.swm); C3D_StencilOp(gpu_op(S.sop[0]), gpu_op(S.sop[1]), gpu_op(S.sop[2]));
     }

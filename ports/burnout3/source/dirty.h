@@ -1,6 +1,7 @@
 // citro3d проверяет всё своё состояние при каждом вызове рисования (1400 тактов вхолостую). Здесь отмечаем, менялось ли что-нибудь.
 extern int c3d_dirty; void C3Di_UpdateContext(void);
 #define C3D_AlphaBlend(...) (c3d_dirty = 1, C3D_AlphaBlend(__VA_ARGS__))
+#define C3D_ColorLogicOp(...) (c3d_dirty = 1, C3D_ColorLogicOp(__VA_ARGS__))
 #define C3D_AlphaTest(...) (c3d_dirty = 1, C3D_AlphaTest(__VA_ARGS__))
 #define C3D_BindProgram(...) (c3d_dirty = 1, C3D_BindProgram(__VA_ARGS__))
 #define C3D_CullFace(...) (c3d_dirty = 1, C3D_CullFace(__VA_ARGS__))

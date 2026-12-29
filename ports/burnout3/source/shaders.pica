@@ -59,6 +59,9 @@ UV0
 	dp4 r2.x, X[0], ipos
 	dp4 r2.y, X[1], ipos
 	dp4 r2.w, X[2], ipos
+	max r4.x, r2.w, -r2.w
+	slt r4.x, r4.x, n3.w
+	add r2.w, r2.w, r4.x
 	rcp r2.w, r2.w
 	mul r2.xy, r2.xy, r2.ww
 	mov otc1, r2
@@ -69,6 +72,7 @@ COL icol.zyxw
 UV0
 	add r3.xyz, X[0].xyz, -ipos.xyz
 	dp3 r3.w, r3.xyz, r3.xyz
+	max r3.w, n3.w, r3.w
 	rsq r3.w, r3.w
 	mul r3.xyz, r3.xyz, r3.www
 	mul r2.xy, T1.xy, r3.xz
@@ -81,6 +85,7 @@ UV0
 NRM
 	add r3.xyz, -X[0].xyz, ipos.xyz
 	dp3 r3.w, r3.xyz, r3.xyz
+	max r3.w, n3.w, r3.w
 	rsq r3.w, r3.w
 	mul r3.xyz, r3.xyz, r3.www
 	dp3 r6.x, X[1].xyz, r5.xyz

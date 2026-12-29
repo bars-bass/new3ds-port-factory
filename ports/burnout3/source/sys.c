@@ -207,7 +207,7 @@ int main(void)
 {
     t0 = svcGetSystemTick(); osSetSpeedupEnable(true); APT_SetAppCpuTimeLimit(30); gfxInitDefault(); gfxSetWide(true); mkdir("sdmc:/3ds", 0777); mkdir("sdmc:/3ds/burnout3", 0777);
     { struct stat as; int is_auto = !stat(BASE "auto.txt", &as);
-      PortUpdaterCfg u = { "burnout3", "Burnout 3: Takedown", "1.0.0", 100, 0x000400000FB3A500ull, "sdmc:/3ds/burnout3", NULL, NULL, NULL, is_auto };
+      PortUpdaterCfg u = { "burnout3", "Burnout 3: Takedown", "1.0.1", 101, 0x000400000FB3A500ull, "sdmc:/3ds/burnout3", NULL, NULL, NULL, is_auto };
       if (port_updater_run(&u)) { gfxExit(); return 0; } }
     romfsInit(); irrstInit(); defaults(); gspSetEventCallback(GSPGPU_EVENT_VBlank0, vbl, 0, false);
     b3_print("память: приложению %lu МБ, куча %lu КБ, линейная %lu КБ", b3_total_kb >> 10, __ctru_heap_size >> 10, __ctru_linear_heap_size >> 10);
