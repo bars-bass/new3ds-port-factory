@@ -5,6 +5,7 @@
 #include "model.h"
 #include "effects.h"
 #include "race.h"
+#include "port_updater.h"
 #include "gt4r/race/car_pose.h"
 #include "gt4r/race/drive_camera.h"
 #include <cmath>
@@ -440,16 +441,28 @@ int main() {
     osSetSpeedupEnable(true);
     gfxInitDefault();
     gfxSetWide(true);
+    mkdir("sdmc:/3ds", 0777);
+    mkdir("sdmc:/3ds/gt4", 0777);
+    if (FILE* f = fopen(DIR_ "autotest.txt", "r")) { if (fscanf(f, "%d %d %d %d %d", &g_test.every, &g_test.shots, &g_test.view, &g_test.laps, &g_test.again) < 2) g_test.every = 0; fclose(f); }
+    {
+        PortUpdaterCfg u{};
+        u.game_id = "gt4";
+        u.game_title = "Gran Turismo 4";
+        u.port_version = "1.0.0";
+        u.port_build = 100;
+        u.title_id = 0x000400000FB3A400ull;
+        u.data_dir = "sdmc:/3ds/gt4";
+        u.skip_check = g_test.every != 0;
+        if (port_updater_run(&u)) { gfxExit(); return 0; }
+    }
     C3D_Init(C3D_DEFAULT_CMDBUF_SIZE * 4), C2D_Init(2048);
     g_top = C3D_RenderTargetCreate(240, 800, GPU_RB_RGBA8, GPU_RB_DEPTH24_STENCIL8);
     C3D_RenderTargetSetOutput(g_top, GFX_TOP, GFX_LEFT, XFER);
     g_bot = C2D_CreateScreenTarget(GFX_BOTTOM, GFX_LEFT);
     gfx_init(), hud_init();
     hidSetRepeatParameters(20, 5);
-    mkdir("sdmc:/3ds/gt4", 0777);
     freopen(DIR_ "log.txt", "w", stderr);
     g_log = fopen(DIR_ "game.txt", "w");
-    if (FILE* f = fopen(DIR_ "autotest.txt", "r")) { if (fscanf(f, "%d %d %d %d %d", &g_test.every, &g_test.shots, &g_test.view, &g_test.laps, &g_test.again) < 2) g_test.every = 0; fclose(f); }
     Music& music = g_music;
     if (access(DIR_ "list.txt", R_OK) != 0 && R_SUCCEEDED(romfsInit()) && access("romfs:/list.txt", R_OK) == 0) g_data = "romfs:/";
     LOG("data %s\n", g_data.c_str());

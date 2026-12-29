@@ -1,0 +1,62 @@
+{
+  "tool": "New 3DS Port Factory",
+  "url": "https://bars-bass.github.io/new3ds-port-factory/",
+  "updated": "29.12.2026",
+  "ports": {
+    "xxl": {
+      "version": "1.0.0",
+      "build": 100,
+      "notes": "800x240 2D sharpness, custom Home Menu art, OTA patch updater",
+      "code_url": "",
+      "code_size": 0,
+      "code_sha256": "",
+      "exh_url": "",
+      "exh_size": 0,
+      "exh_sha256": ""
+    },
+    "xxl2": {
+      "version": "1.0.0",
+      "build": 100,
+      "notes": "800x240 2D sharpness, 6 boss fixes, custom Home Menu art, OTA patch updater",
+      "code_url": "",
+      "code_size": 0,
+      "code_sha256": "",
+      "exh_url": "",
+      "exh_size": 0,
+      "exh_sha256": ""
+    },
+    "olympic": {
+      "version": "1.0.0",
+      "build": 100,
+      "notes": "800x240 2D sharpness, custom Home Menu art, OTA patch updater",
+      "code_url": "",
+      "code_size": 0,
+      "code_sha256": "",
+      "exh_url": "",
+      "exh_size": 0,
+      "exh_sha256": ""
+    },
+    "gt4": {
+      "version": "1.0.0",
+      "build": 100,
+      "notes": "800x240 2D sharpness, custom Home Menu art, OTA patch updater",
+      "code_url": "",
+      "code_size": 0,
+      "code_sha256": "",
+      "exh_url": "",
+      "exh_size": 0,
+      "exh_sha256": ""
+    },
+    "burnout3": {
+      "version": "1.0.0",
+      "build": 100,
+      "notes": "800x240 UI + 512x240 3D FBO, full RomFS CIA, custom art, OTA patch updater",
+      "code_url": "",
+      "code_size": 0,
+      "code_sha256": "",
+      "exh_url": "",
+      "exh_size": 0,
+      "exh_sha256": ""
+    }
+  }
+}

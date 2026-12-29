@@ -71,8 +71,8 @@ if snd:
     lib += [src / 'src/gt4r/audio/render.cpp']
 if game:
     exe = out / 'gt4.elf'
-    own = [f for f in own if f.name not in ('main_3ds.cpp', 'main_pc.cpp', 'headless.cpp', 'convert.cpp', 'soundtest.cpp')] + sorted((here / 'source/game').glob('*.cpp')) + [root / 'tools/_src/lz4/lz4.c']
-    cxx.append(f'-I{root}/tools/_src/lz4')
+    own = [f for f in own if f.name not in ('main_3ds.cpp', 'main_pc.cpp', 'headless.cpp', 'convert.cpp', 'soundtest.cpp')] + sorted((here / 'source/game').glob('*.cpp')) + [root / 'tools/_src/lz4/lz4.c', root / 'common/updater/port_updater.c']
+    cxx.extend([f'-I{root}/tools/_src/lz4', f'-I{root}/common/updater'])
     more = [src / f'src/gt4r/{x}.cpp' for x in 'race/car_pose race/drive_camera'.split()] + [eng / f'src/{x}.cpp' for x in 'formats/course/visibility render/math3d race/wheel_fx race/hood_camera race/custom_cameras'.split()]
     lib += [f for f in more if f not in lib]
     for f in (here / 'source/game').glob('*.pica'): # шейдер – сразу в заголовок
@@ -95,7 +95,8 @@ def cc(f):
     if fresh(f): return f, None
     if f in lib and bad.exists() and bad.stat().st_size and bad.stat().st_mtime > max(f.stat().st_mtime, (here / 'build.py').stat().st_mtime): return f, 'раньше не собрался'
     vfs = [f'-I{here}/shim/over', '-DVfs=SoundVfs'] if snd and (f in own or f in sounds) else [] # на ПК файловый слой подменяем только звуку
-    r = subprocess.run([*cxx[:2], *vfs, *cxx[2:], '-MMD', '-MF', str(o.with_suffix('.d')), '-c', str(f), '-o', str(o)], capture_output=True, text=True, encoding='utf-8', errors='replace', env=env, cwd=out)
+    cmd = [str(b / 'arm-none-eabi-gcc.exe') if (plat == '3ds' and f.suffix == '.c') else cxx[0], *(['-std=gnu11' if x == '-std=gnu++23' else x for x in cxx[1:]] if (plat == '3ds' and f.suffix == '.c') else cxx[1:])]
+    r = subprocess.run([*cmd[:2], *vfs, *cmd[2:], '-MMD', '-MF', str(o.with_suffix('.d')), '-c', str(f), '-o', str(o)], capture_output=True, text=True, encoding='utf-8', errors='replace', env=env, cwd=out)
     if r.returncode: o.unlink(missing_ok=True); bad.write_text(r.stderr, encoding='utf-8'); return f, r.stderr
     bad.unlink(missing_ok=True); return f, None
 t = time.time()
@@ -109,7 +110,7 @@ rsp = out / 'objs.rsp'; rsp.write_text('\n'.join(str(obj(f)).replace('\\', '/') 
 subprocess.run([*ar, 'rcs', str(arc), f'@{rsp}'], check=True, env=env)
 mine = [str(obj(f)) for f in own]
 if plat == 'pc': link = [str(zig), 'c++', *arch, *mine, str(arc), '-Wl,--gc-sections', '-lpsapi', '-o', str(exe)]
-else: link = [cxx[0], '-specs=3dsx.specs', '-g', *arch, f'-Wl,--gc-sections,-Map,{exe.with_suffix(".map")}', *mine, str(arc), f'-L{kit}/portlibs/3ds/lib', f'-L{kit}/libctru/lib', '-lz', '-lcitro2d', '-lcitro3d', '-lctru', '-lm', '-o', str(exe)]
+else: link = [cxx[0], '-specs=3dsx.specs', '-g', *arch, f'-Wl,--gc-sections,-Map,{exe.with_suffix(".map")}', *mine, str(arc), f'-L{kit}/portlibs/3ds/lib', f'-L{kit}/libctru/lib', '-lmbedtls', '-lmbedx509', '-lmbedcrypto', '-lz', '-lcitro2d', '-lcitro3d', '-lctru', '-lm', '-o', str(exe)]
 r = subprocess.run(link, capture_output=True, text=True, encoding='utf-8', errors='replace', env=env)
 (out / 'link.log').write_text(r.stderr, encoding='utf-8')
 if r.returncode:

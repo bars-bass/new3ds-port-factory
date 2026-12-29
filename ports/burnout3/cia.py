@@ -5,7 +5,9 @@ import shutil, struct, sys
 from pathlib import Path
 sys.stdout.reconfigure(encoding='utf-8'); here = Path(__file__).resolve().parent; root = here.parents[1]; sys.path.insert(0, str(root / 'common/win32'))
 import cia
-assert 0xFB3A5 not in cia.UID.values(); cia.GAME = 'burnout3'; cia.UID['burnout3'] = 0xFB3A5; cia.CODE['burnout3'] = 'CTR-P-BRNT'; a = [x for x in sys.argv[1:] if x[:2] != '--']; b = here / 'build' / (a[0] if a else '3ds')
+assert 0xFB3A5 not in cia.UID.values(); cia.GAME = 'burnout3'; cia.UID['burnout3'] = 0xFB3A5; cia.CODE['burnout3'] = 'CTR-P-BRNT'
+luma_out = Path(sys.argv[sys.argv.index('--luma') + 1]).resolve() if '--luma' in sys.argv else None
+a = [x for i, x in enumerate(sys.argv[1:], 1) if x[:2] != '--' and sys.argv[i - 1] != '--luma']; b = here / 'build' / (a[0] if a else '3ds')
 full = '--full' in sys.argv; src_rom = here / 'build/small' if full else None
 if full and not (src_rom / 'default.xbe').exists(): sys.exit('сначала python ports/burnout3/squeeze.py')
 d = b / 'cia'; d.mkdir(parents=True, exist_ok=True); own = here / 'build/art.png'
@@ -21,6 +23,10 @@ cia.art(d, d, 'Burnout 3: Takedown', own)
 r = cia.rsf(rom).replace('EnableCompress: true', f'EnableCompress: {"true" if ("--cia" in sys.argv or full) else "false"}').replace('StackSize: 0x40000', 'StackSize: 0x10000')
 if '--178' in sys.argv: r = r.replace('SystemModeExt: 124MB', 'SystemModeExt: 178MB')
 (d / 'app.rsf').write_text(r, encoding='utf-8', newline='\n')
+if luma_out:
+    (d / 'app.rsf').write_text(r.replace('EnableCompress: true', 'EnableCompress: false'), encoding='utf-8', newline='\n')
+    cia.run(cia.get('makerom'), '-f', 'cxi', '-o', d / 'l.cxi', '-rsf', d / 'app.rsf', '-elf', b / 'burnout3.elf', '-icon', d / 'icon.icn', '-banner', d / 'banner.bnr', '-target', 't', '-exefslogo')
+    cia.luma(d / 'l.cxi', luma_out); shutil.rmtree(d, ignore_errors=True); sys.exit(0)
 kinds = ['cia'] if (full and '--cxi' not in sys.argv) else ['cxi'] + ['cia'] * ('--cia' in sys.argv or full)
 for k in kinds:
     o = b / f'burnout3{"-full" if full else ""}.{k}'; cia.run(cia.get('makerom'), '-f', k, '-o', o, '-rsf', d / 'app.rsf', '-elf', b / 'burnout3.elf', '-icon', d / 'icon.icn', '-banner', d / 'banner.bnr', '-target', 't', '-exefslogo')

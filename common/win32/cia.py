@@ -66,13 +66,13 @@ def art(game, d, title, own):
     ban.convert('RGBA').save(d / 'banner.png'); ico.convert('RGBA').save(d / 'icon.png')
     w = wave.open(str(d / 'silence.wav'), 'wb'); w.setparams((2, 2, 32000, 0, 'NONE', '')); w.writeframes(bytes(4 * 16000)); w.close()
     b = get('bannertool'); run(b, 'makebanner', '-i', d / 'banner.png', '-a', d / 'silence.wav', '-o', d / 'banner.bnr')
-    run(b, 'makesmdh', '-s', title, '-l', title, '-p', 'new3ds-ports', '-i', d / 'icon.png', '-o', d / 'icon.icn', '-f', 'visible,allow3d,recordusage,new3ds')
+    run(b, 'makesmdh', '-s', title, '-l', title, '-p', 'New 3DS Port Factory', '-i', d / 'icon.png', '-o', d / 'icon.icn', '-f', 'visible,allow3d,recordusage,new3ds')
 def run(*a):
     r = subprocess.run([str(x) for x in a], capture_output=True, text=True, errors='replace')
     if r.returncode: sys.exit(f'{Path(a[0]).name}: код {r.returncode}\n{(r.stdout + r.stderr)[-2500:]}')
 SVC = '''SetHeapSize 1 SetMemoryPermission 2 QueryMemory 2 ExitProcess 3 GetProcessAffinityMask 4 SetProcessAffinityMask 5 GetProcessIdealProcessor 6 SetProcessIdealProcessor 7 CreateThread 8 ExitThread 9 SleepThread 10 GetThreadPriority 11 SetThreadPriority 12 GetThreadAffinityMask 13 SetThreadAffinityMask 14 GetThreadIdealProcessor 15 SetThreadIdealProcessor 16 GetCurrentProcessorNumber 17 Run 18 CreateMutex 19 ReleaseMutex 20 CreateSemaphore 21 ReleaseSemaphore 22 CreateEvent 23 SignalEvent 24 ClearEvent 25 CreateTimer 26 SetTimer 27 CancelTimer 28 ClearTimer 29 CreateMemoryBlock 30 MapMemoryBlock 31 UnmapMemoryBlock 32 CreateAddressArbiter 33 ArbitrateAddress 34 CloseHandle 35 WaitSynchronization1 36 WaitSynchronizationN 37 SignalAndWait 38 DuplicateHandle 39 GetSystemTick 40 GetHandleInfo 41 GetSystemInfo 42 GetProcessInfo 43 GetThreadInfo 44 ConnectToPort 45 SendSyncRequest 50 OpenProcess 51 OpenThread 52 GetProcessId 53 GetProcessIdOfThread 54 GetThreadId 55 GetResourceLimit 56 GetResourceLimitLimitValues 57 GetResourceLimitCurrentValues 58 GetThreadContext 59 Break 60 OutputDebugString 61 FlushProcessDataCache 84'''.replace('SetHeapSize 1 SetMemoryPermission 2', 'ControlMemory 1').split()
 DEP = 'ac 24 act 38 am 15 boss 34 camera 16 cecd 26 cfg 17 codec 18 csnd 27 dlp 28 dsp 1a friends 32 gpio 1b gsp 1c hid 1d http 29 i2c 1e ir 33 mcu 1f mic 20 ndm 2b news 35 nim 25 nwm 2d pdn 21 ps 31 ptm 22 qtm 0202 ro 37 socket 2e spi 23 ssl 2f'.split()
-SRV = 'APT:U ac:u am:net boss:U cam:u cecd:u cfg:u dlp:FKCL dlp:SRVR dsp::DSP frd:u fs:USER gsp::Gpu gsp::Lcd hid:USER http:C ir:USER ir:rst ldr:ro mic:u ndm:u news:s nwm::UDS ptm:sysm ptm:u'.split()
+SRV = 'APT:U ac:u am:net boss:U cam:u cecd:u cfg:u dlp:FKCL dlp:SRVR dsp::DSP frd:u fs:USER gsp::Gpu gsp::Lcd hid:USER http:C ir:USER ir:rst ldr:ro mic:u ndm:u news:s nwm::UDS ptm:sysm ptm:u soc:U ssl:C'.split()
 def cxi_base(p):
     """В обновлении права доступа выписаны на номер самой игры (0004000), номер обновления (000400E) остаётся в остальных местах. Так устроены обновления Nintendo.
     makerom пишет везде номер обновления – такое консоль молча не запускает и берёт старую программу, а эмулятор прощает"""

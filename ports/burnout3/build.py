@@ -18,8 +18,9 @@ def jobs():
             if g == 'nat': x += ['-DB3_NATIVA=1'] + ([f'-D{f.stem}={f.stem}_nat'] if a in hot else [])
             if a in full: x.append('-DB3_EA_FULL')
             if prof and g not in ('own', 'gen'): x += ['-pg'] # замер по функциям: source/prof.c
-            if g == 'own': x = [*FL, '-O2', '-I', gen, '-I', root / 'tools/_src/lz4', *(['-DB3_EA_FULL'] if ea else []), *(['-DB3_WATCH'] if dbg else []), *(['-DB3_PROF'] if prof else []), '-I', here / 'shim', '-I', ctru / 'include', '-I', tree / 'src', '-I', V, '-include', here / 'shim/b3_3ds.h', *(['-pg'] if prof and f.name in ('gl.c', 'comb.c', 'tex.c', 'fast.c') else [])]
+            if g == 'own': x = [*FL, '-O2', '-I', gen, '-I', root / 'tools/_src/lz4', '-I', root / 'common/updater', *(['-DB3_EA_FULL'] if ea else []), *(['-DB3_WATCH'] if dbg else []), *(['-DB3_PROF'] if prof else []), '-I', here / 'shim', '-I', ctru / 'include', '-I', tree / 'src', '-I', V, '-include', here / 'shim/b3_3ds.h', *(['-pg'] if prof and f.name in ('gl.c', 'comb.c', 'tex.c', 'fast.c') else [])]
             r.append((g, f, [str(y) for y in x]))
+    r.append(('upd', root / 'common/updater/port_updater.c', [str(y) for y in [*FL, '-O2', '-I', root / 'common/updater', '-I', ctru / 'include', '-I', dk / 'portlibs/3ds/include']]))
     return r + [('gen', gen / 'xb_defsyms_abs.S', []), ('own', here / 'source/bigcall.S', ['-march=armv6k', '-mfloat-abi=hard'])]
 def run(j):
     g, f, x = j; o = out / g / (f.stem + '.o'); k = hashlib.md5(' '.join(x).encode()).hexdigest(); s = o.with_suffix('.d')
@@ -83,7 +84,7 @@ def main():
     print(f'собрано {n} из {len(J)}, ошибок {len(bad)}, {time.time() - t:.0f} с'); print('\n'.join(bad[:40]))
     if bad: sys.exit(1)
     rsp = out / 'link.rsp'; rsp.write_text('\n'.join('"' + (out / g / (f.stem + '.o')).as_posix() + '"' for g, f, _ in J), encoding='utf-8'); elf = out / 'burnout3.elf'
-    r = subprocess.run([str(gcc), '-specs=3dsx.specs', *'-march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft -Wl,--gc-sections -Wl,--no-warn-rwx-segments -Wl,--no-enum-size-warning'.split(), *(['-Wl,--wrap=xb_ea_lento'] if ea else []), *([f'-Wl,--wrap={n}' for n in 'svcSendSyncRequest svcWaitSynchronization svcArbitrateAddress svcArbitrateAddressNoTimeout svcSleepThread malloc calloc realloc free memalign'.split()] if dbg else []), f'-Wl,-Map,{out / "burnout3.map"}', f'@{rsp}', '-L', str(ctru / 'lib'), '-lcitro3d', '-lctru', '-lm', '-o', str(elf)], capture_output=True, text=True, encoding='utf-8', errors='replace')
+    r = subprocess.run([str(gcc), '-specs=3dsx.specs', *'-march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft -Wl,--gc-sections -Wl,--no-warn-rwx-segments -Wl,--no-enum-size-warning'.split(), *(['-Wl,--wrap=xb_ea_lento'] if ea else []), *([f'-Wl,--wrap={n}' for n in 'svcSendSyncRequest svcWaitSynchronization svcArbitrateAddress svcArbitrateAddressNoTimeout svcSleepThread malloc calloc realloc free memalign'.split()] if dbg else []), f'-Wl,-Map,{out / "burnout3.map"}', f'@{rsp}', '-L', str(dk / 'portlibs/3ds/lib'), '-L', str(ctru / 'lib'), '-lmbedtls', '-lmbedx509', '-lmbedcrypto', '-lcitro3d', '-lctru', '-lm', '-o', str(elf)], capture_output=True, text=True, encoding='utf-8', errors='replace')
     if r.returncode:
         u = sorted(set(re.findall(r"undefined reference to [`']([^']+)'", r.stderr))); print(f'нет {len(u)} имён:', ' '.join(u)[:3000]); print('\n'.join(l for l in r.stderr.splitlines() if 'undefined' not in l and 'in function' not in l)[-1500:]); sys.exit(1)
     print(subprocess.run([str(gcc).replace('gcc.exe', 'size.exe'), str(elf)], capture_output=True, text=True).stdout, f'{time.time() - t:.0f} с')

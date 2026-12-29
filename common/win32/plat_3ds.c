@@ -5,6 +5,7 @@
 #include "mods.h"
 #include "entry.h"
 #include "gfx.h"
+#include "port_updater.h"
 #include <stdarg.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -258,10 +259,22 @@ static void prof(void* u) {
 #define ARENA (R32(0x66885C) + 0x154)
 #endif
 static void arena(void) { u32 a = ARENA; plat_log("запасник RenderWare: %lu КБ", (unsigned long)R32(a) >> 10); if (R32(a) == 8 << 20) { R32(a) = 2 << 20; plat_log("запасник RenderWare: 2 МБ вместо 8"); } }      // бережливый режим; RwGlobals+154 (у новых игр +128): при открытии движка они уже в куче, читаются при запуске
+static const char* game_title_en(void) {
+#ifdef KAL_OLYMPIC
+  return "Asterix at the Olympic Games";
+#elif defined(KAL_XXL2)
+  return "Asterix & Obelix XXL 2";
+#else
+  return "Asterix & Obelix XXL";
+#endif
+}
 int main(void) {
   static char test[32], camp[48];
-  osSetSpeedupEnable(true); gfxInitDefault(); consoleInit(GFX_BOTTOM, 0); LightLock_Init(&gil_); LightLock_Init(&lg_); LightLock_Init(&sl_); CondVar_Init(&cv_); t0_ = svcGetSystemTick();
-  mkdir("sdmc:/3ds", 0777); mkdir(DIR, 0777); log_ = fopen(DIR "/log.txt", "w"); FILE* f = fopen(DIR "/autotest.txt", "r"); if (f) { int v = 0; fscanf(f, "%lu %d %31s %47s", (unsigned long*)&limit_, &v, test, camp); rt_verbose = v % 10; snap_ = v / 10; fclose(f); } play_ = !strcmp(test, "play"); if (play_) *test = 0; con_ = limit_ && !play_; fontEnsureMapped();
+  osSetSpeedupEnable(true); gfxInitDefault(); LightLock_Init(&gil_); LightLock_Init(&lg_); LightLock_Init(&sl_); CondVar_Init(&cv_); t0_ = svcGetSystemTick();
+  mkdir("sdmc:/3ds", 0777); mkdir(DIR, 0777); log_ = fopen(DIR "/log.txt", "w"); FILE* f = fopen(DIR "/autotest.txt", "r"); if (f) { int v = 0; fscanf(f, "%lu %d %31s %47s", (unsigned long*)&limit_, &v, test, camp); rt_verbose = v % 10; snap_ = v / 10; fclose(f); } play_ = !strcmp(test, "play"); if (play_) *test = 0; con_ = limit_ && !play_;
+  { PortUpdaterCfg u = { GAME_ID, game_title_en(), "1.0.0", 100, GAME_TID, DIR, NULL, NULL, NULL, limit_ != 0 };
+    if (port_updater_run(&u)) { gfxExit(); return 0; } }
+  consoleInit(GFX_BOTTOM, 0); fontEnsureMapped();
   plat_log("программа от " __DATE__ " " __TIME__); int pack = base(); if (!envIsHomebrew()) update(); snprintf(rt_root, 256, pack ? "romfs:/game" : DIR "/game"); if (pack) k_pack("romfs:/alias.txt");      // CIA со всей игрой внутри или файлы на SD
   snprintf(rt_save, 256, DIR "/save"); mkdir(rt_save, 0777); Result ir = irrstInit(); if (R_FAILED(ir)) plat_log("второй джойстик не найден: %08lx", ir); keys_load(); snprintf(rt_mods, 256, DIR "/mods"); mkdir(rt_mods, 0777); if (pack) snprintf(rt_mods_rom, 256, "romfs:/mods"); mods_load();
   if (!strcmp(test, "film")) { char p[96]; snprintf(p, sizeof p, DIR "/film/%s.film", camp); film_auto = 3; plat_film(p); u32 l = linearSpaceFree(); film_auto = -1; plat_film(p); plat_log("%s после второго показа linear та же: %lu КБ", l == linearSpaceFree() ? "верно" : "ОШИБКА", (unsigned long)(linearSpaceFree() >> 10)); plat_exit(0); }
