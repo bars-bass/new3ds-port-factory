@@ -36,7 +36,12 @@ The order:
 
 What usually helps, from most to least:
 
-- do not draw what is invisible or far away, update distant enemies less often **[ours]**;
+- **[ours]** use `C3D_ColorLogicOp(GPU_LOGICOP_COPY)` instead of `C3D_AlphaBlend` for all opaque draws and `SRC=ONE, DST=ZERO`: enabling hardware blend forces PICA200 VRAM Read-Modify-Write per pixel and halves fillrate;
+- **[ours]** place active textures (<=256 KB) in fast on-chip VRAM (`C3D_TexInitVRAM`) while reserving ~1.2 MB for render targets/blits — otherwise ~4.5 MB of VRAM sits idle while PICA200 thrashes its 4 KB texture cache against slow FCRAM;
+- **[ours]** auto-mipmap + ETC1/ETC1A4 compress unmipped world/foliage textures (`>=64×64`) and use `GPU_NEAREST` mipmap filtering (no trilinear = half the texel fetches);
+- **[ours]** use a dedicated branchless fast vertex shader (`gfx_fast.v.pica`, ~16 instructions) for unlit single-texture 3D world geometry (~85% of scene triangles);
+- **[ours]** use dynamic `800×240` menus / `400×240` 3D gameplay (with ~15-frame debounce) when 3D scenes exceed 60K triangles/frame (crisp UI text + 2× faster 3D fillrate);
+- do not draw what is invisible or far away (past fog end, distant fading foliage, sub-pixel clutter), update distant enemies less often **[ours]**;
 - do not wait for an extra screen refresh (`C3D_FRAME_SYNCDRAW`) **[ours]**;
 - 3D at zero: the GPU draws one eye instead of two **[ours]**;
 - prepare the next frame while the GPU draws the previous one **[others]**, we only have an estimate;

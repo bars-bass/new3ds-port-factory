@@ -44,3 +44,18 @@ The full table "symptom – cause – fix": [problems.md](problems.md).
 - Decide "installed" by the folder of exactly this game (`title/00040000/ID`). If you count every `.app` in the emulator, a neighbouring game passes for the new one and the installation is cut short (happened on 28.12.2026).
 - Delete the previous `run.txt` before a run. If a run was stopped by timeout, the old log looks like a new one.
 - A log without the line `done` does not count as passed. Repeat it alone with `WAIT=60` and find out whether it is a freeze or a lack of time.
+
+## Autonomous pre-hardware defect audit (before any human test)
+
+Azahar forgives GPU hazards and performance bottlenecks that freeze real New 3DS hardware, turn the screen solid black, or tank frame rate to 4–6 FPS. To catch these on the **first porting attempt** without human testing, run these 5 mandatory checks at Stages 4, 8, and 10:
+
+1. **Zero tolerance for `unmapped` in `azahar_log.txt`:** any `unmapped Read/Write` line is an immediate blocker. Run `arm-none-eabi-addr2line -f -e xxl.elf <PC>` and fix it immediately (this catches crashes like `C3D_TexBind(1/2, NULL)` reading `tex->param` at `+0x0C` before touching hardware).
+2. **PICA200 first-frame (`frame <= 10`) & Level 1 draw-call state audit:** verify no draw call sets `normN=1` without a vertex normal attribute (`rsq(0) = +INF` hangs real PICA200), no combiner reads `TEXn` (RGB or `ALPHAARG`) when `tex[n] == NULL`, no duplicate `C3D_RenderTargetClear` calls fire back-to-back before the first draw, and every vertex shader (including fast-path shaders) passes a startup `selftest()`.
+3. **PICA200 hardware budget audit on heavy 3D scenes (even when Azahar shows 30 FPS):** if Level 1 exceeds `45,000` triangles/frame or `200` draw calls/frame, verify before shipping:
+   - a zero-branch fast vertex shader (`gfx_fast.v.pica`, ~16 instructions) handles ~80%+ of unlit 1-tex 3D geometry;
+   - opaque and `ONE+ZERO` draws use `C3D_ColorLogicOp(GPU_LOGICOP_COPY)` instead of `C3D_AlphaBlend` (hardware blend forces VRAM Read-Modify-Write and halves fillrate);
+   - on-chip `VRAM` actually holds active level textures (not sitting idle at 4.5 MB free), while keeping >=1.2 MB headroom;
+   - zero large (`>=64×64`) unmipped world/foliage textures remain in FCRAM, and mipmap filtering uses `GPU_NEAREST` (no trilinear);
+   - if 3D exceeds `60,000` triangles/frame, dynamic `800×240` menus / `400×240` 3D gameplay (with ~15-frame debounce) is active.
+4. **Programmatic + visual screenshot check across ALL display modes:** for every mode (`800×240` menu, `400×240` 3D gameplay, `3D`), assert via Python `PIL.Image.getextrema()` that the image is NOT solid black (`max > 15`, PNG > 5 KB) AND visually inspect the actual 3D gameplay PNGs — a zero-error log never detects an unlinked `C3D_RenderTargetSetOutput` black screen.
+5. **Release binary hygiene & real-3DS `soc:U` contract:** scan release `code.bin` bytes to assert ZERO test strings (`tour.txt`, `seq.txt`, `DRAW_DIAG`) leaked in and the expected version string is present; in non-blocking `libctru` socket code, handle raw negative `soc:U` `SO_ERROR` values (`-26` = `EINPROGRESS`, `-7`, `-6`, `-38`) alongside POSIX `errno`.

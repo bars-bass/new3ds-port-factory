@@ -39,7 +39,10 @@ Collected from the port of Asterix & Obelix XXL, 24–26.12.2026. Read it all be
 | The console stops at random places | NaNs got into the commands | check numbers before submitting |
 | The texture on a model stands still or slides, without errors | `picasso` expands an incomplete set of letters in its own way: writing `r2.zw` from `k.yx` reads `yxxx`, so the shift is multiplied by 0 | when writing to `zw` in `picasso`, give all four letters, for example `k.yyyx`; check on a scrolling texture |
 | Crash when switching shaders | a shader that citro3d considers current was deleted | bind another one before deleting |
-| Read at address 0 when unbinding a texture | `C3D_TexBind(n, 0)` | do not pass an empty texture |
+| Read at `0x0000000C` / crash when unbinding a texture | `C3D_TexBind(1/2, NULL)` in citro3d 1.7.1 reads `tex->param` without checking for `NULL` | keep a shared 8×8 white VRAM texture (`white_`) and bind it instead of `NULL` |
+| Solid black screen switching `800×240` → `400×240` or in 3D (zero errors in log) | `C3D_RenderTargetSetOutput(eye_[2], GFX_TOP, GFX_LEFT)` unlinks `eye_[0]` from the top screen | re-call `C3D_RenderTargetSetOutput(wd_ ? eye_[2] : eye_[0], GFX_TOP, GFX_LEFT, XFER)` on every mode switch (`wd_`/`st_`), when clearing `gfx_hold`, and on exit from video/film |
+| Real console hangs on the very first 3D frame right after D3D init (XXL 2) | 3 PICA200 hazards: 3 identical `C3D_RenderTargetClear` calls before first draw; `normN=1` with no normal attribute (`rsq(0) = +INF`); `ALPHAARG` sampling unbound `TEX0` | deduplicate `Clear` before first draw; only set `normN` when `hasnorm && (anyGen || nLights > 0)`; check both RGB and `ALPHAARG` when `!tex[n]`; fire GPU watchdog at 5 s with `fsync` |
+| 4–6 FPS in 3D on console (240 ms GPU) while Azahar shows ~25–30 FPS (Olympic) | `C3D_AlphaBlend(ONE,ZERO)` enables VRAM RMW; 0% textures in VRAM; unmipped 16-bit foliage in FCRAM + trilinear; 35-instr branching shader; 800×240 in 3D | `C3D_ColorLogicOp(COPY)` for opaque; VRAM textures (~1.2 MB reserved); auto-mipmaps + ETC1/ETC1A4 + `GPU_NEAREST` mips; `gfx_fast.v.pica`; dynamic `400×240` 3D / `800×240` UI |
 | The 3D picture falls apart | the eye viewport was lost after changing the target | set the viewport again after every `C3D_FrameDrawOn` |
 | 3D is too deep, near objects are doubled | a fixed distance to the screen plane | choose it from the depth of the frame; the far shift is about 3 pixels |
 | Black bars at the sides | the game draws 4:3 | widen the camera view in the game itself instead of stretching the picture; keep the overlay in the middle, menus and title screens at full width ([screen-controls.md](screen-controls.md)) |
@@ -98,6 +101,7 @@ In detail and with the order of checks: [screen-controls.md](screen-controls.md)
 | "Why is X confirm?" | the original layout | A and B in menus, in a level B is jump and A is attack |
 | In a new game the buttons are the same in menus and levels | the "is a menu open" addresses come from the previous game | find the field again: a PC build with `-DKAL_PROBE`, a scripted pause, see what changed in exactly that second; check the "back" button by pressing it, in Olympic Games it is 2, not 3 |
 | The console does not answer at its FTP address | the address changes | ask for the new one; the log is erased on every start, read it before the next one |
+| Wi-Fi auto-updater fails on real 3DS with `connect so_err=-26` | in `libctru`, `getsockopt(SO_ERROR)` writes raw `soc:U` negative codes (`-26` = `EINPROGRESS`, `-7` = `EALREADY`, `-6` = `EAGAIN`, `-38` = `EISCONN`), not POSIX `errno` | loop non-blocking `connect()` with a `svcGetSystemTick()` deadline, treating `0`/`-38`/`EISCONN` as connected and `-26`/`-7`/`-6`/`EINPROGRESS`/`EALREADY`/`EAGAIN` as in-progress |
 
 ## Mods
 
