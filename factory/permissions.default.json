@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "download_toolchains": false,
+  "run_downloaded_programs": false,
+  "write_to_console": false,
+  "commit": true,
+  "push": false,
+  "open_pull_request": false,
+  "publish_release": false,
+  "lift_demo_limits": false,
+  "budget": {"hours": 60, "attempts": 3, "routes": 4},
+  "copies": {}
+}

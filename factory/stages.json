@@ -1,0 +1,58 @@
+{
+  "about": "The way of every job. A gate opens only when each `needs` entry has evidence that tools/factory.py checked itself. Kinds: auto = worked out from the state; notes = a text with links to what was read; run = a command the tool runs, exit code 0; file = a file that exists; shot = a picture (PNG or BMP) that is not one flat colour; number = a value that stands in a log, within its limit (`max`, `min`, or `limit`: a name in the pack). `pack` commands come from the target pack. `copy`: the stage needs the game's files; what is marked `open` can be done before they come when the route builds on open code. `worth`: points for [whole game, one place] in the chance once the gate is open.",
+  "stages": [
+    {"id": "research", "title": "What is known", "copy": false, "chapter": "routes.md", "worth": [0, 0], "needs": [
+      {"key": "facts", "kind": "auto", "what": "the machines the game came out for, each fact with its source"},
+      {"key": "radar", "kind": "auto", "what": "Port Radar was asked for this plan, or was silent and that is written down"},
+      {"key": "notes", "kind": "notes", "links": 2, "what": "engine, existing reverse engineering, file formats, protection, editions; with links"}]},
+    {"id": "strategy", "title": "Routes compared", "copy": false, "chapter": "strategy.md", "worth": [0, 0], "needs": [
+      {"key": "routes", "kind": "auto", "what": "at least two routes with a chance, or a decision that says why there is one"},
+      {"key": "scope", "kind": "auto", "what": "whole game or one place, and the fallback"}]},
+    {"id": "target", "title": "The machine is ready", "copy": false, "chapter": "targets.md", "worth": [0, 0], "needs": [
+      {"key": "pack", "kind": "auto", "what": "a valid target pack"},
+      {"key": "toolchain", "kind": "run", "pack": "toolchain", "what": "the toolchain is installed"},
+      {"key": "emulator", "kind": "run", "pack": "emulator", "what": "the emulator is installed"},
+      {"key": "smoke", "kind": "run", "pack": "smoke", "what": "a test program is built and runs in the emulator"}]},
+    {"id": "experiments", "title": "The cheap experiments", "copy": false, "chapter": "strategy.md", "worth": [4, 6], "needs": [
+      {"key": "licences", "kind": "auto", "what": "every outside part of the route has a licence verdict that allows its use"},
+      {"key": "experiments", "kind": "auto", "what": "every experiment of the route passed"}]},
+    {"id": "code", "title": "The code runs", "copy": true, "chapter": "work.md", "worth": [5, 8], "needs": [
+      {"key": "audit", "kind": "run", "pack": "audit", "open": true, "what": "static audit of the port: no errors"},
+      {"key": "build", "kind": "run", "open": true, "what": "the port builds"},
+      {"key": "loop", "kind": "file", "bytes": 200, "what": "a log in which the game's own code, or the engine of a rebuilt place, reaches its main loop"}]},
+    {"id": "picture", "title": "Picture, sound, controls", "copy": true, "chapter": "work.md", "worth": [6, 12], "needs": [
+      {"key": "shot_menu", "kind": "shot", "what": "the menu or the first screen in the emulator"},
+      {"key": "shot_scene", "kind": "shot", "what": "the first place in the emulator"},
+      {"key": "sound", "kind": "file", "bytes": 1000, "what": "sound of the port written to a file, or the log of the sound check"},
+      {"key": "controls", "kind": "file", "bytes": 100, "what": "log in which every action has a button and was pressed"}]},
+    {"id": "first_place", "title": "The first place is playable", "copy": true, "chapter": "work.md", "worth": [10, 30], "needs": [
+      {"key": "audit", "kind": "run", "pack": "audit", "what": "static audit after the changes"},
+      {"key": "robot_place", "kind": "run", "what": "the robot plays the first place from its start to its end, or the check of its log"},
+      {"key": "shot_start", "kind": "shot", "what": "the start of the place"},
+      {"key": "shot_end", "kind": "shot", "differs": "shot_start", "what": "its end, reached by playing"},
+      {"key": "missing", "kind": "file", "bytes": 40, "what": "list of what is simplified, frozen or left out in this place"}]},
+    {"id": "whole", "title": "The whole game", "copy": true, "chapter": "work.md", "scope": "whole", "worth": [25, 0], "needs": [
+      {"key": "robot_all", "kind": "run", "what": "the robot goes through every level in one run, or the check of its logs"},
+      {"key": "levels_left", "kind": "number", "max": 0, "what": "levels the robot did not finish"},
+      {"key": "leak_mb", "kind": "number", "max": 1, "what": "memory lost between two visits of the same level"}]},
+    {"id": "speed", "title": "Speed and memory", "copy": true, "chapter": "work.md", "worth": [5, 5], "needs": [
+      {"key": "worst_frame_ms", "kind": "number", "limit": "frame_ms", "what": "the worst average frame of the heaviest place, and where it was measured"},
+      {"key": "peak_ram_mb", "kind": "number", "limit": "ram_mb", "what": "the most memory in use"},
+      {"key": "long_run", "kind": "run", "what": "five minutes in the heaviest place without a stop, or the check of that log"}]},
+    {"id": "package", "title": "The package", "copy": true, "chapter": "release.md", "worth": [0, 0], "needs": [
+      {"key": "package", "kind": "file", "bytes": 10000, "limit": "package_bytes", "what": "the file a player installs"},
+      {"key": "audit_release", "kind": "run", "what": "the audit of the finished files, without test keys"},
+      {"key": "installed", "kind": "run", "what": "exactly this file was installed in the emulator and started"},
+      {"key": "shot_release", "kind": "shot", "what": "the installed game"}]},
+    {"id": "release", "title": "The release", "copy": false, "chapter": "release.md", "worth": [0, 0], "needs": [
+      {"key": "readme", "kind": "auto", "what": "ports/<game>/README.md says what works, what does not, and where it was tested"},
+      {"key": "clean", "kind": "auto", "what": "no game files, no personal data, no keys in the port's folder"},
+      {"key": "lessons", "kind": "auto", "what": "every failed attempt has a cause, and the cause stands in the target pack"}]}
+  ],
+  "end": {
+    "released": "the whole game is packaged and tested",
+    "demo_released": "one place is packaged and tested",
+    "blocked": "it could go on, and something outside is missing: a permission, a tool, a licence, time. The evidence says what",
+    "not_feasible": "every route was ended by an experiment, a measurement or attempts that ran out"
+  }
+}

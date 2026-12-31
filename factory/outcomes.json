@@ -1,0 +1,4 @@
+{
+  "about": "What was said before a job and what came of it. tools/factory.py adds a row when a job ends; tools/chance.py --calibrate shows how far the rows move the estimates. `before`: the estimate was made before the work; only such rows count.",
+  "jobs": []
+}

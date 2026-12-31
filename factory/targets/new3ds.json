@@ -1,0 +1,47 @@
+{
+  "id": "new3ds",
+  "machines": ["new3ds"],
+  "status": "proven",
+  "proof": "five ports in ports/ were built and run with it in Azahar; the first XXL also starts on a New 3DS",
+  "skill": ".claude/skills/port-3ds/SKILL.md",
+  "limits": {
+    "ram_mb": {"value": 124, "basis": "documented", "source": "https://www.3dbrew.org/wiki/Memory_layout", "note": "APPMEMTYPE 6. 178 MB exists and was unstable in our ports"},
+    "frame_ms": {"value": 34, "basis": "chosen", "source": ".claude/skills/port-3ds/hardware.md", "note": "steady 30 frames. The emulator does not show the speed of the console"},
+    "triangles": {"value": 45000, "basis": "measured", "source": ".claude/skills/port-3ds/hardware.md", "note": "above this the fast vertex shader is needed; above 60000 the picture goes down to 400x240"},
+    "draw_calls": {"value": 200, "basis": "measured", "source": ".claude/skills/port-3ds/emutest.md"},
+    "texture_side": {"value": 1024, "basis": "documented", "source": ".claude/skills/port-3ds/families.md", "note": "powers of two from 8 to 1024"},
+    "file_bytes": {"value": 2147483647, "basis": "documented", "source": ".claude/skills/port-3ds/families.md", "note": "one file inside RomFS or on the card"},
+    "package_bytes": {"value": 4294967295, "basis": "documented", "source": ".claude/skills/port-3ds/families.md", "note": "FAT32"}
+  },
+  "toolchain": {
+    "name": "devkitPro with the 3ds-dev group: devkitARM, libctru, citro3d, picasso",
+    "url": "https://devkitpro.org/wiki/Getting_Started",
+    "check": [["python", "tools/kit.py"]],
+    "get": "Install it from the address above. Packaging tools: python tools/getbin.py, which checks SHA-256."
+  },
+  "emulator": {
+    "name": "Azahar",
+    "url": "https://github.com/azahar-emu/azahar",
+    "paths": ["build/azahar/azahar.exe", "../../Azahar/azahar.exe"],
+    "get": "Unpack a release for Windows into a folder named Azahar two levels above this repository; tools/emutest.py makes its own copy in build/.",
+    "headless": "tools/emutest.py and common/win32/emu.py start it without a window and without sound",
+    "proves": ["the program starts", "the picture, by screenshots", "crashes and reads at empty addresses", "memory in use"],
+    "does_not_prove": ["speed", "hangs of the real graphics chip", "cache errors", "sleep and HOME", "how the buttons feel"]
+  },
+  "smoke": [["bash", "tools/build.sh", "platform-test"], ["python", "tools/emutest.py", "platform-test"]],
+  "audit": [["python", "tools/audit_3ds.py", "{port}"]],
+  "package": {"formats": [".cia", ".3dsx"], "how": "common/win32/cia.py, or the port's own cia.py; the CIA holds the game's files, so it stays on the person's own machine"},
+  "families": {"file": ".claude/skills/port-3ds/families.md", "ids": ["F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8"]},
+  "problems": ".claude/skills/port-3ds/problems.md",
+  "decisions": {
+    "Bottom screen": "the map, status or hints the original shows on its main screen; buttons of the port's own menu. If the original has nothing to put there, the button list",
+    "Stereo 3D": "off until the speed gate is open; then on when the heaviest place stays within the frame budget with both eyes drawn, else left out and named in the README",
+    "Old 3DS": "not supported; the program says so and leaves",
+    "First run on a console": "only with write_to_console; without it go on, and the release says: emulator only"
+  },
+  "gates": {
+    "picture": [{"key": "unmapped", "kind": "number", "max": 0, "what": "lines with 'unmapped' in azahar_log.txt"}],
+    "package": [{"key": "shot_3d", "kind": "shot", "what": "gameplay with stereo 3D on, or the 400x240 mode when 3D is left out"}]
+  },
+  "stages": {"research": "1", "strategy": "1, 2", "code": "3, 3.5", "picture": "4, 7", "first_place": "4, 9", "whole": "9", "speed": "8", "package": "6, 10", "release": "10"}
+}

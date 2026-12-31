@@ -1,0 +1,34 @@
+{
+  "about": "The cheapest checks that can end a route before the expensive work begins, by the kind of step. `hours` is our guess of the work, used only to put them in order. `copy`: it needs the person's own copy of the game. `machine`: it needs the target's toolchain or emulator; the others come before anything is installed. `settles`: the guess in the chance that its result replaces.",
+  "always": ["licence", "budget"],
+  "steps": {
+    "port": ["toolchain"],
+    "done": ["edition"],
+    "source": ["edition", "compiles"],
+    "engine": ["compiles", "formats"],
+    "recompile": ["open-code", "translates", "main-loop"],
+    "wrap": ["library"],
+    "decompile": ["one-function"],
+    "example": ["same-shape"],
+    "graphics": ["one-frame"],
+    "assets": ["heaviest-place"],
+    "rebuild": ["empty-scene", "formats"]
+  },
+  "experiments": {
+    "licence": {"hours": 0.1, "copy": false, "machine": false, "settles": "sure", "ask": "May this route's outside code be built on and published?", "how": "tools/factory.py part for every address of the route; a licence GitHub cannot name is read by hand. The experiment passes by itself when every verdict allows the use", "kills": "no licence, or one that does not fit how the port will be published"},
+    "budget": {"hours": 0.3, "copy": false, "machine": false, "settles": "machine", "ask": "Do the numbers of the game fit the machine on paper?", "how": "find memory, triangles and texture sizes of the original (its documentation, a wiki, a profiler run others published) and put them beside the limits of the target pack", "kills": "after every reduction the port may make, the heaviest place still needs more than twice what the machine gives"},
+    "toolchain": {"hours": 0.5, "copy": false, "machine": true, "settles": "tools", "ask": "Does this toolchain build something that starts on the target?", "how": "tools/target.py smoke for the pack: an empty program is built, started in the emulator and photographed", "kills": "nothing it builds starts"},
+    "edition": {"hours": 1, "copy": false, "machine": false, "settles": "tools", "ask": "Is the port the route starts from as far as its card says?", "how": "read its issues and releases, build it as its author describes, or read enough of the code to see that the game's logic is there and not only a launcher", "kills": "closed code with no lighter edition to learn from, or a repository that holds no game code"},
+    "compiles": {"hours": 2, "copy": false, "machine": true, "settles": "tools", "ask": "How much of the code compiles for the target's processor?", "how": "compile every file for the target without linking and count: compiled, failed, why. Build nothing around it yet", "kills": "the core needs a language, a runtime or a processor feature the target cannot have"},
+    "formats": {"hours": 1.5, "copy": true, "machine": false, "settles": "tools", "ask": "Can one model, one texture and one sound of the game be opened?", "how": "open one of each from the person's own copy with an open tool or a small reader and look at the result", "kills": "the data is encrypted and opens only by getting round its protection"},
+    "open-code": {"hours": 0.3, "copy": true, "machine": false, "settles": "sure", "ask": "Is the program readable?", "how": "entropy of the code section (about 6.5 is open code, about 8 is packed) and a readable list of imports", "kills": "the code is encrypted by copy protection. We do not get round it: look for an edition without it"},
+    "translates": {"hours": 2, "copy": true, "machine": false, "settles": "tools", "ask": "Does the recompiler take this very program?", "how": "translate the whole program; count functions, unknown instructions and mismatches in a comparison with the original", "kills": "the instructions it cannot translate are in the game's own main path and nobody has a way round"},
+    "main-loop": {"hours": 6, "copy": true, "machine": false, "settles": "sure", "ask": "Does the translated program reach its own main loop?", "how": "run it on the PC with empty drawing and sound until the frame function repeats", "kills": "three different approaches did not get it there"},
+    "library": {"hours": 0.5, "copy": true, "machine": false, "settles": "tools", "ask": "Does the phone edition hold a library this processor can run?", "how": "list the libraries in the package, their processor and what they import; compare with what the loader provides", "kills": "only 64-bit libraries for a 32-bit machine, or a graphics interface the loader does not have"},
+    "one-function": {"hours": 2, "copy": true, "machine": false, "settles": "tools", "ask": "Can one real function be brought back and match?", "how": "take a function of middle size, recover it, compile it and compare with the original", "kills": "no compiler of that time reproduces it and results differ"},
+    "same-shape": {"hours": 0.7, "copy": false, "machine": false, "settles": "sure", "ask": "Is our game built like the example?", "how": "compare processor, engine, file formats and graphics interface of both games, from the example's code and the documentation", "kills": "another engine and another interface: the example teaches nothing about the hard part"},
+    "one-frame": {"hours": 4, "copy": true, "machine": true, "settles": "machine", "ask": "Does one heavy frame fit the graphics chip?", "how": "take the draw calls or the models of the heaviest place and draw them once in the emulator; count triangles, draw calls and texture memory", "kills": "the frame stays above twice the pack's budget after the reductions"},
+    "heaviest-place": {"hours": 2, "copy": true, "machine": false, "settles": "machine", "ask": "Does the heaviest place fit into memory?", "how": "convert its files with the reductions chosen and add up what must be in memory together", "kills": "it does not fit and cannot be loaded in pieces"},
+    "empty-scene": {"hours": 2, "copy": false, "machine": true, "settles": "machine", "ask": "Does the open engine draw enough on the target?", "how": "a scene of plain boxes with as many triangles and textures as the place will need, in the emulator", "kills": "the engine cannot be built for the target or the scene is above the budget"}
+  }
+}

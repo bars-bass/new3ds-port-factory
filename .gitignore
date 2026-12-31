@@ -30,3 +30,7 @@ gamedata/
 .env.*
 # generated during build
 *.xlv
+
+# The factory: what a person allows, where their copies are, and the jobs of this computer
+factory/permissions.json
+factory/jobs/

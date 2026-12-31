@@ -1,0 +1,9 @@
+{
+  "about": "Tools this repository has or is connected to. They keep the planning alive when Port Radar is silent. Same fields as a tool card of the catalogue; `only` names the targets a tool has been used for; `until` is the last year of games it can be expected to read (later PC games are mostly 64-bit), a rule of thumb.",
+  "tools": [
+    {"id": "x86aot", "type": "own", "name": "x86aot", "kind": "recompiler", "takes": ["pc", "windows"], "gives": ["code"], "maturity": "usable", "licence": "MIT", "path": "tools/x86aot/README.md", "only": ["new3ds"], "until": 2013, "needs": "32-bit Windows program; the Windows and Direct3D 9 layer is common/win32", "proof": "three Asterix games in ports/"},
+    {"id": "PortPipeline", "type": "own", "name": "PortPipeline (fork)", "kind": "recompiler", "takes": ["dreamcast", "saturn", "gamecube", "xbox", "xbox360", "n64", "genesis", "gba"], "gives": ["code"], "maturity": "experimental", "licence": "MIT", "path": "third_party/PortPipeline", "url": "https://github.com/GeneralAtrox/PortPipeline", "proof": "connected, not used in a port here yet"},
+    {"id": "pocketport-anything", "type": "own", "name": "pocketport-anything (fork)", "kind": "factory", "takes": ["code"], "gives": ["new3ds", "3ds"], "maturity": "experimental", "licence": "MIT", "path": "third_party/pocketport-anything", "url": "https://github.com/Alexispher/pocketport-anything", "proof": "its checklists were read, its code was not used"},
+    {"id": "librw", "type": "own", "name": "librw", "kind": "engine", "engine": "RenderWare", "takes": ["pc", "windows", "ps2", "xbox", "gamecube"], "gives": ["code"], "maturity": "usable", "licence": "MIT", "path": "tools/manifest.json", "url": "https://github.com/aap/librw", "proof": "pinned in the manifest"}
+  ]
+}
