@@ -504,6 +504,10 @@ def finish(j, why, rules):
     close(j, 'blocked', why)
 
 
+# A path of this computer in a command or a note. An address of a web page is none.
+LOCAL = re.compile(r'(?<![\w.:/])(?:[A-Za-z]:[\\/](?!/)|/(?:mnt|media|tmp|var|srv|opt|root|run|Volumes)/)[^\s"\'|;,]*')
+
+
 def report(j):
     cell = lambda t: str(t).replace('|', '/').replace('\n', ' ')
     r = route(j) or next((x for x in j['routes'] if x['status'] == 'dead'), None); L = [f'## Factory record', '', f'{j["game"]} for {name(j["target"])}: **{j["status"].replace("_", " ")}**' + (f' ({"the whole game" if j["scope"] == "whole" else "one place"})' if j.get('scope') else '') + '. ' + (f'Played by a person on {j["console"]["model"]}, {j["console"]["at"][:10]}.' if j.get('console') else 'Tested: emulator only.' if any(g['stage'] == 'picture' for g in j['gates']) else 'Nothing has run yet.'), '']
@@ -515,9 +519,11 @@ def report(j):
     if j['decisions']: L += ['', 'Decisions made without asking:', ''] + [f'- {d["what"]}: {d["why"]}' for d in j['decisions']]
     if j['parts']: L += ['', 'Code of others:', ''] + [f'- {u}: {p.get("licence")}, {p["verdict"].replace("_", " ")}' for u, p in j['parts'].items()]
     text = '\n'.join(L)
-    for path, word in [(c['path'], 'the own copy') for c in permissions()['copies'].values()] + [(str(JOBS), 'the job'), (str(ROOT), 'this repository')]:
+    ours = [(c['path'], 'the own copy') for c in permissions()['copies'].values()] + [(str(JOBS), 'the job'), (str(ROOT), 'this repository')]
+    if Path(j.get('port') or '').is_absolute(): ours.insert(0, (j['port'], 'the port'))           # a port outside the repository: its folder is nobody's business
+    for path, word in ours:
         for p in {path, path.replace('\\', '/'), clean(path, 400)}: text = text.replace(p, word)
-    return evidence.redact(text)
+    return LOCAL.sub('a local path', evidence.redact(text))
 
 
 def main(argv=None):

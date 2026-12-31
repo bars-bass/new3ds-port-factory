@@ -62,6 +62,13 @@ class Case(unittest.TestCase):
 
 
 class Way(Case):
+    def test_the_report_names_no_place_on_this_computer(self):
+        id = self.free_job(); self.through(id, 'strategy'); port = self.job(id)['port']
+        self.change(id, end_why=f'see {port}/README.md, D:\\Games\\Some Game, "/mnt/disk/build/a.log" and https://example.org/tmp/page')
+        text = self.run_('report', id)
+        for word in (str(base.TMP), base.TMP.as_posix(), 'D:', '/mnt/'): self.assertNotIn(word, text)
+        self.assertIn('the port/README.md', text); self.assertIn('https://example.org/tmp/page', text)
+
     def test_from_start_to_release(self):
         id = self.free_job(); j = self.through(id); self.assertEqual((j['status'], [g['stage'] for g in j['gates']]), ('released', factory.ORDER))
         row = factory.outcomes()[0]; self.assertEqual((row['reached'], row['predicted']), ({'whole': True, 'demo': True}, j['first'])); self.assertGreater(row['predicted']['whole'], 50)
