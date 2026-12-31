@@ -74,7 +74,7 @@ Rules for the robot:
 - The difficulty of battles and how comfortable the buttons are.
 - Sound: write it to a file and compare it separately (the `sound` check).
 
-A human still plays the last 5 minutes on the console.
+The last 5 minutes on a real console are played by a person when there is one; until then the port is "emulator only".
 
 ## State
 

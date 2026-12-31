@@ -9,15 +9,15 @@ Collected from the port of Asterix & Obelix XXL, 24–26.12.2026. Read it all be
 1. Check the copy of the game: disc protection, text language, voice language, what Windows Defender says.
 2. Read the GPU documentation and go through the drawing code with this list.
 3. Turn on the log on the SD card, the freeze watchdog and the crash address on the bottom screen.
-4. Set up delivery of changes through a Luma override. The human installs the full CIA once.
+4. Set up delivery of changes through a Luma override. The full CIA is installed once, by a person or, with `write_to_console`, by the agent over FTP.
 5. Keep `xxl.elf` next to every build you hand over.
 6. Lay the buttons out as on Nintendo and label what to press in every window of the port.
-7. Count the free space on the SD card before copying: the CIA file, plus the same amount again for the installed game, plus the data folder. ftpd does not report free space, so ask the human for the number on its screen. A full card looks like a broken connection: small files are written, large ones stop with reply `426` and stay at 0 bytes. Do not retry; stop and say how much is missing.
+7. Count the free space on the SD card before copying: the CIA file, plus the same amount again for the installed game, plus the data folder. ftpd does not report free space, so the free space has to come from the console's own screen or from the first large file that gets through; without `write_to_console` this step does not exist. A full card looks like a broken connection: small files are written, large ones stop with reply `426` and stay at 0 bytes. Do not retry; write down how much is missing and go on in the emulator.
 8. To check a copied file, read only its last megabyte (`REST`). Aborting a download in the middle breaks the ftpd connection.
 7. Show a loading screen. People take a black screen for a freeze.
 8. Check exiting through HOME.
 9. Send the robot through all levels in one run, then through each mod.
-10. Ask the human to run the very first frame on the console without waiting for a finished game.
+10. With `write_to_console` and a console at hand run the very first frame there without waiting for a finished game. Without it go on, and write "emulator only".
 
 ## Copy of the game and protection
 
@@ -99,7 +99,7 @@ In detail and with the order of checks: [screen-controls.md](screen-controls.md)
 |---|---|---|
 | Rustling, "old radio" | the game overwrites the part of the buffer being played: the port reported the write position with a margin | the write position equals the play position |
 | One piece repeats | the game did not supply data in time | fade out and wait, do not repeat old data |
-| No sound at all | the console has no `dspfirm.cdc` | tell the human: Rosalina, Dump DSP firmware |
+| No sound at all | the console has no `dspfirm.cdc` | the port shows it on the screen, and the README says it: Rosalina, Dump DSP firmware |
 | Russian voices do not turn on | the language choice in the game is not linked to the mod | link it to the game's own language entry |
 | Voiceovers or streamed music stutter intermittently during gameplay (Olympic) | main thread holds the global game lock (`gil_`) across `C3D_FrameBegin(0)` and `vsync()` (starving streaming threads & `snd_tick` for 15–25 ms per frame), while a 40 ms NDSP ring with `DSP_FlushDataCache` IPC leaves no margin for RomFS/LZ4 speech reads | release `gil_` around `C3D_FrameBegin(0)` and `vsync()` on the main thread; bump NDSP wavebuf ring to ≥60 ms (`6×10 ms`); flush PCM wavebufs with `svcFlushProcessDataCache` instead of `DSP_FlushDataCache` |
 
@@ -116,7 +116,7 @@ In detail and with the order of checks: [screen-controls.md](screen-controls.md)
 | The human does not know what to press | a port window without a hint | label the buttons and set a default choice |
 | "Why is X confirm?" | the original layout | A and B in menus, in a level B is jump and A is attack |
 | In a new game the buttons are the same in menus and levels | the "is a menu open" addresses come from the previous game | find the field again: a PC build with `-DKAL_PROBE`, a scripted pause, see what changed in exactly that second; check the "back" button by pressing it, in Olympic Games it is 2, not 3 |
-| The console does not answer at its FTP address | the address changes | ask for the new one; the log is erased on every start, read it before the next one |
+| The console does not answer at its FTP address | the address changes | look it up on the console's screen or in the router's list; nobody at hand: go on in the emulator. The log is erased on every start, read it before the next one |
 | Wi-Fi auto-updater fails on real 3DS with `connect so_err=-26` | in `libctru`, `getsockopt(SO_ERROR)` writes raw `soc:U` negative codes (`-26` = `EINPROGRESS`, `-7` = `EALREADY`, `-6` = `EAGAIN`, `-38` = `EISCONN`), not POSIX `errno` | loop non-blocking `connect()` with a `svcGetSystemTick()` deadline, treating `0`/`-38`/`EISCONN` as connected and `-26`/`-7`/`-6`/`EINPROGRESS`/`EALREADY`/`EAGAIN` as in-progress |
 
 ## Mods

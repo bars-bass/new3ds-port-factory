@@ -8,7 +8,7 @@ Mandatory for every port: the owner's request of 27.12.2026. Check on screenshot
 - **Texts and gauges in a level** are drawn by a separate camera. Do not stretch them, keep them in the middle 4:3. Recognise the overlay camera by its 1:1 view: the "perspective or not" flag is the same for all cameras in Asterix.
 - **Menu, title and loading screens** use the full width. Black bars are more noticeable there than a slight stretch.
 - **4:3 films:** if there is a frame or empty space at the edges, crop the top and bottom to 5:3, otherwise stretch. Do not crop wide films (2.35:1): they have their own bars at the top and bottom.
-- A wider view means more objects in the frame. Measure the speed on one scene with a 4:3 and a 5:3 view and tell the human the difference. In Olympic Games it was 22.1 and 20.7 fps in the emulator. Confirm with a screenshot that the 4:3 run really has bars: the setting in `screen.txt` is read only in `play` mode.
+- A wider view means more objects in the frame. Measure the speed on one scene with a 4:3 and a 5:3 view and write the difference into the README. In Olympic Games it was 22.1 and 20.7 fps in the emulator. Confirm with a screenshot that the 4:3 run really has bars: the setting in `screen.txt` is read only in `play` mode.
 - Check the edges of the frame: the game may not draw what was off screen in 4:3.
 
 ## 3DS buttons wherever the game mentions buttons
@@ -34,7 +34,7 @@ There are two layouts, so the port must know what is on screen now. The overlay 
 - Rule: stick right means look right, stick up means look up.
 - **Check both axes separately and in every camera view** (normal, first person, aiming). The direction may differ: in XXL 2 the normal camera turns the wrong way on both axes while first person is right; in the first XXL and in Olympic Games only sideways is wrong. One sign for the whole game breaks one of the views.
 - One function per game sets the direction: `cam_flip()` – 1 sideways, 2 up and down.
-- The bottom-screen menu has a "Camera" entry: normal, inverted up/down, as in the original. Tastes differ, let the human choose.
+- The bottom-screen menu has a "Camera" entry: normal, inverted up/down, as in the original. Tastes differ, let the player choose.
 - The check: `-DPAD_SEQ` and the signs `> < ^ v` in `seq.txt` with pauses between them; compare the screenshots before and after. **A picture that stands still is not "right" but "not checked"**: the camera may be fixed, no gamepad may be chosen, or `screen.txt` may be set to the "keys" mode.
 - If you jumped into a level past the menu, the buttons may be silent: the game picks the gamepad on the title screen. Press a button there first, then jump.
 

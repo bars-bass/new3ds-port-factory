@@ -30,7 +30,7 @@ The full table "symptom – cause – fix": [problems.md](problems.md).
 - Python on this machine prints in cp1252: switch the output to UTF-8.
 - Azahar's replacement font lacks one Russian letter (U+0451). The console has its own font.
 - Frame time in Azahar says nothing about console speed. Only a before-and-after comparison on one scene is useful.
-- Azahar counts one CPU instruction as one cycle and ignores the cache, memory and GPU work. "30 frames in the emulator" is not a promise for the console; tell the human exactly that.
+- Azahar counts one CPU instruction as one cycle and ignores the cache, memory and GPU work. "30 frames in the emulator" is not a promise for the console; write exactly that into the README.
 - **Before a run make sure the build is new:** the `.elf` is newer than the change and the build log has no errors. Otherwise you are testing the old program.
 - Two emulators side by side need two folders of their own (in Burnout 3 the key `EMU=2`). Their saves differ: a run without a profile loops in the menu and does not count as a check.
 - **After every run search for `unmapped` in the emulator's `user/log/azahar_log.txt`.** The emulator lets a read or write at an empty address pass, the console crashes on it. Normally there are zero such lines; turn the `PC` address into a source line with `arm-none-eabi-addr2line`. `common/win32/emu.py` looks for them itself and reports an error.

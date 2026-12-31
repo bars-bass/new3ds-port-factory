@@ -5,9 +5,9 @@ The label **[emulator]** means: checked in Azahar; these two games have not been
 
 ## Before you start
 
-- **The licence decides what goes into git.** With MIT, keep your changes as patches. Without a licence, the author's code, derived files and builds are not committed or published until the author allows it. Only your own layer and notes go into git; the author gets a short letter, sent by the human.
+- **The licence decides what goes into git.** With MIT, keep your changes as patches. Without a licence, the author's code, derived files and builds are not committed or published until the author allows it. Only your own layer and notes go into git; write the text of a short letter to the author into the notes of the job; sending it is up to the person.
 - **Keep changes to someone else's code as rules,** not by hand in a copy: source → script (`patch.py`) → build tree. A rule that did not find its place must stop the build.
-- **Ask the human about the bottom screen and slider 3D at once.** In both ports the question came up at the very end. The bottom screen costs little, but 3D draws the scene twice, and that must be planned into the speed.
+- **Decide about the bottom screen and slider 3D at once**, by the table `decisions` of the target pack. In both ports the question came up at the very end. The bottom screen costs little, but 3D draws the scene twice, and that must be planned into the speed.
 - Try building all the code for ARM11 before writing the renderer: how many files compiled and why the rest did not.
 
 ## Data

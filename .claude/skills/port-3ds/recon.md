@@ -2,7 +2,7 @@
 
 Before estimating, read the [list of past problems](problems.md): copy of the game, GPU, memory, sound, installation. Put every row that concerns the new game into the risks.
 
-1. **Copy of the game.** Find it on the disk before writing any code. A port does not start without the files. Search all folders, not only by title: the names of the executable and the data matter.
+1. **Copy of the game.** The path stands in `factory/permissions.json` (`copies`); do not search the computer for others. The name of the executable and of the data tell which edition it is. Without a copy do everything that needs none (requirements, open code, licences, a build of open code), then the job waits.
 2. **Requirements of the original.** PCGamingWiki: memory, CPU, engine, languages, protection, editions. On a New 3DS a game gets 124 MB (178 MB is unstable). Look at the "audio" and "subtitles" columns with your own eyes: the icons disappear from the page text.
    Count mods separately: a large mod may ask for twice as much memory as the game itself.
 3. **What is already reverse engineered.** GitHub: decompilations, level editors and **mods**. A large mod often contains a map of the game's functions. Check `docs/`, `ghidra_scripts/` and the licence.
@@ -10,8 +10,8 @@ Before estimating, read the [list of past problems](problems.md): copy of the ga
    1. a ready runtime (GameMaker, LÖVE, Java, ScummVM);
    2. a finished decompilation or an open engine;
    3. translating the machine code at build time, graphics through a native layer;
-   4. a new engine on the game's data. Only if the user agrees that the game will differ.
-5. **Ask what "port" means.** Usually it is the original without changes. Do not add your own levels, enemies or rules.
+   4. a new engine on the game's data. The game will differ, so this is the last route; it makes one place, not the whole game, and the README says so.
+5. **"Port" means the original without changes.** Do not add your own levels, enemies or rules.
 6. **Other games of the series.** Check whether the engine is the same and whether there is an x86 PC edition. A PS2 program is not translated as a whole (it has another CPU), but levels, textures and sound from a PS2 disc are usable if there is a PC program of this game, even a demo: [ps2.md](ps2.md).
 7. Write the conclusion into `ports/<game>/README.md`: the route, stages, risks, what is not checked.
 

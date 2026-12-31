@@ -64,7 +64,7 @@ If the data has no names, look for a "number → string" reference table at the 
 
 ## Rules
 
-- Name replacements and stubs in the game's README and tell the human about them.
+- Name replacements and stubs in the game's README, in the part about what does not work.
 - The probe writes the state of a new object at every change: without it "stands still" and "broken" look the same.
 - **Check what the robot cannot play with "help".** In the probe, repeat exactly the code the game runs on a successful hit (health, panel, state change), and separately force the object through all its states. In the report write "with help", not "passed".
 - Turn one-off commands that the build depends on into a script at once. The check: build from scratch and compare the files byte by byte.
