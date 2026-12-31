@@ -15,11 +15,27 @@ New ports and improvements are very welcome: open a pull request. See [CONTRIBUT
 
 ## How it works
 
-1. The agent reads the [port-3ds](.claude/skills/port-3ds/SKILL.md) skill: workflow, hardware limits, and the list of past problems.
-2. The [translator](tools/x86aot/README.md) turns Windows x86 machine code into C for the console's CPU. This runs on your own machine from your own copy.
-3. The [compatibility layer](common/win32/README.md) replaces Windows, Direct3D 9, and DirectSound.
-4. The [robot](tools/robot.py) plays through the game in a headless emulator with sound off and looks for crashes.
-5. A human verifies the result on a real console.
+Give an AI coding agent a game and a machine, or nothing at all. The [port-factory](.claude/skills/port-factory/SKILL.md) skill and `tools/factory.py` lead it from research to a tested package, and nobody has to answer questions on the way.
+
+1. **Research.** Facts about the game with their sources, and [Port Radar](https://app.blikso.com/port-radar/), a public catalogue of ports and porting tools: does this port exist, which tool does which step, who asked for it.
+2. **Routes.** Several ways are compared, each with a chance for the whole game and for one playable place of it. The cheapest experiment that can end a route comes first.
+3. **Target pack.** Limits, toolchain, emulator, static audit and known bugs of the machine. The New 3DS has one: the [port-3ds](.claude/skills/port-3ds/SKILL.md) skill. For another machine the factory makes a draft and says what must be filled in.
+4. **Work with gates.** The state of a job is a file. A stage opens only when the tool has checked the evidence: a command it ran, a screenshot that is not black, a number that stands in its log. Three failed attempts end a route and the next one begins.
+5. **Release.** One of four ends: released, one place released, blocked, not feasible, each with its evidence. Without a test on a real console the release says "emulator only"; a person who plays it later can confirm it.
+
+For Windows games on the 3DS the [translator](tools/x86aot/README.md) turns x86 machine code into C, the [compatibility layer](common/win32/README.md) replaces Windows, Direct3D 9 and DirectSound, and the [robot](tools/robot.py) plays through the game in an emulator without a window.
+
+### Start it
+
+```bash
+python tools/factory.py permissions --init                     # once: what it may do, where your own copies are
+python tools/factory.py start "GAME" --target new3ds           # or: python tools/factory.py pick --start
+python tools/factory.py next                                   # the next action; works in any new session
+```
+
+Or say to your agent: "port GAME to MACHINE". Only Python 3.10 or newer is needed for this part; no packages, no keys. To look without starting: `python tools/strategy.py "The Witcher 3" --target new3ds`.
+
+**What is proven and what is not.** The five ports below were made with the port-3ds skill before the general factory existed. The factory's own tools have tests and were tried on live data up to the point where the toolchain is needed. No game has gone through the new factory from start to release yet, no second target pack is finished, and the chances are estimates that no finished job has checked.
 
 ## Ports
 
@@ -46,7 +62,10 @@ Cards with screenshots, status, and build guides are on the [project page](https
 
 | Folder | Contents |
 |---|---|
-| [.claude/skills/port-3ds](.claude/skills/port-3ds/SKILL.md) | AI agent skill: accumulated porting experience |
+| [.claude/skills/port-factory](.claude/skills/port-factory/SKILL.md) | AI agent skill: any game to any machine, from research to release |
+| [.claude/skills/port-3ds](.claude/skills/port-3ds/SKILL.md) | AI agent skill for the New 3DS: hardware, tools, past problems |
+| [factory](docs/tools.md#the-factory) | Data of the factory: machines, stages, experiments, target packs, permissions, results |
+| [tests](tests) | Tests of the factory's tools: `python -m unittest discover -s tests` |
 | [tools](docs/tools.md) | Build scripts, emulator autotests, format parsers |
 | [tools/x86aot](tools/x86aot/README.md) | x86-to-C static translator |
 | [common/win32](common/win32/README.md) | Windows, Direct3D 9, and DirectSound replacement layer |
@@ -91,6 +110,8 @@ This project builds on open-source work by others. Apart from the parts listed i
 | XXL engine reverse engineering | [aoxxl_coop](https://github.com/Qupci/aoxxl_coop), [XXL-Editor](https://github.com/AdrienTD/XXL-Editor), [xxl-inspector](https://github.com/AdrienTD/xxl-inspector) |
 | AI agent guidelines | [sh23ds](https://github.com/ankushKun/sh23ds), [3D-Skills](https://github.com/oneup03/3D-Skills) |
 | Other 3DS ports | [PuebloCTR](https://github.com/lonelyversemaker/PuebloCTR), [mario-kart-64-3ds](https://github.com/EstebanPdN/mario-kart-64-3ds), [kotor-2-3ds](https://github.com/Lyaguf/kotor-2-3ds), [NFSHP2-3DS](https://github.com/Octoblimp/NFSHP2-3DS) |
+
+Facts for the estimates come from [Wikidata](https://www.wikidata.org/) and [Steam](https://store.steampowered.com/) store pages; ports and tools from [Port Radar](https://app.blikso.com/port-radar/), a catalogue by the author of this repository.
 
 Full list: [docs/links.md](docs/links.md).
 

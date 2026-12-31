@@ -15,6 +15,36 @@ Detailed notes: [A — Android, virtual machines, emulators](research/A-android-
 | Models, textures, audio, video | tex3ds, converters, codecs | B §3 |
 | Verification | Azahar, `tools/emutest.py` | A §4 |
 
+## The factory
+
+The way of a job from research to release, for any source and any target. How they are used: [port-factory skill](../.claude/skills/port-factory/SKILL.md). Python 3.10 or newer, no packages.
+
+| Script | What it does |
+|---|---|
+| `tools/factory.py` | the state of a job, its next action, gates with evidence, attempts, permissions; picks a job when none is given |
+| `tools/strategy.py GAME --target MACHINE` | compares routes: chance of the whole game and of one place, cheap experiments. Writes nothing |
+| `tools/radar.py` | reads [Port Radar](https://app.blikso.com/port-radar/): ports, tools, wishes; `check URL` gives licence and activity of a GitHub repository |
+| `tools/chance.py` | one estimate, part by part; `--calibrate` compares estimates with results |
+| `tools/target.py` | target packs: `list`, `validate`, `check`, `smoke`, `prove`, `new`, `audit` |
+| `tools/gamefacts.py GAME` | year, machines, genres, PC requirements, each with its source |
+| `tools/machines.py MACHINE` | the row of a machine and the machines close to it |
+| `tools/evidence.py FOLDER` | game files, keys, home folders, mail addresses in a folder that is to be published |
+| `tools/webget.py` | part of the others: cache in `build/factory-cache`, time limits, pauses |
+
+| Data | Contents |
+|---|---|
+| `factory/machines.json` | processor, memory and graphics of each machine, with source; `power_basis` says whether the graphics number was published, reported or estimated |
+| `factory/stages.json`, `factory/experiments.json` | stages with their evidence; experiments that can end a route |
+| `factory/targets/*.json` | target packs |
+| `factory/own-tools.json`, `factory/open-games.json` | what this repository can do itself; games with free code and data |
+| `factory/permissions.default.json` | safe defaults; your own copy is `factory/permissions.json`, ignored by git |
+| `factory/outcomes.json` | estimates and results of finished jobs |
+| `factory/jobs/` | state and evidence of the jobs on this computer, ignored by git |
+
+Exit codes: 0 done, 1 wrong use or damaged state, 2 a gate stays shut, 3 the catalogue is silent, 4 not allowed.
+
+Environment: `PORT_RADAR_API` another address of the catalogue, `FACTORY_CACHE`, `FACTORY_JOBS`, `FACTORY_TARGETS`, `FACTORY_OUTCOMES`, `FACTORY_PERMISSIONS` other places for the files (the tests use them).
+
 ## Project scripts
 
 - `tools/build.sh NAME` — build a target. Shared rules live in `tools/port.mk`.
@@ -23,7 +53,7 @@ Detailed notes: [A — Android, virtual machines, emulators](research/A-android-
 - `tools/iso.py`, `tools/iscab.py` — unpack disc images and InstallShield installers without executing them.
 - `ports/asterix-xxl/build.py` — full pipeline from disc image to CIA ([guide](../ports/asterix-xxl/BUILD.md)).
 - `common/win32/cia.py` — package a built port into a CIA, either self-contained or with game files on SD (`--sd`).
-- `tools/kit.py` — locates devkitPro: `DEVKITPRO` env var, folder next to the workspace, standard install paths.
+- `tools/kit.py` — locates devkitPro: `DEVKITPRO` env var, folder next to the workspace, standard install paths. Run by itself it prints the path, or fails when there is none.
 - `tools/getbin.py` — downloads makerom, bannertool, and the voice model, verifying SHA-256 checksums.
 - `tools/rws2wav.py`, `tools/akella_text.py` — XXL voice lines and Russian localization text.
 - `tools/rws.py` — XXL music (stereo) and audio test data. Individual dialogue lines are sliced by `rws2wav.py`.

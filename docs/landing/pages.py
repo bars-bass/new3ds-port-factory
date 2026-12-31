@@ -137,6 +137,12 @@ def build(D, STATUS):
 ## Ports
 
 ''' + ''.join(f'- [{p["title"]} for New Nintendo 3DS]({SITE}{path("en", SLUG[i])}): {STATUS[p["status"]][0]}. Whole game: {plain(p["whole"]["en"])}. Tested: {plain(p["tested"]["en"])}. Missing: {plain(p["missing"]["en"])}.\n' for i, p in P.items() if i in SLUG) + f'''
+## The factory
+
+- [port-factory skill]({repo}/blob/main/.claude/skills/port-factory/SKILL.md): how an AI agent takes a game from research to a tested package for any target machine: Port Radar lookup, estimated chances, compared routes, gates with evidence, one permission file, no questions on the way. No game has gone through it from start to release yet.
+- [port-3ds skill]({repo}/blob/main/.claude/skills/port-3ds/SKILL.md): the target pack for the New 3DS, with which the ports above were made.
+- [Tools]({repo}/blob/main/docs/tools.md): commands. Begin with `python tools/factory.py next`.
+
 ## More
 
 - [All three Asterix ports]({SITE}{path("en", HUB)})

@@ -10,6 +10,12 @@
 - [Gran Turismo 4 for New Nintendo 3DS](https://bars-bass.github.io/new3ds-port-factory/games/gran-turismo-4-3ds.html): In progress, playable in the emulator. Whole game: No, quick race only. Tested: Emulator only: all 95 tracks were checked. Missing: No career, licences, tuning or replays. Never run on a console.
 - [Burnout 3: Takedown for New Nintendo 3DS](https://bars-bass.github.io/new3ds-port-factory/games/burnout-3-takedown-3ds.html): In progress, playable in the emulator. Whole game: Not confirmed: all 18 tracks were driven, two career events were checked. Tested: Emulator only. Missing: Never run on a console. Network and second player are untested. It cannot be built from here yet: the Vita port has no licence, so we do not publish its code.
 
+## The factory
+
+- [port-factory skill](https://github.com/bars-bass/new3ds-port-factory/blob/main/.claude/skills/port-factory/SKILL.md): how an AI agent takes a game from research to a tested package for any target machine: Port Radar lookup, estimated chances, compared routes, gates with evidence, one permission file, no questions on the way. No game has gone through it from start to release yet.
+- [port-3ds skill](https://github.com/bars-bass/new3ds-port-factory/blob/main/.claude/skills/port-3ds/SKILL.md): the target pack for the New 3DS, with which the ports above were made.
+- [Tools](https://github.com/bars-bass/new3ds-port-factory/blob/main/docs/tools.md): commands. Begin with `python tools/factory.py next`.
+
 ## More
 
 - [All three Asterix ports](https://bars-bass.github.io/new3ds-port-factory/games/asterix-3ds-ports.html)

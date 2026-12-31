@@ -35,6 +35,18 @@ Pinned source versions: [tools/manifest.json](../tools/manifest.json). Research 
 | PS2 translation database | https://rgdb.info/games/playstation-2-ps2/asterix-obelix-kick-buttix |
 | Dubbing wiki, Alexander Gruzdev (XXL 2, XXL 3) | https://gamerudub.fandom.com/ru/wiki/%D0%90%D0%BB%D0%B5%D0%BA%D1%81%D0%B0%D0%BD%D0%B4%D1%80_%D0%93%D1%80%D1%83%D0%B7%D0%B4%D0%B5%D0%B2 |
 
+## Factory data
+
+| Item | Link |
+|---|---|
+| Port Radar: catalogue of ports, tools and wishes (public API, no key) | https://app.blikso.com/port-radar/ |
+| Game facts: year, machines, genres (CC0) | https://www.wikidata.org/ |
+| PC requirements of games | https://store.steampowered.com/ |
+| Licence and activity of repositories | https://docs.github.com/en/rest/repos/repos |
+| Memory a New 3DS program gets | https://www.3dbrew.org/wiki/Memory_layout |
+
+Sources of the hardware numbers stand in each row of [factory/machines.json](../factory/machines.json); games with free data and where their licence was read, in [factory/open-games.json](../factory/open-games.json).
+
 ## Forks and project page
 
 | Item | Link |
